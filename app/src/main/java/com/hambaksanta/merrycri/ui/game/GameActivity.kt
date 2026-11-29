@@ -218,7 +218,9 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
         binding.resultNote.isVisible = false
         binding.resultOverlay.isVisible = true
 
-        val owner = ownerUid ?: return
+        // 연습 모드(하단 '미니게임' 탭)에서도 내 최고 점수는 내 트리의 순위에 저장되어야
+        // 친구들과 비교할 수 있다. owner가 없으면(practice) 내 uid를 owner로 쓴다.
+        val owner = ownerUid ?: FirebaseAuth.getInstance().currentUser?.uid ?: return
         lifecycleScope.launch {
             runCatching { app.repository.saveBestScore(owner, finalScore) }
                 .onSuccess { isNewBest ->
@@ -297,7 +299,7 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
     }
 
     companion object {
-        private const val GAME_BGM_VOLUME = 0.25f
+        private const val GAME_BGM_VOLUME = 0.65f
         private const val HEART_CHAR = "♥"
         private const val HEART_EMPTY_CHAR = "♡"
         private const val MAX_LIVES = 3
