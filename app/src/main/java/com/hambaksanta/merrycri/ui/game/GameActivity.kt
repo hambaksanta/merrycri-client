@@ -3,6 +3,7 @@ package com.hambaksanta.merrycri.ui.game
 
 import android.content.Context
 import android.content.Intent
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.util.TypedValue
 import android.widget.Toast
@@ -33,6 +34,13 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
     private val app get() = application as MerryCriApp
     private val ownerUid get() = intent.getStringExtra(EXTRA_OWNER_UID)
     private val scoreAdapter by lazy { ScoreAdapter(FirebaseAuth.getInstance().currentUser?.uid) }
+
+    /**
+     * 연습 모드(게임 탭)에서는 공용 BGM(app.audio)을 그대로 이어서 재생한다.
+     * 경쟁 모드(친구 트리에서 '게임하러 가기'로 들어온 경우)에서는 공용 BGM 대신
+     * 이 화면 전용 BGM을 낮은 볼륨으로 따로 튼다. 둘이 겹쳐 재생되지 않게 한다.
+     */
+    private var gameBgmPlayer: MediaPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,6 +128,7 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
     override fun onPause() {
         super.onPause()
         binding.breakoutView.pauseGame()
+        pauseGameBgm()
     }
 
     override fun onResume() {
@@ -127,6 +136,38 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
         if (!binding.rankOverlay.isVisible && !binding.startOverlay.isVisible && !binding.resultOverlay.isVisible) {
             binding.breakoutView.resumeGame()
         }
+        startGameBgm()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        gameBgmPlayer?.release()
+        gameBgmPlayer = null
+    }
+
+    /**
+     * 연습 모드: MainActivity가 이 화면으로 넘어오며 멈춰둔 공용 BGM을 이어서 재생한다(끊기지 않게).
+     * 경쟁 모드: 공용 BGM은 그대로 멈춰두고, 게임 화면 전용 BGM을 낮은 볼륨으로 틀어준다.
+     */
+    private fun startGameBgm() {
+        if (ownerUid == null) {
+            app.audio.resume()
+            return
+        }
+        val player = gameBgmPlayer ?: MediaPlayer.create(this, R.raw.bgm_03)?.apply {
+            isLooping = true
+            setVolume(GAME_BGM_VOLUME, GAME_BGM_VOLUME)
+        }
+        gameBgmPlayer = player
+        player?.takeIf { !it.isPlaying }?.start()
+    }
+
+    private fun pauseGameBgm() {
+        if (ownerUid == null) {
+            app.audio.pause()
+            return
+        }
+        gameBgmPlayer?.takeIf { it.isPlaying }?.pause()
     }
 
     override fun onScoreChanged(score: Int) {
@@ -256,6 +297,7 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
     }
 
     companion object {
+        private const val GAME_BGM_VOLUME = 0.25f
         private const val HEART_CHAR = "♥"
         private const val HEART_EMPTY_CHAR = "♡"
         private const val MAX_LIVES = 3
