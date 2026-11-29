@@ -21,6 +21,10 @@ object NotificationHelper {
     private const val CHANNEL_ID = "gift_notifications"
     private const val GIFT_OPEN_NOTIFICATION_ID = 1225
     private const val NEW_LETTER_NOTIFICATION_ID = 1226
+    private const val TREE_GROW_NOTIFICATION_ID = 1227
+
+    /** 알림을 눌러 앱을 열면 첫 화면 성장 연출을 보여 달라는 표시 (MainActivity가 읽음). 담당: A */
+    const val EXTRA_TREE_GROW = "com.hambaksanta.merrycri.extra.TREE_GROW"
 
     fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -47,11 +51,21 @@ object NotificationHelper {
         R.string.notification_new_letter_body,
     )
 
+    /** 트리 단계가 올랐을 때. 누르면 첫 화면 성장 연출(편지를 맞고 트리가 커짐)부터 보여준다. 담당: A */
+    fun showTreeGrowNotification(context: Context) = showNotification(
+        context,
+        TREE_GROW_NOTIFICATION_ID,
+        R.string.notification_tree_grow_title,
+        R.string.notification_tree_grow_body,
+        treeGrow = true,
+    )
+
     private fun showNotification(
         context: Context,
         notificationId: Int,
         @StringRes title: Int,
         @StringRes body: Int,
+        treeGrow: Boolean = false,
     ) {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -63,11 +77,16 @@ object NotificationHelper {
 
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
 
+        val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (treeGrow) {
+            // 앱이 이미 떠 있으면 새로 만들지 않고 onNewIntent로 받는다
+            intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_TREE_GROW, true)
+        }
         val openApp = PendingIntent.getActivity(
             context,
             notificationId,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)

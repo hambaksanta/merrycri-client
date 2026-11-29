@@ -139,6 +139,8 @@
     <string name="notification_gift_body">내 트리에 도착한 편지를 확인해 보세요.</string>
     <string name="notification_new_letter_title">누군가 편지를 남겼어요</string>
     <string name="notification_new_letter_body">내 트리에 달린 새 장식을 확인해 보세요.</string>
+    <string name="notification_tree_grow_title">트리에 뭔가 변화가 생긴 것 같아요...!</string>
+    <string name="notification_tree_grow_body">눌러서 내 트리가 어떻게 달라졌는지 확인해 보세요.</string>
     <string name="open_debug_title">편지 열람 시연</string>
     <string name="open_debug_instructions">콘솔을 열면 현재 시각(ms)이 복사됩니다. 테스트 DB의 config/openAt에 숫자로 붙여넣은 뒤 편지함을 다시 열어 주세요. 시연 후에는 기존 값으로 되돌려 주세요.</string>
     <string name="open_debug_console">시각 복사 및 콘솔 열기</string>
@@ -174,8 +176,10 @@
     <!-- 첫 화면 (담당: A) -->
     <string name="intro_dday">크리스마스까지 D-%1$d</string>
     <string name="intro_christmas">메리 크리스마스!</string>
-    <string name="intro_existing_user">내 트리 · %1$s\n받은 편지 %2$d통</string>
+    <string name="intro_existing_user">%1$s님의 트리 · %2$s\n받은 편지 %3$d통</string>
+    <string name="intro_grown">트리가 자랐어요! 🎄\n%1$s님의 트리 · %2$s</string>
     <string name="intro_new_user">친구들의 편지가 모이면\n이렇게 자라요</string>
     <string name="intro_start">내 트리 만들기</string>
+    <string name="intro_loading_tree">트리를 불러오고 있어요…</string>
     <string name="intro_cd_my_tree">내 트리</string>
 </resources>

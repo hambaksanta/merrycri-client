@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/bg_intro_whiteout.xml · 첫 화면 눈보라가 덮을 때의 하얀 막 · 담당: A -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:endColor="#FFFFFFFF"
+        android:startColor="#FFE4EAF1" />
+</shape>
