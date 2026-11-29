@@ -1,6 +1,7 @@
 // ui/tree/TreeFragment.kt
 package com.hambaksanta.merrycri.ui.tree
 
+import android.animation.ValueAnimator
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,10 +10,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.activity.addCallback
+import androidx.core.animation.doOnEnd
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -30,7 +35,9 @@ import com.hambaksanta.merrycri.data.model.Ornament
 import com.hambaksanta.merrycri.databinding.DialogTreeRankingBinding
 import com.hambaksanta.merrycri.databinding.FragmentTreeBinding
 import com.hambaksanta.merrycri.ui.intro.IntroFragment
+import com.hambaksanta.merrycri.ui.intro.IntroHandoff
 import com.hambaksanta.merrycri.ui.leaderboard.ScoreAdapter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -38,6 +45,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * 내 트리 홈. 담당: A
@@ -49,6 +57,8 @@ import kotlin.math.max
  * - 오른쪽 위 [순위]: 친구들이 내 트리에서 낸 미니게임 최고점 팝업 (#50)
  * - 상태바 색도 하늘 맨 위 색에 맞춘다 (다른 탭으로 가면 원래대로)
  * - 마지막으로 본 단계보다 트리가 자랐으면 첫 화면 성장 연출(눈보라 → 편지를 맞고 커짐)을 띄운다
+ * - 첫 화면에서 눈보라가 덮인 채로 넘어오면(IntroHandoff) 그대로 덮고 있다가, 내 트리를 불러오면 걷어 낸다
+ *   덮여 있는 동안은 화면·하단 탭·뒤로 가기 모두 막는다
  */
 class TreeFragment : Fragment() {
     private var _binding: FragmentTreeBinding? = null
@@ -65,6 +75,8 @@ class TreeFragment : Fragment() {
     private val stageStore by lazy { TreeStageStore(requireContext()) }
     private var growCheckRunning = false
     private var rankingDialog: androidx.appcompat.app.AlertDialog? = null
+    private var stormCovered = false
+    private var stormAnimator: ValueAnimator? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentTreeBinding.inflate(inflater, container, false)
@@ -102,6 +114,10 @@ class TreeFragment : Fragment() {
         binding.layoutTree.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
 
         render(emptyList())
+        if (IntroHandoff.takeStorm()) coverWithStorm()
+        // 덮여 있는 동안 뒤로 가기도 막는다 (그 밖에는 평소처럼)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, stormCovered) { }
+            .also { callback -> backBlocker = callback }
         // 내 이름: 가입할 때 저장된 닉네임으로 '지우님의 트리'
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -116,12 +132,16 @@ class TreeFragment : Fragment() {
             // 익명 로그인이 끝날 때까지 기다린다. 오프라인이면 빈 트리(Lv1)로 둔다
             val auth = repository.authState.first { it != AuthState.Loading }
             val uid = repository.uid ?: FirebaseAuth.getInstance().currentUser?.uid
-            if (auth != AuthState.SignedIn || uid == null) return@launch
+            if (auth != AuthState.SignedIn || uid == null) {
+                clearStorm()
+                return@launch
+            }
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 repository.observeOrnaments(uid)
                     .catch { emit(emptyList()) }
                     .collect {
                         render(it)
+                        clearStorm()
                         checkGrowth(uid, TreeArt.stageOf(it.size))
                     }
             }
@@ -201,6 +221,84 @@ class TreeFragment : Fragment() {
         val scale = max(sky.width / ART_W, sky.height / ART_H)
         val groundY = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
         scene.translationY = groundY - (scene.top + scene.height * TreeArt.TREE_BASE_Y)
+    }
+
+    // ---------------------------------------------------------------- 첫 화면에서 이어받은 눈보라
+
+    private var backBlocker: androidx.activity.OnBackPressedCallback? = null
+
+    private fun bottomNav(): BottomNavigationView? = activity?.findViewById(R.id.bottom_navigation)
+
+    /** 트리·머리글·버튼은 숨기고, 첫 화면과 같은 진하기로 덮는다. 하단 탭도 숨김 (첫 화면처럼 전체 화면) */
+    private fun coverWithStorm() = with(binding) {
+        stormCovered = true
+        viewStormCover.isVisible = true
+        viewStormCover.alpha = IntroHandoff.WHITEOUT_MAX
+        weatherStorm.isVisible = true
+        weatherStorm.setStorm(1f)
+        stormContent().forEach { it.alpha = 0f }
+        bottomNav()?.isVisible = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            delay(STORM_LOADING_HINT_MS)
+            if (stormCovered && stormAnimator == null) {
+                textStormLoading.isVisible = true
+                textStormLoading.animate().alpha(1f).setDuration(250L).start()
+            }
+        }
+        // 끝내 못 불러와도 갇히지 않게
+        viewLifecycleOwner.lifecycleScope.launch {
+            delay(STORM_MAX_MS)
+            clearStorm()
+        }
+    }
+
+    /** 눈보라를 걷어 내며 내 트리를 보여준다. 하단 탭은 걷히는 동안 서서히 나타나고, 다 걷히면 누를 수 있다 */
+    private fun clearStorm() {
+        val b = _binding ?: return
+        if (!stormCovered || stormAnimator != null) return
+        stormContent().forEach { it.alpha = 1f }
+        val nav = bottomNav()
+        nav?.let {
+            it.alpha = 0f
+            it.isVisible = true
+            it.menu.forEach { item -> item.isEnabled = false }
+        }
+        val startLoading = b.textStormLoading.alpha
+        stormAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = STORM_CLEAR_MS
+            addUpdateListener { anim ->
+                val p = anim.animatedValue as Float
+                val e = ((1 - kotlin.math.cos(Math.PI * p)) / 2).toFloat()
+                _binding?.let { v ->
+                    v.viewStormCover.alpha = IntroHandoff.WHITEOUT_MAX * (1 - e)
+                    v.weatherStorm.setStorm(1 - p)
+                    v.textStormLoading.alpha = startLoading * (1 - min(1f, p * 3))
+                }
+                nav?.alpha = e
+            }
+            doOnEnd { endStorm() }
+            start()
+        }
+    }
+
+    private fun endStorm() {
+        stormCovered = false
+        backBlocker?.isEnabled = false
+        _binding?.let { v ->
+            v.viewStormCover.isVisible = false
+            v.weatherStorm.setStorm(0f)
+            v.weatherStorm.isVisible = false
+            v.textStormLoading.isVisible = false
+        }
+        bottomNav()?.let { nav ->
+            nav.alpha = 1f
+            nav.isVisible = true
+            nav.menu.forEach { item -> item.isEnabled = true }
+        }
+    }
+
+    private fun stormContent(): List<View> = with(binding) {
+        listOf(treeScene, layoutHeader, textDday, buttonRanking, buttonLetters)
     }
 
     // ---------------------------------------------------------------- 성장 연출
@@ -338,6 +436,9 @@ class TreeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        stormAnimator?.removeAllListeners(); stormAnimator?.cancel(); stormAnimator = null
+        if (stormCovered) endStorm() // 하단 탭이 숨은 채로 남지 않게
+        backBlocker = null
         sheet?.dismiss()
         sheet = null
         rankingDialog = null
@@ -351,6 +452,9 @@ class TreeFragment : Fragment() {
         const val GROUND_Y = 334f
         const val HEADER_TOP_DP = 76 // fragment_tree.xml의 layout_header marginTop과 같게
         const val RANKING_TOP_DP = 12 // button_ranking·text_dday marginTop과 같게
+        const val STORM_LOADING_HINT_MS = 350L
+        const val STORM_CLEAR_MS = 1100L
+        const val STORM_MAX_MS = 6000L
         /** 단계별 하늘 그림(bg_sky_lvN) 맨 위 색 — 상태바·바탕색 */
         val SKY_TOP = intArrayOf(
             0xFF86929F.toInt(),

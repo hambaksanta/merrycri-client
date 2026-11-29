@@ -138,4 +138,34 @@
         android:paddingHorizontal="28dp"
         tools:text="📬 받은 편지 4통" />
 
+    <!-- 첫 화면에서 이어받은 눈보라: 내 트리를 불러오면 걷힌다. 덮여 있는 동안은 누를 수 없음 -->
+    <View
+        android:id="@+id/view_storm_cover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_intro_whiteout"
+        android:clickable="true"
+        android:focusable="true"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <com.hambaksanta.merrycri.ui.tree.WeatherView
+        android:id="@+id/weather_storm"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/text_storm_loading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:text="@string/intro_loading_tree"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        android:textColor="@color/ink_muted"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
 </FrameLayout>

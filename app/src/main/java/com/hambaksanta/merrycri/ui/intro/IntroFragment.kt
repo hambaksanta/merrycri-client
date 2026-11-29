@@ -15,13 +15,17 @@ import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.doOnLayout
+import androidx.activity.addCallback
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.navOptions
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
+import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.data.AuthState
 import com.hambaksanta.merrycri.data.TreeStageStore
 import com.hambaksanta.merrycri.data.model.Ornament
@@ -54,13 +58,16 @@ import kotlin.math.sin
  * 2. 우체통에서 편지가 한 통씩 날아와 트리에 톡 맞을 때마다 한 단계씩 자라 Lv5 세계수까지 (단계마다 편지 한 통)
  * 3. 장식이 톡톡 달리고 "친구들의 편지가 모이면 이렇게 자라요"
  *    - 신규 사용자: 여기서 [내 트리 만들기] → 닫히면 온보딩
- *    - 기존 사용자: 눈보라가 몰아쳐 화면을 덮었다가 걷히면 '내 트리'(실제 단계·장식)가 나타난다
- * 4. 지난번에 본 뒤 단계가 올랐으면, 그 자리에서 편지가 날아와 맞으며 지금 단계까지 자란다 → 잠시 뒤 홈
+ *    - 기존 사용자: 방울을 흔드는 소리와 함께 눈보라가 몰아쳐 화면을 덮는다
+ * 4. 눈보라가 다 덮은 순간 (내 트리를 아직 못 불러왔으면 '트리를 불러오고 있어요…'를 띄우고 기다림)
+ *    - 단계 변화 없음: 중간 화면 없이 바로 트리 탭으로 넘어가고, 트리 탭이 눈보라를 걷어 낸다 (IntroHandoff)
+ *    - 지난번에 본 뒤 단계가 올랐음: 눈보라가 걷힌 자리에서 예전 단계의 내 트리가 편지를 맞으며 지금 단계까지 자람 → 트리 탭
  *
  * [성장 연출 · MODE_GROW] 트리 단계가 오른 알림을 누르거나, 트리 탭에서 단계가 오른 것을 발견했을 때.
  *    시연 없이 눈보라가 걷히며 예전 단계의 내 트리 → 편지를 맞고 새 단계로 자람 → 닫히면 원래 화면
  *
- * 움직임은 웹 시안과 같은 시간표를 render(t) 한 곳에서 그린다. 화면을 누르면 바로 넘어간다.
+ * 움직임은 웹 시안과 같은 시간표를 render(t) 한 곳에서 그린다.
+ * 누르기(뒤로 가기 포함): 시연 중에는 눈보라로 건너뜀(신규 사용자는 닫힘), 눈보라·성장 중에는 막힘(끝까지 보게), 다 자란 뒤에는 트리 탭으로.
  * 기기에서 애니메이션을 끈 경우 마지막 장면만 보여준다.
  */
 class IntroFragment : Fragment() {
@@ -77,7 +84,11 @@ class IntroFragment : Fragment() {
         fun stageStart(stage: Int): Long = hit[stage - from - 1] + 130 // from < stage ≤ to
     }
 
+    private enum class Phase { DEMO, LOCKED, DONE }
+
     private var growMode = false
+    private var phase = Phase.DEMO
+    private var lastT = 0L
     private var newUser = false
     private var mineJob: Deferred<Mine?>? = null
     private var mine: Mine? = null
@@ -128,8 +139,10 @@ class IntroFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         dp = resources.displayMetrics.density
         growMode = arguments?.getString(ARG_MODE) == MODE_GROW
-        binding.layoutIntro.setOnClickListener { finish() }
-        binding.buttonStart.setOnClickListener { finish() }
+        if (growMode) phase = Phase.LOCKED
+        binding.layoutIntro.setOnClickListener { onTap() }
+        binding.buttonStart.setOnClickListener { goHome(handoffStorm = false) }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { onTap() }
         binding.textDday.text = ddayText()
         listOf(binding.sceneA, binding.sceneB).forEach { it.setBackgroundVisible(false) }
         if (growMode) {
@@ -138,6 +151,7 @@ class IntroFragment : Fragment() {
             binding.viewWhiteout.alpha = WHITEOUT_MAX
             binding.weatherStorm.setStorm(1f)
         }
+        binding.textLoading.alpha = 0f
 
         val skipAnimation = savedInstanceState != null || !ValueAnimator.areAnimatorsEnabled()
         viewLifecycleOwner.lifecycleScope.launch {
@@ -145,7 +159,7 @@ class IntroFragment : Fragment() {
             val app = requireActivity().application as MerryCriApp
             val nickname = withTimeoutOrNull(1500) { app.settings.nickname.first() }
             newUser = nickname.isNullOrBlank()
-            if (growMode && newUser) { finish(); return@launch }
+            if (growMode && newUser) { goHome(handoffStorm = false); return@launch }
             // 내 트리는 시연(약 7초)이 도는 동안 불러 둔다
             if (!newUser) mineJob = viewLifecycleOwner.lifecycleScope.async { loadMine(app, nickname.orEmpty()) }
             val b = _binding ?: return@launch
@@ -231,11 +245,7 @@ class IntroFragment : Fragment() {
         demoTotal = tDemoHeader + 900
         if (!newUser) {
             hasStorm = true
-            tStorm = tDemoHeader + DEMO_HOLD
-            tPeak = tStorm + STORM_IN
-            tSwap = tPeak + 100
-            tClear0 = tPeak + STORM_HOLD
-            tClear1 = tClear0 + STORM_OUT
+            scheduleStorm(tDemoHeader + DEMO_HOLD)
         }
 
         weather.setStage(5)
@@ -262,6 +272,15 @@ class IntroFragment : Fragment() {
         weatherStorm.setStorm(1f)
     }
 
+    /** 눈보라 시간표: [start]부터 몰아쳐 다 덮고(tPeak), 잠깐 뒤 걷힘 */
+    private fun scheduleStorm(start: Long) {
+        tStorm = start
+        tPeak = tStorm + STORM_IN
+        tSwap = tPeak + 100
+        tClear0 = tPeak + STORM_HOLD
+        tClear1 = tClear0 + STORM_OUT
+    }
+
     /** 눈보라 뒤 내 트리 시간표 */
     private fun prepareMine(m: Mine) {
         val steps = m.to - m.from
@@ -279,35 +298,98 @@ class IntroFragment : Fragment() {
     private fun playDemo() {
         val end = if (newUser) demoTotal else tStorm
         timeline = runTimeline(0L, end) {
-            if (!newUser) continueToMine()
+            if (!newUser) beginStorm()
         }
     }
 
-    /** 시연이 끝나면 내 트리를 기다렸다가(대부분 이미 와 있음) 눈보라 → 내 트리 */
-    private fun continueToMine() {
+    /** 시연 중 누름: 남은 시연을 건너뛰고 지금 장면에서 바로 눈보라 */
+    private fun skipToStorm() {
+        if (!hasStorm || lastT >= tStorm) return
+        timeline?.removeAllListeners(); timeline?.cancel()
+        scheduleStorm(lastT)
+        beginStorm()
+    }
+
+    /** 방울 소리 + 눈보라가 몰아쳐 다 덮을 때까지. 여기서부터는 누를 수 없다 */
+    private fun beginStorm() {
+        phase = Phase.LOCKED
+        playStormBells()
+        timeline = runTimeline(tStorm, tPeak) { atPeak() }
+    }
+
+    /** 다 덮였다: 내 트리를 기다렸다가, 자랄 게 없으면 바로 트리 탭으로(눈보라는 트리 탭이 걷음), 있으면 여기서 자람 */
+    private fun atPeak() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val m = mineJob?.await()
+            val m = awaitMine()
             if (_binding == null || finished) return@launch
-            if (m == null) { finishAfter(HOLD_MS); return@launch } // 불러오지 못하면 그냥 홈으로
+            if (m == null || !m.grows) {
+                m?.let(::saveSeen)
+                goHome(handoffStorm = true)
+                return@launch
+            }
             mine = m
             prepareMine(m)
-            timeline = runTimeline(tStorm, total) { finishAfter(if (m.grows) HOLD_GROW_MS else HOLD_MS) }
+            timeline = runTimeline(tPeak, total) { onGrown() }
         }
     }
 
     private fun startGrow(skip: Boolean) {
+        playStormBells()
         viewLifecycleOwner.lifecycleScope.launch {
-            val m = mineJob?.await()
+            val m = awaitMine()
             if (_binding == null || finished) return@launch
-            if (m == null) { finish(); return@launch }
+            if (m == null || !m.grows) {
+                m?.let(::saveSeen)
+                goHome(handoffStorm = true)
+                return@launch
+            }
             mine = m
             prepareMine(m)
             swapToMine()
             if (skip) {
                 showMineEnd()
             } else {
-                timeline = runTimeline(0L, total) { finishAfter(HOLD_GROW_MS) }
+                timeline = runTimeline(0L, total) { onGrown() }
             }
+        }
+    }
+
+    /** 다 자랐다: 이제 누르면 바로 트리 탭, 가만히 두면 잠시 뒤 트리 탭 */
+    private fun onGrown() {
+        phase = Phase.DONE
+        finishAfter(HOLD_GROW_MS)
+    }
+
+    /** 내 트리를 기다린다. 조금이라도 걸리면 눈보라 위에 '트리를 불러오고 있어요…' */
+    private suspend fun awaitMine(): Mine? {
+        val job = mineJob ?: return null
+        if (job.isCompleted) return job.await()
+        val hint = viewLifecycleOwner.lifecycleScope.launch {
+            delay(LOADING_HINT_DELAY_MS)
+            _binding?.textLoading?.animate()?.alpha(1f)?.setDuration(250L)?.start()
+        }
+        val m = job.await()
+        hint.cancel()
+        _binding?.textLoading?.animate()?.alpha(0f)?.setDuration(200L)?.start()
+        return m
+    }
+
+    private fun playStormBells() {
+        (requireActivity().application as MerryCriApp).audio.playSfx(Sfx.STORM_BELLS)
+    }
+
+    /** 이번에 보여준 단계를 저장. 화면이 바로 닫혀도 저장되게 Activity 범위에서 */
+    private fun saveSeen(m: Mine) {
+        val store = stages
+        requireActivity().lifecycleScope.launch { runCatching { store.setSeenStage(m.uid, m.to) } }
+    }
+
+    private fun onTap() {
+        if (finished) return
+        when (phase) {
+            Phase.DEMO -> if (newUser) goHome(handoffStorm = false) else skipToStorm()
+            Phase.LOCKED -> Unit // 눈보라·성장 연출은 끝까지
+            Phase.DONE -> goHome(handoffStorm = false)
         }
     }
 
@@ -315,7 +397,7 @@ class IntroFragment : Fragment() {
         ValueAnimator.ofFloat(from.toFloat(), to.toFloat()).apply {
             duration = max(1L, to - from)
             interpolator = LinearInterpolator()
-            addUpdateListener { render((it.animatedValue as Float).toLong()) }
+            addUpdateListener { lastT = (it.animatedValue as Float).toLong(); render(lastT) }
             doOnEnd { if (!finished) onEnd() }
             start()
         }
@@ -496,7 +578,7 @@ class IntroFragment : Fragment() {
         )
         buttonStart.isVisible = false
         // 이번에 보여줬으니 같은 성장은 다시 보여주지 않는다
-        viewLifecycleOwner.lifecycleScope.launch { runCatching { stages.setSeenStage(m.uid, m.to) } }
+        saveSeen(m)
     }
 
     /** 애니메이션 없이 첫 실행 마지막 장면 */
@@ -506,10 +588,15 @@ class IntroFragment : Fragment() {
             return
         }
         showDemoEnd()
+        phase = Phase.LOCKED
         viewLifecycleOwner.lifecycleScope.launch {
-            val m = mineJob?.await()
+            val m = awaitMine()
             if (_binding == null || finished) return@launch
-            if (m == null) { finishAfter(HOLD_MS); return@launch }
+            if (m == null || !m.grows) {
+                m?.let(::saveSeen)
+                goHome(handoffStorm = false)
+                return@launch
+            }
             mine = m
             prepareMine(m)
             swapToMine()
@@ -548,7 +635,7 @@ class IntroFragment : Fragment() {
         setMailbox(m.ornaments.isNotEmpty())
         layoutHeader.alpha = 1f
         layoutHeader.translationY = 0f
-        finishAfter(if (m.grows) HOLD_GROW_MS else HOLD_MS)
+        onGrown()
     }
 
     // ---------------------------------------------------------------- 도우미
@@ -608,17 +695,47 @@ class IntroFragment : Fragment() {
     }
 
     private fun finishAfter(millis: Long) {
-        viewLifecycleOwner.lifecycleScope.launch { delay(millis); finish() }
+        viewLifecycleOwner.lifecycleScope.launch { delay(millis); goHome(handoffStorm = false) }
     }
 
-    private fun finish() {
+    /**
+     * 첫 화면을 닫는다.
+     * - 신규 사용자: 아래의 온보딩(닉네임 입력)으로
+     * - 기존 사용자: 온보딩을 거치지 않고 곧장 트리 탭으로 (온보딩의 '확인 중' 화면이 끼지 않게)
+     * [handoffStorm]이면 눈보라가 덮인 채로 넘어가고, 트리 탭이 내 트리를 불러온 뒤 걷어 낸다
+     */
+    private fun goHome(handoffStorm: Boolean) {
         if (finished || _binding == null) return
         finished = true
         timeline?.removeAllListeners(); timeline?.cancel()
         val nav = findNavController()
-        // 첫 실행: 닫으면 아래의 온보딩이 기존 사용자는 홈, 새 사용자는 닉네임 입력으로 보낸다
-        // 성장 연출: 닫으면 원래 있던 화면(트리 탭 등)으로 돌아간다
-        if (nav.currentDestination?.id == R.id.introFragment) nav.popBackStack()
+        if (nav.currentDestination?.id != R.id.introFragment) return
+        if (newUser) {
+            nav.popBackStack()
+            return
+        }
+        if (handoffStorm) IntroHandoff.handStorm()
+        val inStack = { id: Int -> runCatching { nav.getBackStackEntry(id) }.isSuccess }
+        when {
+            // 성장 연출을 트리 탭에서 띄웠을 때: 트리 탭으로 되돌아감
+            inStack(R.id.navigation_tree) -> nav.popBackStack(R.id.navigation_tree, false)
+            // 앱을 막 켰을 때(아래에 온보딩): 첫 화면·온보딩을 한 번에 걷고 트리 탭
+            inStack(R.id.onboardingFragment) -> nav.navigate(
+                R.id.navigation_tree,
+                null,
+                navOptions {
+                    popUpTo(R.id.onboardingFragment) { inclusive = true }
+                    launchSingleTop = true
+                    if (!handoffStorm) anim { enter = android.R.anim.fade_in; exit = android.R.anim.fade_out }
+                },
+            )
+            // 다른 탭 위에 떠 있었을 때: 닫고 하단 탭으로 트리 선택
+            else -> {
+                val bottomNav = requireActivity().findViewById<BottomNavigationView>(R.id.bottom_navigation)
+                nav.popBackStack()
+                bottomNav?.selectedItemId = R.id.navigation_tree
+            }
+        }
     }
 
     private fun ddayText(): String {
@@ -653,7 +770,6 @@ class IntroFragment : Fragment() {
         private const val LETTER_START = 2150L
         private const val DEMO_GAP = 720L
         private const val FLY = 340L
-        private const val HOLD_MS = 900L
         private const val HOLD_GROW_MS = 1600L
         private const val MINE_TIMEOUT_MS = 9000L
         // 눈보라: 몰아침 → 덮인 채 잠깐 → 걷힘
@@ -661,7 +777,8 @@ class IntroFragment : Fragment() {
         private const val STORM_IN = 900L
         private const val STORM_HOLD = 300L
         private const val STORM_OUT = 1100L
-        private const val WHITEOUT_MAX = 0.9f
+        private const val WHITEOUT_MAX = IntroHandoff.WHITEOUT_MAX
+        private const val LOADING_HINT_DELAY_MS = 350L
         private const val MINE_LETTER_DELAY = 700L
         private const val MINE_GAP = 820L
         // 그림 좌표: 단계별 우체통 위치(기둥 x, 땅 y)와 편지가 맞는 몸통 높이
