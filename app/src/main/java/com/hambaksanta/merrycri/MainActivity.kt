@@ -8,9 +8,13 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -26,7 +30,9 @@ import com.hambaksanta.merrycri.databinding.ActivityMainBinding
 import com.hambaksanta.merrycri.notify.DebugMenu
 import com.hambaksanta.merrycri.notify.GiftOpenWorker
 import com.hambaksanta.merrycri.notify.NotificationHelper
+import com.hambaksanta.merrycri.notify.DdayWorker
 import com.hambaksanta.merrycri.notify.TreeGrowWorker
+import com.hambaksanta.merrycri.notify.TreeWatch
 import com.hambaksanta.merrycri.ui.game.GameActivity
 import com.hambaksanta.merrycri.ui.intro.IntroFragment
 import com.hambaksanta.merrycri.ui.tree.TreeArt
@@ -47,6 +53,7 @@ class MainActivity : AppCompatActivity() {
         if (granted) {
             GiftOpenWorker.scheduleChristmas(this)
             TreeGrowWorker.schedule(this)
+            DdayWorker.schedule(this)
         }
     }
 
@@ -55,6 +62,14 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         observeNewLetters()
+        TreeWatch.startInApp(this) // [A] 친구·순위 알림
+        // [A] 떠 있는 하단 탭: 시스템 내비게이션 바 높이만큼 더 띄운다
+        val barMargin = resources.getDimensionPixelSize(R.dimen.bottom_bar_margin)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNavigation) { bar, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            bar.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = barMargin + bottom }
+            insets
+        }
 
         val navHost = supportFragmentManager
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
@@ -141,6 +156,7 @@ class MainActivity : AppCompatActivity() {
         ) {
             GiftOpenWorker.scheduleChristmas(this)
             TreeGrowWorker.schedule(this)
+            DdayWorker.schedule(this)
         }
     }
 

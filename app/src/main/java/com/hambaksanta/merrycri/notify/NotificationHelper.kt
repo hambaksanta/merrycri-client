@@ -22,6 +22,9 @@ object NotificationHelper {
     private const val GIFT_OPEN_NOTIFICATION_ID = 1225
     private const val NEW_LETTER_NOTIFICATION_ID = 1226
     private const val TREE_GROW_NOTIFICATION_ID = 1227
+    private const val NEW_FRIEND_NOTIFICATION_ID = 1228
+    private const val NEW_SCORE_NOTIFICATION_ID = 1229
+    private const val DDAY_NOTIFICATION_ID = 1230
 
     /** 알림을 눌러 앱을 열면 첫 화면 성장 연출을 보여 달라는 표시 (MainActivity가 읽음). 담당: A */
     const val EXTRA_TREE_GROW = "com.hambaksanta.merrycri.extra.TREE_GROW"
@@ -60,11 +63,44 @@ object NotificationHelper {
         treeGrow = true,
     )
 
+    /** 누군가 나를 친구로 추가했을 때 (앱이 꺼져 있을 때만, TreeGrowWorker). 담당: A */
+    fun showNewFriendNotification(context: Context, nickname: String, others: Int) = showNotification(
+        context,
+        NEW_FRIEND_NOTIFICATION_ID,
+        if (others > 0) context.getString(R.string.notification_new_friend_title_many, nickname, others)
+        else context.getString(R.string.notification_new_friend_title, nickname),
+        context.getString(R.string.notification_new_friend_body),
+    )
+
+    /** 친구가 내 트리 미니게임에서 새 최고점을 냈을 때. 담당: A */
+    fun showNewScoreNotification(context: Context, nickname: String, score: Int) = showNotification(
+        context,
+        NEW_SCORE_NOTIFICATION_ID,
+        context.getString(R.string.notification_new_score_title, nickname, score),
+        context.getString(R.string.notification_new_score_body),
+    )
+
+    /** 크리스마스 D-7, D-1 저녁. 담당: A */
+    fun showDdayNotification(context: Context, daysLeft: Int) = showNotification(
+        context,
+        DDAY_NOTIFICATION_ID,
+        if (daysLeft <= 1) R.string.notification_dday1_title else R.string.notification_dday7_title,
+        if (daysLeft <= 1) R.string.notification_dday1_body else R.string.notification_dday7_body,
+    )
+
     private fun showNotification(
         context: Context,
         notificationId: Int,
         @StringRes title: Int,
         @StringRes body: Int,
+        treeGrow: Boolean = false,
+    ) = showNotification(context, notificationId, context.getString(title), context.getString(body), treeGrow)
+
+    private fun showNotification(
+        context: Context,
+        notificationId: Int,
+        title: CharSequence,
+        body: CharSequence,
         treeGrow: Boolean = false,
     ) {
         if (
@@ -90,8 +126,8 @@ object NotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(context.getString(title))
-            .setContentText(context.getString(body))
+            .setContentTitle(title)
+            .setContentText(body)
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()

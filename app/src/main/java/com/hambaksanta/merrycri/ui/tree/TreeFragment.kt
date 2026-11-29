@@ -74,6 +74,8 @@ class TreeFragment : Fragment() {
     private var sheet: TreeLettersSheet? = null
     private val stageStore by lazy { TreeStageStore(requireContext()) }
     private var growCheckRunning = false
+    /** 엽서 뒷면 'Dear. ○○'에 쓸 내 닉네임 */
+    private var ownerName = ""
     private var rankingDialog: androidx.appcompat.app.AlertDialog? = null
     private var stormCovered = false
     private var stormAnimator: ValueAnimator? = null
@@ -122,6 +124,7 @@ class TreeFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.settings.nickname.collect { name ->
+                    ownerName = name.orEmpty()
                     binding.textOwner.isVisible = !name.isNullOrBlank()
                     binding.textOwner.text = getString(R.string.tree_owner, name.orEmpty())
                 }
@@ -352,6 +355,7 @@ class TreeFragment : Fragment() {
         val count = ornaments.size
         val s = TreeLettersSheet(
             context = requireContext(),
+            ownerName = ownerName,
             onOpenLetter = ::markOpened,
         ).also { sheet = it }
         s.setOnDismissListener { if (sheet === s) sheet = null }
