@@ -40,6 +40,19 @@
         <item name="textAppearanceBodyMedium">@style/TextAppearance.MerryCri.Body</item>
         <item name="textAppearanceBodySmall">@style/TextAppearance.MerryCri.Caption</item>
         <item name="textAppearanceLabelLarge">@style/TextAppearance.MerryCri.Button</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.MerryCri.M3.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.MerryCri.M3.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.MerryCri.M3.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.MerryCri.M3.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.MerryCri.M3.HeadlineMedium</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.MerryCri.M3.TitleLarge</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.MerryCri.M3.TitleSmall</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.MerryCri.M3.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.MerryCri.M3.LabelSmall</item>
+
+        <!-- 글꼴: 따로 정하지 않은 모든 글자는 메모먼트 꾹꾹체 -->
+        <item name="fontFamily">@font/memoment_kkukkukk</item>
+        <item name="android:fontFamily">@font/memoment_kkukkukk</item>
     </style>
 
     <!-- 앱 테마. 안드로이드 12 이상은 values-v31/themes.xml 의 같은 이름 테마가 대신 쓰인다(스플래시 설정 추가) -->

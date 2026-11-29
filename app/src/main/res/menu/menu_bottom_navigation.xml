@@ -3,14 +3,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/navigation_tree"
-        android:icon="@android:drawable/ic_menu_gallery"
+        android:icon="@drawable/ic_nav_tree"
         android:title="@string/tab_tree" />
     <item
         android:id="@+id/navigation_friends"
-        android:icon="@android:drawable/ic_menu_myplaces"
+        android:icon="@drawable/ic_nav_friends"
         android:title="@string/tab_friends" />
     <item
         android:id="@+id/navigation_game"
-        android:icon="@android:drawable/ic_menu_crop"
+        android:icon="@drawable/ic_nav_game"
         android:title="@string/tab_game" />
 </menu>

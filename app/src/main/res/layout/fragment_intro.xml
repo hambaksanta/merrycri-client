@@ -140,11 +140,11 @@
         android:orientation="vertical"
         tools:alpha="1">
 
-        <!-- 타이틀: 109 박스테이프 글자 조각을 다시 배치한 그림 (폰트 파일은 넣지 않음) -->
+        <!-- 타이틀: 116앵무부리 글꼴로 쓴 '메리크리'를 그림(vector)으로 옮긴 것 (폰트 파일은 넣지 않음) -->
         <ImageView
             android:id="@+id/image_title"
             android:layout_width="236dp"
-            android:layout_height="63dp"
+            android:layout_height="68.1dp"
             android:contentDescription="@string/app_name"
             android:src="@drawable/title_merrycri"
             app:tint="@color/white" />
@@ -172,6 +172,22 @@
             android:textStyle="bold"
             tools:text="친구들의 편지가 모이면\n이렇게 자라요" />
     </LinearLayout>
+
+    <!-- 기존 사용자만: 시연이 끝나면 깜빡이며 누르기를 기다린다 (눌러야 눈보라 시작) -->
+    <TextView
+        android:id="@+id/text_tap_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="56dp"
+        android:shadowColor="#66000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:text="@string/intro_tap_to_my_tree"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        android:textColor="@color/white"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <!-- 신규 사용자만: 누르면 인트로가 닫히고 온보딩(닉네임 입력)으로 -->
     <com.google.android.material.button.MaterialButton

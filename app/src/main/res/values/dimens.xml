@@ -33,4 +33,6 @@
 
     <!-- 첫 화면: 시스템 스플래시 아이콘 칸과 같은 크기(안드로이드 12+ 288dp) -->
     <dimen name="intro_icon_size">288dp</dimen>
+    <!-- 떠 있는 하단 탭의 아래 여백 (시스템 내비게이션 바 높이는 MainActivity가 더함) -->
+    <dimen name="bottom_bar_margin">12dp</dimen>
 </resources>
