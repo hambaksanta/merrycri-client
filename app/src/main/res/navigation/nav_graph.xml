@@ -65,10 +65,6 @@
             android:defaultValue="@null" />
     </fragment>
 
-    <fragment
-        android:id="@+id/openLettersFragment"
-        android:name="com.hambaksanta.merrycri.ui.letter.OpenLettersFragment"
-        android:label="@string/placeholder_letter_read" />
 
     <fragment
         android:id="@+id/leaderboardFragment"

@@ -13,7 +13,6 @@
 
     <!-- 친구 트리 구경 화면(친구 목록에서 카드를 탭하면 들어옴). 담당: C -->
     <string name="friend_tree_title_format">%1$s의 트리</string>
-    <string name="placeholder_letter_read">편지 열람 화면</string>
     <string name="placeholder_leaderboard">리더보드 화면</string>
 
     <!-- 친구 목록 줄에 같이 보여주는 그 친구 트리의 미니게임 1등 점수. 담당: C (리더보드 연동) -->
