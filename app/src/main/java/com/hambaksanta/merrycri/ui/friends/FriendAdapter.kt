@@ -3,6 +3,7 @@ package com.hambaksanta.merrycri.ui.friends
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -13,7 +14,8 @@ import com.hambaksanta.merrycri.databinding.ItemFriendBinding
 /**
  * 친구 목록 줄. 카드(root)를 탭하면 그 친구 트리를 구경하러 간다(onTreeClick).
  * "편지 쓰기" 칩을 탭하면 편지 쓰기 화면으로(onWriteLetterClick, 오늘 이미 썼으면 숨김),
- * "게임하러 가기" 칩을 탭하면 그 친구 트리 경쟁 모드로 미니게임을 띄운다(onPlayGameClick). 담당: C
+ * "게임하러 가기" 칩을 탭하면 그 친구 트리 경쟁 모드로 미니게임을 띄운다(onPlayGameClick).
+ * 이 친구에게 편지를 한 번도 안 썼으면 칩을 흐리게 표시하고, 눌러도 게임은 안 뜨고 안내 토스트만 보여준다. 담당: C
  */
 class FriendAdapter(
     private val onTreeClick: (FriendListItem) -> Unit = {},
@@ -63,7 +65,15 @@ class FriendAdapter(
             statusDone.isVisible = item.wroteToday
             statusTodo.isVisible = !item.wroteToday
             statusTodo.setOnClickListener { onWriteLetterClick(item) }
-            playGameButton.setOnClickListener { onPlayGameClick(item) }
+            // 이 친구에게 편지를 한 번도 안 썼으면 게임·리더보드를 잠근다. 칩은 눌리지만 안내만 뜬다.
+            playGameButton.alpha = if (item.hasWrittenLetter) 1f else 0.45f
+            playGameButton.setOnClickListener {
+                if (item.hasWrittenLetter) {
+                    onPlayGameClick(item)
+                } else {
+                    Toast.makeText(root.context, R.string.friends_game_locked_hint, Toast.LENGTH_SHORT).show()
+                }
+            }
             // 카드 전체(root)를 탭하면 그 친구 트리 구경 화면으로 이동한다. 편지/게임 버튼은 각자 클릭을 따로 소비한다.
             root.setOnClickListener { onTreeClick(item) }
         }
