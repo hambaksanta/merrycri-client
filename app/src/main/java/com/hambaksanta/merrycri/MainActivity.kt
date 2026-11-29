@@ -2,6 +2,7 @@
 package com.hambaksanta.merrycri
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -20,11 +21,15 @@ import androidx.navigation.ui.NavigationUI
 import androidx.navigation.ui.setupWithNavController
 import com.google.firebase.auth.FirebaseAuth
 import com.hambaksanta.merrycri.data.AuthState
+import com.hambaksanta.merrycri.data.TreeStageStore
 import com.hambaksanta.merrycri.databinding.ActivityMainBinding
 import com.hambaksanta.merrycri.notify.DebugMenu
 import com.hambaksanta.merrycri.notify.GiftOpenWorker
 import com.hambaksanta.merrycri.notify.NotificationHelper
+import com.hambaksanta.merrycri.notify.TreeGrowWorker
 import com.hambaksanta.merrycri.ui.game.GameActivity
+import com.hambaksanta.merrycri.ui.intro.IntroFragment
+import com.hambaksanta.merrycri.ui.tree.TreeArt
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
@@ -35,10 +40,14 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val app get() = application as MerryCriApp
+    private val treeStages by lazy { TreeStageStore(this) }
     private val requestNotificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) GiftOpenWorker.scheduleChristmas(this)
+        if (granted) {
+            GiftOpenWorker.scheduleChristmas(this)
+            TreeGrowWorker.schedule(this)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,10 +92,11 @@ class MainActivity : AppCompatActivity() {
         }
         // 앱을 새로 켤 때만 첫 화면(편지 트리 인트로)을 시작 화면(온보딩) 위에 띄운다. 회전 등으로 다시 만들 때는 건너뜀.
         // 인트로가 끝나면 닫히고, 아래 온보딩이 기존 사용자는 홈으로, 새 사용자는 닉네임 입력으로 보낸다.
+        // 트리 성장 알림을 눌러서 열었으면 첫 화면 대신 바로 성장 연출(눈보라 → 편지를 맞고 커짐)
         if (savedInstanceState == null) {
             navController.navigate(
                 R.id.introFragment,
-                null,
+                if (intent.isTreeGrow()) IntroFragment.growArgs() else null,
                 navOptions {
                     anim {
                         popEnter = android.R.anim.fade_in
@@ -106,8 +116,13 @@ class MainActivity : AppCompatActivity() {
                     app.repository.observeOrnaments(uid)
                         .onEach { ornaments ->
                             val arrivals = ornaments.associate { it.writerUid to it.createdAt }
-                            if (app.settings.recordLetterArrivals(uid, arrivals)) {
-                                NotificationHelper.showNewLetterNotification(this@MainActivity)
+                            val newLetter = app.settings.recordLetterArrivals(uid, arrivals)
+                            // [A] 단계가 오르면 '새 편지' 대신 '트리에 변화' 알림. 첫 화면 연출 중이면 화면으로 보여주므로 알림은 생략
+                            val grew = treeStages.markNotified(uid, TreeArt.stageOf(ornaments.size))
+                            val showingIntro = currentDestinationId() == R.id.introFragment
+                            when {
+                                grew && !showingIntro -> NotificationHelper.showTreeGrowNotification(this@MainActivity)
+                                newLetter && !grew -> NotificationHelper.showNewLetterNotification(this@MainActivity)
                             }
                         }
                         .catch { error -> Log.w("MainActivity", "편지 알림 처리 실패", error) }
@@ -125,8 +140,37 @@ class MainActivity : AppCompatActivity() {
             PackageManager.PERMISSION_GRANTED
         ) {
             GiftOpenWorker.scheduleChristmas(this)
+            TreeGrowWorker.schedule(this)
         }
     }
+
+    /** [A] 앱이 떠 있을 때 트리 성장 알림을 누르면 성장 연출을 띄운다 */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (!intent.isTreeGrow()) return
+        val navController = navController() ?: return
+        if (navController.currentDestination?.id == R.id.introFragment) return
+        navController.navigate(
+            R.id.introFragment,
+            IntroFragment.growArgs(),
+            navOptions {
+                anim {
+                    enter = android.R.anim.fade_in
+                    popEnter = android.R.anim.fade_in
+                    popExit = android.R.anim.fade_out
+                }
+            },
+        )
+    }
+
+    private fun Intent?.isTreeGrow(): Boolean =
+        this?.getBooleanExtra(NotificationHelper.EXTRA_TREE_GROW, false) == true
+
+    private fun navController() =
+        (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.navController
+
+    private fun currentDestinationId(): Int? = navController()?.currentDestination?.id
 
     private fun requestLetterNotificationsOnce() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

@@ -18,13 +18,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.firebase.auth.FirebaseAuth
+import androidx.navigation.fragment.findNavController
+import androidx.navigation.navOptions
+import com.hambaksanta.merrycri.BuildConfig
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.AuthState
+import com.hambaksanta.merrycri.data.TreeStageStore
 import com.hambaksanta.merrycri.data.model.Letter
 import com.hambaksanta.merrycri.data.model.Ornament
 import com.hambaksanta.merrycri.databinding.DialogTreeRankingBinding
 import com.hambaksanta.merrycri.databinding.FragmentTreeBinding
+import com.hambaksanta.merrycri.ui.intro.IntroFragment
 import com.hambaksanta.merrycri.ui.leaderboard.ScoreAdapter
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -43,6 +48,7 @@ import kotlin.math.max
  *   12/25(config/openAt) 전에는 서버가 읽기를 막으므로 잠금 안내를, 그 뒤에는 편지 목록을 보여준다
  * - 오른쪽 위 [순위]: 친구들이 내 트리에서 낸 미니게임 최고점 팝업 (#50)
  * - 상태바 색도 하늘 맨 위 색에 맞춘다 (다른 탭으로 가면 원래대로)
+ * - 마지막으로 본 단계보다 트리가 자랐으면 첫 화면 성장 연출(눈보라 → 편지를 맞고 커짐)을 띄운다
  */
 class TreeFragment : Fragment() {
     private var _binding: FragmentTreeBinding? = null
@@ -56,6 +62,9 @@ class TreeFragment : Fragment() {
     /** 한 번 열어 본 편지 목록. 12/25 전이면 null (읽을 수 없음) */
     private var letters: List<Letter>? = null
     private var sheet: TreeLettersSheet? = null
+    private val stageStore by lazy { TreeStageStore(requireContext()) }
+    private var growCheckRunning = false
+    private var rankingDialog: androidx.appcompat.app.AlertDialog? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentTreeBinding.inflate(inflater, container, false)
@@ -72,6 +81,13 @@ class TreeFragment : Fragment() {
         binding.buttonLetters.setOnClickListener { openLetters(null) }
         binding.treeScene.setOnMailboxClick { openLetters(null) }
         binding.buttonRanking.setOnClickListener { openRanking() }
+        if (BuildConfig.DEBUG) {
+            // 시연용: 단계 이름을 길게 누르면 한 단계 아래에서 지금 단계로 자라는 연출을 미리 본다
+            binding.textStage.setOnLongClickListener {
+                openGrowIntro(from = max(1, stage - 1), to = max(2, stage))
+                true
+            }
+        }
 
         // 하늘을 상태바 뒤까지 그리는 기기(안드로이드 15 이상)에서는 머리글을 상태바 아래로 내린다
         val headerTop = (HEADER_TOP_DP * resources.displayMetrics.density).toInt()
@@ -104,7 +120,10 @@ class TreeFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 repository.observeOrnaments(uid)
                     .catch { emit(emptyList()) }
-                    .collect { render(it) }
+                    .collect {
+                        render(it)
+                        checkGrowth(uid, TreeArt.stageOf(it.size))
+                    }
             }
         }
     }
@@ -184,6 +203,49 @@ class TreeFragment : Fragment() {
         scene.translationY = groundY - (scene.top + scene.height * TreeArt.TREE_BASE_Y)
     }
 
+    // ---------------------------------------------------------------- 성장 연출
+
+    /** 마지막으로 성장 연출을 본 단계보다 지금이 높으면 연출을 띄운다. 처음이면 지금 단계를 기준으로 저장만 */
+    private fun checkGrowth(uid: String, now: Int) {
+        if (growCheckRunning) return
+        growCheckRunning = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val seen: Int = stageStore.seenStage(uid)?.takeIf { it <= now }
+                    ?: run { stageStore.setSeenStage(uid, now); now }
+                if (now > seen && canOpenGrowIntro()) {
+                    // 먼저 '봤음'으로 저장해 두어, 연출을 건너뛰어도 다시 뜨지 않게
+                    stageStore.setSeenStage(uid, now)
+                    openGrowIntro(seen, now)
+                }
+            } finally {
+                growCheckRunning = false
+            }
+        }
+    }
+
+    /** 트리 탭이 맨 앞이고 편지 시트·순위 팝업이 닫혀 있을 때만 (알림으로 이미 성장 연출이 떠 있으면 건너뜀) */
+    private fun canOpenGrowIntro(): Boolean =
+        _binding != null && sheet?.isShowing != true && rankingDialog?.isShowing != true &&
+            findNavController().currentDestination?.id == R.id.navigation_tree
+
+    private fun openGrowIntro(from: Int, to: Int) {
+        if (!canOpenGrowIntro()) return
+        val nav = findNavController()
+        nav.navigate(
+            R.id.introFragment,
+            IntroFragment.growArgs(from, to),
+            navOptions {
+                anim {
+                    enter = android.R.anim.fade_in
+                    exit = android.R.anim.fade_out
+                    popEnter = android.R.anim.fade_in
+                    popExit = android.R.anim.fade_out
+                }
+            },
+        )
+    }
+
     // ---------------------------------------------------------------- 편지
 
     /** 받은 편지 시트를 연다. [target]이 있으면(장식을 누름) 그 장식의 편지를 펼쳐 보여준다 */
@@ -238,7 +300,7 @@ class TreeFragment : Fragment() {
                     dialogBinding.textRankingEmpty.isVisible = scores.isEmpty()
                 }
         }
-        MaterialAlertDialogBuilder(requireContext())
+        rankingDialog = MaterialAlertDialogBuilder(requireContext())
             .setView(dialogBinding.root)
             .setPositiveButton(R.string.tree_ranking_close, null)
             .setOnDismissListener { job.cancel() }
@@ -278,6 +340,7 @@ class TreeFragment : Fragment() {
     override fun onDestroyView() {
         sheet?.dismiss()
         sheet = null
+        rankingDialog = null
         _binding = null
         super.onDestroyView()
     }

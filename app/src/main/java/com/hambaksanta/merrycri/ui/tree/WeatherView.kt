@@ -16,6 +16,7 @@ import kotlin.random.Random
  * 하늘 위에 겹쳐 그리는 날씨 효과. 담당: A
  * - 내리는 눈: 단계마다 양이 다르다 (Lv1이 가장 많이, 춥게)
  * - 반짝이는 별: Lv4(저녁)·Lv5(밤)만
+ * - 눈보라: setStorm(0~1)로 세기를 정한다. 비스듬히 휘몰아치는 큰 눈송이 (첫 화면에서 장면을 바꿀 때)
  * 좌표는 그림 기준(320 x 380)으로 계산하고 뷰 크기에 맞춰 늘린다. 기기에서 애니메이션을 끄면 멈춘 한 장면만 그린다.
  */
 class WeatherView @JvmOverloads constructor(
@@ -24,6 +25,7 @@ class WeatherView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     private class Flake(val x: Float, val y: Float, val r: Float, val speed: Float, val amp: Float, val freq: Float, val phase: Float, val alpha: Int)
+    private class Gust(val x: Float, val y: Float, val r: Float, val fall: Float, val wind: Float, val wobble: Float, val phase: Float, val alpha: Int)
     private class Twinkle(val x: Float, val y: Float, val period: Float, val phase: Float, val sparkle: Boolean)
 
     private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
@@ -34,6 +36,18 @@ class WeatherView @JvmOverloads constructor(
 
     private var flakes: List<Flake> = emptyList()
     private var twinkles: List<Twinkle> = emptyList()
+    private val gusts: List<Gust> by lazy {
+        val rnd = Random(2512)
+        List(STORM_COUNT) {
+            Gust(
+                x = rnd.nextFloat() * ART_W, y = rnd.nextFloat() * ART_H,
+                r = 1.2f + rnd.nextFloat() * 2.6f, fall = 110f + rnd.nextFloat() * 150f,
+                wind = 150f + rnd.nextFloat() * 120f, wobble = 4f + rnd.nextFloat() * 10f,
+                phase = rnd.nextFloat() * TWO_PI, alpha = 150 + rnd.nextInt(105),
+            )
+        }
+    }
+    private var storm = 0f
     private var startTime = SystemClock.uptimeMillis()
     private var running = false
 
@@ -57,6 +71,14 @@ class WeatherView @JvmOverloads constructor(
         } else {
             emptyList()
         }
+        invalidate()
+    }
+
+    /** 눈보라 세기 0(없음)~1(앞이 안 보일 만큼). 매 프레임 바꿔도 된다. */
+    fun setStorm(level: Float) {
+        val v = level.coerceIn(0f, 1f)
+        if (v == storm) return
+        storm = v
         invalidate()
     }
 
@@ -108,6 +130,17 @@ class WeatherView @JvmOverloads constructor(
             snowPaint.alpha = f.alpha
             canvas.drawCircle(x * sx, y * sy, f.r * sx, snowPaint)
         }
+        if (storm > 0f) {
+            // 세기가 약할 때는 일부만, 셀수록 많이·진하게 (오른쪽 위 → 왼쪽 아래로 휘몰아침)
+            val shown = (gusts.size * (0.35f + 0.65f * storm)).toInt()
+            for (i in 0 until shown) {
+                val g = gusts[i]
+                val y = ((g.y + g.fall * t) % (ART_H + 20f) + ART_H + 20f) % (ART_H + 20f) - 10f
+                val x = ((g.x - g.wind * t + g.wobble * sin(TWO_PI * 0.8f * t + g.phase)) % ART_W + ART_W) % ART_W
+                snowPaint.alpha = (g.alpha * storm).toInt()
+                canvas.drawCircle(x * sx, y * sy, g.r * sx, snowPaint)
+            }
+        }
         if (running) postInvalidateOnAnimation()
     }
 
@@ -116,5 +149,6 @@ class WeatherView @JvmOverloads constructor(
         const val ART_H = 380f
         const val TWO_PI = (2 * PI).toFloat()
         val SNOW_COUNT = intArrayOf(70, 35, 30, 40, 45)
+        const val STORM_COUNT = 260
     }
 }

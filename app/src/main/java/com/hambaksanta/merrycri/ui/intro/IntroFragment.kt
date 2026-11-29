@@ -2,6 +2,7 @@
 package com.hambaksanta.merrycri.ui.intro
 
 import android.animation.ValueAnimator
+import android.content.res.ColorStateList
 import android.graphics.Outline
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -12,16 +13,23 @@ import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.google.firebase.auth.FirebaseAuth
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
+import com.hambaksanta.merrycri.data.AuthState
+import com.hambaksanta.merrycri.data.TreeStageStore
+import com.hambaksanta.merrycri.data.model.Ornament
 import com.hambaksanta.merrycri.databinding.FragmentIntroBinding
 import com.hambaksanta.merrycri.ui.tree.TreeArt
 import com.hambaksanta.merrycri.ui.tree.TreeSceneView
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -41,12 +49,17 @@ import kotlin.math.sin
 /**
  * 앱 첫 화면. 담당: A
  *
+ * [첫 실행 · 모두 같은 시연]
  * 1. 시스템 스플래시의 편지 트리 아이콘에서 이어서, 봉투 속 트리만 흔들 → 봉투가 내려감 → 트리가 점프해 땅에 뿌리내림 (Lv1)
- * 2. 우체통에서 편지가 한 통씩 날아와 트리에 톡 맞을 때마다: 트리가 움찔 → 쭉 늘어나며 한 단계 자람 (단계마다 편지 한 통)
- * 3. 다 자라면 장식이 톡톡 달리고, 타이틀·D-day·안내가 올라온다
+ * 2. 우체통에서 편지가 한 통씩 날아와 트리에 톡 맞을 때마다 한 단계씩 자라 Lv5 세계수까지 (단계마다 편지 한 통)
+ * 3. 장식이 톡톡 달리고 "친구들의 편지가 모이면 이렇게 자라요"
+ *    - 신규 사용자: 여기서 [내 트리 만들기] → 닫히면 온보딩
+ *    - 기존 사용자: 눈보라가 몰아쳐 화면을 덮었다가 걷히면 '내 트리'(실제 단계·장식)가 나타난다
+ * 4. 지난번에 본 뒤 단계가 올랐으면, 그 자리에서 편지가 날아와 맞으며 지금 단계까지 자란다 → 잠시 뒤 홈
  *
- * - 신규 사용자(기기에 닉네임 없음): Lv5까지 시연 → "내 트리 만들기" → 닫히면 온보딩
- * - 기존 사용자: 내가 받은 편지 수의 단계까지 → 잠시 뒤 자동으로 홈
+ * [성장 연출 · MODE_GROW] 트리 단계가 오른 알림을 누르거나, 트리 탭에서 단계가 오른 것을 발견했을 때.
+ *    시연 없이 눈보라가 걷히며 예전 단계의 내 트리 → 편지를 맞고 새 단계로 자람 → 닫히면 원래 화면
+ *
  * 움직임은 웹 시안과 같은 시간표를 render(t) 한 곳에서 그린다. 화면을 누르면 바로 넘어간다.
  * 기기에서 애니메이션을 끈 경우 마지막 장면만 보여준다.
  */
@@ -54,25 +67,51 @@ class IntroFragment : Fragment() {
     private var _binding: FragmentIntroBinding? = null
     private val binding get() = requireNotNull(_binding)
 
-    /** 이번 인트로에서 보여줄 것 */
-    private data class Plan(val newUser: Boolean, val stage: Int, val letterCount: Int, val ornamentTypes: List<String>)
+    /** 눈보라 뒤에 보여줄 내 트리: 처음 보일 단계(from) → 자라서 닿을 단계(to) */
+    private data class Mine(val uid: String, val nickname: String, val ornaments: List<Ornament>, val from: Int, val to: Int) {
+        val grows get() = to > from
+    }
 
-    private lateinit var plan: Plan
+    /** from 단계에서 to 단계까지 편지가 한 통씩 맞으며 자라는 구간. dep/hit[i] = from+i 단계 우체통에서 출발/맞음 */
+    private class Growth(val from: Int, val to: Int, val dep: LongArray, val hit: LongArray) {
+        fun stageStart(stage: Int): Long = hit[stage - from - 1] + 130 // from < stage ≤ to
+    }
+
+    private var growMode = false
+    private var newUser = false
+    private var mineJob: Deferred<Mine?>? = null
+    private var mine: Mine? = null
+    private val stages by lazy { TreeStageStore(requireContext()) }
+
     private var timeline: ValueAnimator? = null
     private var finished = false
     private var ornamentsRevealed = false
+    private var swapped = false
 
     // 레이아웃이 잡힌 뒤 계산하는 값 (px)
     private var dp = 1f
     private var groundY = 0f
     private var iconBaseY = 0f
     private var skyRevealRadius = 0f
+    private var revealR = 0f
 
-    // 시간표 (ms)
-    private var dep = LongArray(0)
-    private var hit = LongArray(0)
-    private var tEnd = 0L
-    private var tHeader = 0L
+    // 시간표 (ms) — 시연
+    private lateinit var demo: Growth
+    private var tDemoEnd = 0L
+    private var tDemoHeader = 0L
+    private var demoTotal = 0L
+    private val demoOrnaments = List(TreeArt.SLOTS[5].orEmpty().size) { TreeArt.ORNAMENT_TYPES[it % TreeArt.ORNAMENT_TYPES.size] }
+
+    // 시간표 (ms) — 눈보라와 내 트리
+    private var hasStorm = false
+    private var tStorm = 0L
+    private var tPeak = 0L
+    private var tSwap = 0L
+    private var tClear0 = 0L
+    private var tClear1 = 0L
+    private var growth: Growth? = null
+    private var tMineEnd = 0L
+    private var tMineHeader = 0L
     private var total = 0L
 
     // 단계별로 어느 장면·하늘 뷰가 맡고 있는지 (홀짝으로 번갈아 씀)
@@ -88,51 +127,74 @@ class IntroFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         dp = resources.displayMetrics.density
+        growMode = arguments?.getString(ARG_MODE) == MODE_GROW
         binding.layoutIntro.setOnClickListener { finish() }
         binding.buttonStart.setOnClickListener { finish() }
         binding.textDday.text = ddayText()
         listOf(binding.sceneA, binding.sceneB).forEach { it.setBackgroundVisible(false) }
+        if (growMode) {
+            // 성장 연출은 봉투 없이 처음부터 눈보라로 덮고 시작 (내 트리를 불러오는 동안)
+            listOf(binding.imageEnvelopeBack, binding.imageEnvelopeFront, binding.imageIntroTree).forEach { it.alpha = 0f }
+            binding.viewWhiteout.alpha = WHITEOUT_MAX
+            binding.weatherStorm.setStorm(1f)
+        }
 
         val skipAnimation = savedInstanceState != null || !ValueAnimator.areAnimatorsEnabled()
         viewLifecycleOwner.lifecycleScope.launch {
-            plan = loadPlan() // 봉투(스플래시와 같은 장면)가 보이는 동안 불러옴, 최대 약 1.2초
+            // 봉투(스플래시와 같은 장면)가 보이는 동안 닉네임으로 신규/기존 사용자를 가른다
+            val app = requireActivity().application as MerryCriApp
+            val nickname = withTimeoutOrNull(1500) { app.settings.nickname.first() }
+            newUser = nickname.isNullOrBlank()
+            if (growMode && newUser) { finish(); return@launch }
+            // 내 트리는 시연(약 7초)이 도는 동안 불러 둔다
+            if (!newUser) mineJob = viewLifecycleOwner.lifecycleScope.async { loadMine(app, nickname.orEmpty()) }
             val b = _binding ?: return@launch
             b.layoutIntro.doOnLayout {
                 if (_binding == null) return@doOnLayout
                 prepare()
-                if (skipAnimation) showEndState() else play()
+                when {
+                    growMode -> startGrow(skipAnimation)
+                    skipAnimation -> showLaunchEnd()
+                    else -> playDemo()
+                }
             }
         }
     }
 
     // ---------------------------------------------------------------- 데이터
 
-    private suspend fun loadPlan(): Plan {
-        val app = requireActivity().application as MerryCriApp
-        val nickname = withTimeoutOrNull(1500) { app.settings.nickname.first() }
-        if (nickname.isNullOrBlank()) {
-            val demo = List(TreeArt.SLOTS[5].orEmpty().size) { TreeArt.ORNAMENT_TYPES[it % TreeArt.ORNAMENT_TYPES.size] }
-            return Plan(newUser = true, stage = 5, letterCount = demo.size, ornamentTypes = demo)
-        }
-        val ornaments = withTimeoutOrNull(1200) {
-            runCatching {
-                val uid = app.repository.uid ?: com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return@runCatching null
-                app.repository.observeOrnaments(uid).first()
-            }.getOrNull()
-        }.orEmpty()
-        val count = ornaments.size
-        return Plan(
-            newUser = false,
-            stage = TreeArt.stageOf(count),
-            letterCount = count,
-            ornamentTypes = ornaments.sortedBy { it.slot }.map { it.type },
-        )
+    private suspend fun loadMine(app: MerryCriApp, nickname: String): Mine? = withTimeoutOrNull(MINE_TIMEOUT_MS) {
+        runCatching {
+            val repository = app.repository
+            repository.authState.first { it != AuthState.Loading }
+            val uid = repository.uid ?: FirebaseAuth.getInstance().currentUser?.uid ?: return@runCatching null
+            val ornaments = repository.observeOrnaments(uid).first()
+            val now = TreeArt.stageOf(ornaments.size)
+            val argFrom = arguments?.getInt(ARG_FROM, 0) ?: 0
+            val argTo = arguments?.getInt(ARG_TO, 0) ?: 0
+            val (from, to) = if (growMode && argFrom in 1..5 && argTo in 1..5) {
+                argFrom to argTo // 트리 탭이 정해서 넘겨줌 (이미 '본 단계'로 저장해 둠)
+            } else {
+                // 마지막으로 성장 연출을 본 단계에서 지금 단계까지. 처음이면 지금 단계 그대로
+                val seen = stages.seenStage(uid)?.takeIf { it < now } ?: now
+                seen to now
+            }
+            Mine(uid, nickname, ornaments, from.coerceIn(1, 5), to.coerceIn(from.coerceIn(1, 5), 5))
+        }.getOrNull()
     }
+
+    /** from 단계였을 때 달려 있던 장식 = 먼저 도착한 편지들 */
+    private fun Mine.ornamentsAt(stage: Int): List<String> {
+        val byTime = ornaments.sortedBy { it.createdAt }
+        val k = (ornaments.size downTo 0).first { TreeArt.stageOf(it) <= stage }
+        return byTime.take(k).sortedBy { it.slot }.map { it.type }
+    }
+
+    private fun Mine.allOrnaments(): List<String> = ornaments.sortedBy { it.slot }.map { it.type }
 
     // ---------------------------------------------------------------- 준비
 
     private fun prepare() = with(binding) {
-        val s = plan.stage
         // 트리 밑동이 하늘 그림의 땅(y=334/380)에 닿게 (하늘은 화면을 꽉 채우도록 centerCrop)
         val scale = max(layoutSkies.width / ART_W, layoutSkies.height / ART_H)
         groundY = (layoutSkies.height - ART_H * scale) / 2f + GROUND_Y * scale
@@ -146,28 +208,6 @@ class IntroFragment : Fragment() {
         iconBaseY = imageIntroTree.top + imageIntroTree.pivotY
         skyRevealRadius = hypot(layoutSkies.width.toFloat(), layoutSkies.height.toFloat())
 
-        // 편지 시간표: 올라갈 단계 수만큼 한 통씩
-        val n = s - 1
-        val gap = if (plan.newUser) 720L else 820L
-        dep = LongArray(n) { LETTER_START + it * gap }
-        hit = LongArray(n) { dep[it] + FLY }
-        tEnd = if (n > 0) stageStart(s) + 420 else LETTER_START + 50
-        tHeader = tEnd + if (plan.newUser) 300 else 250
-        total = tHeader + 900
-
-        weather.setStage(s)
-        aurora.isVisible = TreeArt.hasAurora(s)
-        val onDark = s >= 4
-        val color = ContextCompat.getColor(requireContext(), if (onDark) R.color.white else R.color.ink)
-        imageTitle.imageTintList = android.content.res.ColorStateList.valueOf(color)
-        textStage.setTextColor(color)
-        textStage.text = if (plan.newUser) {
-            getString(R.string.intro_new_user)
-        } else {
-            getString(R.string.intro_existing_user, getString(TreeArt.nameRes(s)), plan.letterCount)
-        }
-        buttonStart.isVisible = plan.newUser
-
         // Lv1 하늘은 착지한 자리에서 둥글게 펼쳐짐
         imageSkyB.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
@@ -178,31 +218,140 @@ class IntroFragment : Fragment() {
             }
         }
         imageSkyB.clipToOutline = true
+        if (growMode) prepareGrowStorm() else prepareDemo()
+    }
+
+    /** 모두 같은 시연: Lv1 → Lv5 */
+    private fun prepareDemo() = with(binding) {
+        val n = 4
+        val dep = LongArray(n) { LETTER_START + it * DEMO_GAP }
+        demo = Growth(1, 5, dep, LongArray(n) { dep[it] + FLY })
+        tDemoEnd = demo.stageStart(5) + 420
+        tDemoHeader = tDemoEnd + 300
+        demoTotal = tDemoHeader + 900
+        if (!newUser) {
+            hasStorm = true
+            tStorm = tDemoHeader + DEMO_HOLD
+            tPeak = tStorm + STORM_IN
+            tSwap = tPeak + 100
+            tClear0 = tPeak + STORM_HOLD
+            tClear1 = tClear0 + STORM_OUT
+        }
+
+        weather.setStage(5)
+        aurora.isVisible = true
+        applyHeader(5, getString(R.string.intro_new_user))
+        buttonStart.isVisible = newUser
         assignSky(1)
         assignScene(1)
         setMailbox(true)
     }
 
-    private var revealR = 0f
+    /** 성장 연출: 처음부터 눈보라가 덮고 있다가 내 트리를 불러오면 걷힌다 */
+    private fun prepareGrowStorm() = with(binding) {
+        hasStorm = true
+        tClear0 = 0L
+        tClear1 = STORM_OUT
+        tPeak = -STORM_HOLD
+        tStorm = tPeak - STORM_IN
+        tSwap = tPeak + 100
+        listOf(imageEnvelopeBack, imageEnvelopeFront, imageIntroTree).forEach { it.alpha = 0f }
+        layoutHeader.alpha = 0f
+        buttonStart.isVisible = false
+        viewWhiteout.alpha = WHITEOUT_MAX
+        weatherStorm.setStorm(1f)
+    }
 
-    private fun stageStart(stage: Int): Long = hit[stage - 2] + 130 // stage ≥ 2
+    /** 눈보라 뒤 내 트리 시간표 */
+    private fun prepareMine(m: Mine) {
+        val steps = m.to - m.from
+        val start = tClear0 + MINE_LETTER_DELAY
+        val dep = LongArray(steps) { start + it * MINE_GAP }
+        val g = Growth(m.from, m.to, dep, LongArray(steps) { dep[it] + FLY })
+        growth = g
+        tMineEnd = if (steps > 0) g.stageStart(m.to) + 420 else tClear0 + 450
+        tMineHeader = tMineEnd + 250
+        total = tMineHeader + 900
+    }
 
     // ---------------------------------------------------------------- 재생
 
-    private fun play() {
-        timeline = ValueAnimator.ofFloat(0f, total.toFloat()).apply {
-            duration = total
-            interpolator = LinearInterpolator()
-            addUpdateListener { render((it.animatedValue as Float).toLong()) }
-            doOnEnd { if (!finished && !plan.newUser) finishAfter(HOLD_MS) }
-            start()
+    private fun playDemo() {
+        val end = if (newUser) demoTotal else tStorm
+        timeline = runTimeline(0L, end) {
+            if (!newUser) continueToMine()
         }
     }
 
-    /** 시간 t(ms)의 장면을 그린다. 웹 시안(scene.html 의 C='G')과 같은 식. */
-    private fun render(t: Long) = with(binding) {
-        val s = plan.stage
+    /** 시연이 끝나면 내 트리를 기다렸다가(대부분 이미 와 있음) 눈보라 → 내 트리 */
+    private fun continueToMine() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val m = mineJob?.await()
+            if (_binding == null || finished) return@launch
+            if (m == null) { finishAfter(HOLD_MS); return@launch } // 불러오지 못하면 그냥 홈으로
+            mine = m
+            prepareMine(m)
+            timeline = runTimeline(tStorm, total) { finishAfter(if (m.grows) HOLD_GROW_MS else HOLD_MS) }
+        }
+    }
 
+    private fun startGrow(skip: Boolean) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val m = mineJob?.await()
+            if (_binding == null || finished) return@launch
+            if (m == null) { finish(); return@launch }
+            mine = m
+            prepareMine(m)
+            swapToMine()
+            if (skip) {
+                showMineEnd()
+            } else {
+                timeline = runTimeline(0L, total) { finishAfter(HOLD_GROW_MS) }
+            }
+        }
+    }
+
+    private fun runTimeline(from: Long, to: Long, onEnd: () -> Unit): ValueAnimator =
+        ValueAnimator.ofFloat(from.toFloat(), to.toFloat()).apply {
+            duration = max(1L, to - from)
+            interpolator = LinearInterpolator()
+            addUpdateListener { render((it.animatedValue as Float).toLong()) }
+            doOnEnd { if (!finished) onEnd() }
+            start()
+        }
+
+    /** 시간 t(ms)의 장면을 그린다. */
+    private fun render(t: Long) = with(binding) {
+        if (!swapped) {
+            if (hasStorm && t >= tSwap && mine != null) swapToMine() else renderDemo(t)
+        }
+        if (swapped) renderMine(t)
+
+        // 눈보라: 몰아쳐 하얗게 덮었다가 걷힘
+        val storm = stormLevel(t)
+        viewWhiteout.alpha = WHITEOUT_MAX * ad(storm)
+        weatherStorm.setStorm(storm)
+
+        // 머리글: 시연 문구 → (눈보라에 가려짐) → 내 트리 문구
+        val h = if (swapped) eo(cl(t, tMineHeader, tMineHeader + 600)) else eo(cl(t, tDemoHeader, tDemoHeader + 600)) * (1 - storm)
+        layoutHeader.alpha = h
+        layoutHeader.translationY = 14 * dp * (1 - h)
+        if (newUser) {
+            val bq = eo(cl(t, tDemoHeader + 300, tDemoHeader + 900))
+            buttonStart.alpha = bq
+            buttonStart.translationY = 16 * dp * (1 - bq)
+        }
+    }
+
+    private fun stormLevel(t: Long): Float = when {
+        !hasStorm || t < tStorm -> 0f
+        t < tPeak -> ad(cl(t, tStorm, tPeak))
+        t < tClear0 -> 1f
+        else -> 1 - ad(cl(t, tClear0, tClear1))
+    }
+
+    /** 시연: 봉투 → 착지 → Lv1~Lv5 */
+    private fun renderDemo(t: Long) = with(binding) {
         // 1) 봉투 속 트리만 흔들(봉투는 가만히) → 봉투가 아래로 내려가며 사라지고, 트리는 살짝 튀어오름
         val w = cl(t, 300, 650)
         val iconRot = sin(w * PI * 3).toFloat() * 7f * (1 - w)
@@ -232,30 +381,54 @@ class IntroFragment : Fragment() {
         imageIntroTree.alpha = 1 - x
         weather.alpha = cl(t, 1600, 2400)
 
-        // 4) 단계별 장면 알파 (단계마다 짧게 겹치며 바뀜)
+        // 4~6) 편지를 맞을 때마다 한 단계씩
+        renderGrowth(t, demo, firstAlpha = if (t < 1900) x else 1f, idleScale = if (t < 1900) 0.9f + 0.1f * x else 1f, mailboxAfter = false)
+
+        // 7) 다 자란 뒤 장식 톡톡
+        if (t >= tDemoEnd && !ornamentsRevealed) {
+            ornamentsRevealed = true
+            sceneFor(5).setOrnaments(demoOrnaments)
+            sceneFor(5).revealOrnaments(45L)
+        }
+    }
+
+    /** 눈보라 뒤: 내 트리 (단계가 올랐으면 편지를 맞고 자람) */
+    private fun renderMine(t: Long) {
+        val m = mine ?: return
+        val g = growth ?: return
+        renderGrowth(t, g, firstAlpha = 1f, idleScale = 1f, mailboxAfter = m.ornaments.isNotEmpty())
+        if (t >= tMineEnd && !ornamentsRevealed) {
+            ornamentsRevealed = true
+            val scene = sceneFor(m.to)
+            scene.setOrnaments(m.allOrnaments().take(TreeArt.SLOTS[m.to].orEmpty().size))
+            scene.revealOrnaments(90L)
+        }
+    }
+
+    /** [g] 구간: 단계별 장면·하늘이 짧게 겹치며 바뀌고, 편지가 맞으면 트리가 움찔 → 쭉 늘어나며 자란다 */
+    private fun renderGrowth(t: Long, g: Growth, firstAlpha: Float, idleScale: Float, mailboxAfter: Boolean) = with(binding) {
         val alpha = FloatArray(6)
-        alpha[1] = if (t < 1900) x else if (s > 1) 1 - cl(t, stageStart(2), stageStart(2) + 180) else 1f
-        for (st in 2..s) {
-            var a = cl(t, stageStart(st), stageStart(st) + 180)
-            if (st < s) a *= 1 - cl(t, stageStart(st + 1), stageStart(st + 1) + 180)
+        alpha[g.from] = firstAlpha * (if (g.to > g.from) 1 - cl(t, g.stageStart(g.from + 1), g.stageStart(g.from + 1) + 180) else 1f)
+        for (st in g.from + 1..g.to) {
+            var a = cl(t, g.stageStart(st), g.stageStart(st) + 180)
+            if (st < g.to) a *= 1 - cl(t, g.stageStart(st + 1), g.stageStart(st + 1) + 180)
             alpha[st] = a
         }
         // 다음 단계가 시작되기 직전에 그 단계를 맡을 뷰를 준비 (가장 최근 단계만 — 앞 단계로 되돌리지 않게)
-        val upcoming = (2..s).lastOrNull { t >= stageStart(it) - 40 }
+        val upcoming = (g.from + 1..g.to).lastOrNull { t >= g.stageStart(it) - 40 }
         if (upcoming != null) { assignScene(upcoming); assignSky(upcoming) }
-        for (st in 2..s) if (skyStage[st % 2] == st) skyView(st).apply {
-            visibility = View.VISIBLE; this.alpha = cl(t, stageStart(st), stageStart(st) + 300)
+        for (st in g.from + 1..g.to) if (skyStage[st % 2] == st) skyView(st).apply {
+            visibility = View.VISIBLE; this.alpha = cl(t, g.stageStart(st), g.stageStart(st) + 300)
         }
         listOf(sceneA, sceneB).forEachIndexed { i, v -> v.alpha = alpha.getOrElse(sceneStage[i]) { 0f } }
-        if (TreeArt.hasAurora(s)) aurora.alpha = cl(t, stageStart(5), stageStart(5) + 700)
+        if (TreeArt.hasAurora(g.to)) aurora.alpha = if (g.from >= 5) 1f else cl(t, g.stageStart(5), g.stageStart(5) + 700)
 
-        // 5) 트리 몸짓: 편지가 맞으면 움찔 → 쭉 늘어났다 탄력 있게 자리 잡음 (마지막은 크게 흔들)
-        var tsx = 1f; var tsy = 1f; var trot = 0f
-        if (t < 1900) { val k = 0.9f + 0.1f * x; tsx = k; tsy = k }
-        val lh = hit.lastOrNull { t >= it }
+        // 트리 몸짓: 편지가 맞으면 움찔 → 쭉 늘어났다 탄력 있게 자리 잡음 (마지막은 크게 흔들)
+        var tsx = idleScale; var tsy = idleScale; var trot = 0f
+        val lh = g.hit.lastOrNull { t >= it }
         if (lh != null) {
             val d = (t - lh).toFloat()
-            val isFinal = lh == hit.last()
+            val isFinal = lh == g.hit.last()
             if (d < 130) {
                 val q = sin(PI * (d / 130f) * 0.5).toFloat(); tsy = 1 - 0.12f * q; tsx = 1 + 0.07f * q; trot = -3 * q
             } else {
@@ -268,58 +441,125 @@ class IntroFragment : Fragment() {
         }
         listOf(sceneA, sceneB).forEach { it.scaleX = tsx; it.scaleY = tsy; it.rotation = trot }
 
-        // 6) 편지: 지금 단계의 우체통 → 트리 몸통으로 날아가 톡, 맞으면 쏙 사라짐
+        // 편지: 그 단계의 우체통 → 트리 몸통으로 날아가 톡, 맞으면 쏙 사라짐
         var letterShown = false
-        for (i in dep.indices) {
-            val q = cl(t, dep[i], hit[i])
-            val st = i + 1
+        for (i in g.dep.indices) {
+            val q = cl(t, g.dep[i], g.hit[i])
+            val st = g.from + i
             if (q > 0f && q < 1f) {
                 val (mx, my) = scenePoint(MAILBOX_X[st] + 20f, MAILBOX_GY[st] - 74f)
                 val (ex, ey) = scenePoint(ART_W / 2f, TRUNK_Y[st])
                 placeLetter(mx + (ex - mx) * ad(q), my + (ey - my) * q - 50 * dp * sin(PI * q).toFloat(), -15 + 30 * q, 1f, 1f)
                 letterShown = true
-            } else if (t >= hit[i] && t < hit[i] + 90) {
+            } else if (t >= g.hit[i] && t < g.hit[i] + 90) {
                 val (ex, ey) = scenePoint(ART_W / 2f, TRUNK_Y[st])
-                val k = 1 - (t - hit[i]) / 90f
+                val k = 1 - (t - g.hit[i]) / 90f
                 placeLetter(ex, ey, 15f, k, k)
                 letterShown = true
             }
         }
         imageLetter.visibility = if (letterShown) View.VISIBLE else View.INVISIBLE
-        setMailbox(dep.isNotEmpty() && t < dep.last())
+        setMailbox(if (g.dep.isNotEmpty() && t < g.dep.last()) true else mailboxAfter)
+    }
 
-        // 7) 다 자란 뒤 장식 톡톡 + 타이틀
-        if (t >= tEnd && !ornamentsRevealed) revealOrnaments()
-        val h = eo(cl(t, tHeader, tHeader + 600))
-        layoutHeader.alpha = h; layoutHeader.translationY = 14 * dp * (1 - h)
-        if (plan.newUser) {
-            val bq = eo(cl(t, tHeader + 300, tHeader + 900))
-            buttonStart.alpha = bq; buttonStart.translationY = 16 * dp * (1 - bq)
+    /** 눈보라가 화면을 다 덮은 순간: 시연 장면을 치우고 내 트리(from 단계)로 바꿔 둔다 */
+    private fun swapToMine() = with(binding) {
+        val m = mine ?: return@with
+        swapped = true
+        listOf(imageEnvelopeBack, imageEnvelopeFront, imageIntroTree).forEach { it.alpha = 0f }
+        imageLetter.visibility = View.INVISIBLE
+        revealR = skyRevealRadius; imageSkyB.invalidateOutline()
+
+        sceneStage.fill(0); skyStage.fill(0); mailboxFull = null
+        listOf(imageSkyA, imageSkyB).forEach { it.visibility = View.INVISIBLE; it.alpha = 0f }
+        listOf(sceneA, sceneB).forEach { it.alpha = 0f; it.scaleX = 1f; it.scaleY = 1f; it.rotation = 0f }
+        assignSky(m.from)
+        skyView(m.from).apply { visibility = View.VISIBLE; alpha = 1f }
+        assignScene(m.from)
+        sceneFor(m.from).apply {
+            alpha = 1f
+            // 자랄 거면 예전 장식을 달아 두고, 아니면 눈보라가 걷힐 때 톡톡 달리게 비워 둔다
+            setOrnaments(if (m.grows) m.ornamentsAt(m.from).take(TreeArt.SLOTS[m.from].orEmpty().size) else emptyList())
+        }
+        ornamentsRevealed = false
+        weather.setStage(m.to)
+        weather.alpha = 1f
+        aurora.isVisible = TreeArt.hasAurora(m.to)
+        aurora.alpha = if (m.from >= 5) 1f else 0f
+        setMailbox(m.grows || m.ornaments.isNotEmpty())
+
+        val stageName = getString(TreeArt.nameRes(m.to))
+        applyHeader(
+            m.to,
+            if (m.grows) getString(R.string.intro_grown, m.nickname, stageName)
+            else getString(R.string.intro_existing_user, m.nickname, stageName, m.ornaments.size),
+        )
+        buttonStart.isVisible = false
+        // 이번에 보여줬으니 같은 성장은 다시 보여주지 않는다
+        viewLifecycleOwner.lifecycleScope.launch { runCatching { stages.setSeenStage(m.uid, m.to) } }
+    }
+
+    /** 애니메이션 없이 첫 실행 마지막 장면 */
+    private fun showLaunchEnd() {
+        if (newUser) {
+            showDemoEnd()
+            return
+        }
+        showDemoEnd()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val m = mineJob?.await()
+            if (_binding == null || finished) return@launch
+            if (m == null) { finishAfter(HOLD_MS); return@launch }
+            mine = m
+            prepareMine(m)
+            swapToMine()
+            showMineEnd()
         }
     }
 
-    /** 애니메이션 없이 마지막 장면 */
-    private fun showEndState() = with(binding) {
-        val s = plan.stage
+    private fun showDemoEnd() = with(binding) {
         listOf(imageEnvelopeBack, imageEnvelopeFront, imageIntroTree).forEach { it.alpha = 0f }
         revealR = skyRevealRadius; imageSkyB.invalidateOutline()
-        assignSky(s); assignScene(s)
-        skyView(s).apply { visibility = View.VISIBLE; alpha = 1f }
-        listOf(sceneA, sceneB).forEachIndexed { i, v -> v.alpha = if (sceneStage[i] == s) 1f else 0f }
-        if (TreeArt.hasAurora(s)) aurora.alpha = 1f
+        assignSky(5); assignScene(5)
+        skyView(5).apply { visibility = View.VISIBLE; alpha = 1f }
+        listOf(sceneA, sceneB).forEachIndexed { i, v -> v.alpha = if (sceneStage[i] == 5) 1f else 0f }
+        aurora.alpha = 1f
         weather.alpha = 1f
         setMailbox(false)
-        sceneFor(s).setOrnaments(plan.ornamentTypes.take(TreeArt.SLOTS[s].orEmpty().size))
+        sceneFor(5).setOrnaments(demoOrnaments)
         ornamentsRevealed = true
         layoutHeader.alpha = 1f
-        if (plan.newUser) {
+        if (newUser) {
             buttonStart.alpha = 1f
-        } else {
-            finishAfter(HOLD_MS)
         }
+    }
+
+    private fun showMineEnd() = with(binding) {
+        val m = mine ?: return@with
+        viewWhiteout.alpha = 0f
+        weatherStorm.setStorm(0f)
+        assignSky(m.to); assignScene(m.to)
+        listOf(imageSkyA, imageSkyB).forEach { it.visibility = View.INVISIBLE }
+        skyView(m.to).apply { visibility = View.VISIBLE; alpha = 1f }
+        listOf(sceneA, sceneB).forEachIndexed { i, v -> v.alpha = if (sceneStage[i] == m.to) 1f else 0f }
+        if (TreeArt.hasAurora(m.to)) aurora.alpha = 1f
+        sceneFor(m.to).setOrnaments(m.allOrnaments().take(TreeArt.SLOTS[m.to].orEmpty().size))
+        ornamentsRevealed = true
+        setMailbox(m.ornaments.isNotEmpty())
+        layoutHeader.alpha = 1f
+        layoutHeader.translationY = 0f
+        finishAfter(if (m.grows) HOLD_GROW_MS else HOLD_MS)
     }
 
     // ---------------------------------------------------------------- 도우미
+
+    /** 머리글 글자·타이틀 색을 단계 하늘에 맞춘다 (Lv4·5 밤하늘은 흰 글자) */
+    private fun applyHeader(stage: Int, text: String) = with(binding) {
+        val color = ContextCompat.getColor(requireContext(), if (stage >= 4) R.color.white else R.color.ink)
+        imageTitle.imageTintList = ColorStateList.valueOf(color)
+        textStage.setTextColor(color)
+        textStage.text = text
+    }
 
     private fun skyView(stage: Int): ImageView = if (stage % 2 == 1) binding.imageSkyB else binding.imageSkyA
     private fun sceneFor(stage: Int): TreeSceneView = if (stage % 2 == 1) binding.sceneB else binding.sceneA
@@ -331,7 +571,7 @@ class IntroFragment : Fragment() {
         skyView(stage).apply {
             setImageResource(TreeArt.skyRes(stage))
             alpha = 0f
-            if (stage > 1) clipToOutline = false
+            if (stage > 1 || swapped) clipToOutline = false
             bringToFront() // 새 하늘이 앞 단계 하늘 위로 덮이게
         }
     }
@@ -352,14 +592,6 @@ class IntroFragment : Fragment() {
         mailboxFull = full
         binding.sceneA.setMailboxFull(full)
         binding.sceneB.setMailboxFull(full)
-    }
-
-    private fun revealOrnaments() {
-        ornamentsRevealed = true
-        val s = plan.stage
-        val scene = sceneFor(s)
-        scene.setOrnaments(plan.ornamentTypes.take(TreeArt.SLOTS[s].orEmpty().size))
-        scene.revealOrnaments(if (plan.newUser) 45L else 90L)
     }
 
     /** 트리 그림(320x380) 좌표 → 화면 좌표 */
@@ -384,7 +616,8 @@ class IntroFragment : Fragment() {
         finished = true
         timeline?.removeAllListeners(); timeline?.cancel()
         val nav = findNavController()
-        // 인트로를 닫으면 아래의 온보딩이 기존 사용자는 홈, 새 사용자는 닉네임 입력으로 보낸다
+        // 첫 실행: 닫으면 아래의 온보딩이 기존 사용자는 홈, 새 사용자는 닉네임 입력으로 보낸다
+        // 성장 연출: 닫으면 원래 있던 화면(트리 탭 등)으로 돌아간다
         if (nav.currentDestination?.id == R.id.introFragment) nav.popBackStack()
     }
 
@@ -404,17 +637,36 @@ class IntroFragment : Fragment() {
     private fun ad(p: Float): Float = ((1 - cos(PI * p)) / 2).toFloat()
     private fun eo(p: Float): Float = 1 - (1 - p).pow(3)
 
-    private companion object {
-        const val ART_W = 320f
-        const val ART_H = 380f
-        const val GROUND_Y = 334f
-        const val ICON_TREE_BASE = 0.587f
-        const val LETTER_START = 2150L
-        const val FLY = 340L
-        const val HOLD_MS = 900L
+    companion object {
+        const val ARG_MODE = "intro_mode"
+        const val ARG_FROM = "intro_from_stage"
+        const val ARG_TO = "intro_to_stage"
+        const val MODE_GROW = "grow"
+
+        /** 성장 연출만 보여줄 때의 인자. from/to를 모르면(알림에서 열 때) 기기에 저장된 '본 단계'부터 지금 단계까지 */
+        fun growArgs(from: Int = 0, to: Int = 0): Bundle = bundleOf(ARG_MODE to MODE_GROW, ARG_FROM to from, ARG_TO to to)
+
+        private const val ART_W = 320f
+        private const val ART_H = 380f
+        private const val GROUND_Y = 334f
+        private const val ICON_TREE_BASE = 0.587f
+        private const val LETTER_START = 2150L
+        private const val DEMO_GAP = 720L
+        private const val FLY = 340L
+        private const val HOLD_MS = 900L
+        private const val HOLD_GROW_MS = 1600L
+        private const val MINE_TIMEOUT_MS = 9000L
+        // 눈보라: 몰아침 → 덮인 채 잠깐 → 걷힘
+        private const val DEMO_HOLD = 1300L
+        private const val STORM_IN = 900L
+        private const val STORM_HOLD = 300L
+        private const val STORM_OUT = 1100L
+        private const val WHITEOUT_MAX = 0.9f
+        private const val MINE_LETTER_DELAY = 700L
+        private const val MINE_GAP = 820L
         // 그림 좌표: 단계별 우체통 위치(기둥 x, 땅 y)와 편지가 맞는 몸통 높이
-        val MAILBOX_X = floatArrayOf(0f, 52f, 50f, 38f, 36f, 34f)
-        val MAILBOX_GY = floatArrayOf(0f, 332f, 332f, 334f, 334f, 334f)
-        val TRUNK_Y = floatArrayOf(0f, 250f, 232f, 215f, 205f, 195f)
+        private val MAILBOX_X = floatArrayOf(0f, 52f, 50f, 38f, 36f, 34f)
+        private val MAILBOX_GY = floatArrayOf(0f, 332f, 332f, 334f, 334f, 334f)
+        private val TRUNK_Y = floatArrayOf(0f, 250f, 232f, 215f, 205f, 195f)
     }
 }

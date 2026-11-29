@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- res/layout/fragment_intro.xml · 앱 첫 화면 · 담당: A
      봉투 속 트리가 점프해서 땅에 뿌리내리고(Lv1), 우체통에서 편지가 한 통씩 날아와 맞을 때마다 한 단계씩 자란다.
-     신규 사용자는 Lv5까지(시연), 기존 사용자는 내 단계까지. 움직임은 IntroFragment.render() 한 곳에서 시간표대로 그린다.
+     모두 Lv5까지 시연을 본 뒤, 기존 사용자는 눈보라(view_whiteout + weather_storm)가 덮었다 걷히며 내 트리로 바뀐다.
+     단계가 올랐으면 그 자리에서 편지를 맞고 자란다. 움직임은 IntroFragment.render() 한 곳에서 시간표대로 그린다.
      봉투 3장(안쪽·트리·앞면)은 시스템 스플래시 아이콘과 같은 288dp·화면 가운데에 겹쳐 둔다. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -100,6 +101,21 @@
         android:layout_gravity="center"
         android:importantForAccessibility="no"
         android:src="@drawable/intro_envelope_front" />
+
+    <!-- 눈보라: 하얗게 덮는 막 + 비스듬히 휘몰아치는 눈송이 (장면을 바꾸는 동안 가림) -->
+    <View
+        android:id="@+id/view_whiteout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="@drawable/bg_intro_whiteout"
+        android:importantForAccessibility="no" />
+
+    <com.hambaksanta.merrycri.ui.tree.WeatherView
+        android:id="@+id/weather_storm"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:id="@+id/layout_header"
