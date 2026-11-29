@@ -24,7 +24,7 @@
     <dimen name="tree_width">320dp</dimen>
     <dimen name="tree_height">380dp</dimen>
     <dimen name="ornament_size">26dp</dimen>       <!-- 트리 위 편지 장식 하나 -->
-    <dimen name="ornament_picker_size">34dp</dimen> <!-- 편지 쓰기 화면의 장식 고르기 -->
+    <dimen name="ornament_picker_size">84dp</dimen> <!-- 편지 쓰기 화면의 장식 고르기(네모 버튼, 3x2) -->
     <dimen name="avatar_size">44dp</dimen>         <!-- 친구 목록 트리 아이콘 -->
     <!-- 친구 목록 트리 그림: 트리 그림 비율(320:380) 그대로 키움 -->
     <dimen name="friend_tree_width">100dp</dimen>
