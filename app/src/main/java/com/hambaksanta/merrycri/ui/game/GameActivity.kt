@@ -210,6 +210,9 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
                     scoreAdapter.submitList(scores)
                     binding.rankBoardEmptyText.isVisible = scores.isEmpty()
                     binding.rankScoreRecycler.isVisible = scores.isNotEmpty()
+                    binding.rankBoardSubtitle.isVisible = scores.isNotEmpty()
+                    binding.rankBoardSubtitle.text =
+                        getString(R.string.leaderboard_subtitle_format, scores.size)
                 }
             }
         }

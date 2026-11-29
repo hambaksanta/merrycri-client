@@ -19,17 +19,31 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <TextView
+        android:id="@+id/leaderboard_subtitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:paddingHorizontal="@dimen/screen_padding"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        android:textColor="@color/ink_muted"
+        tools:text="편지를 남긴 7명의 최고 점수 기준으로 순위를 매겨요"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/leaderboard_title" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/score_recycler"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="@dimen/space_12"
         android:clipToPadding="false"
+        android:paddingHorizontal="@dimen/screen_padding"
         android:paddingBottom="@dimen/space_12"
         app:layout_constraintBottom_toTopOf="@id/play_button"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/leaderboard_title" />
+        app:layout_constraintTop_toBottomOf="@id/leaderboard_subtitle" />
 
     <TextView
         android:id="@+id/leaderboard_empty_text"
@@ -44,7 +58,7 @@
         app:layout_constraintBottom_toTopOf="@id/play_button"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/leaderboard_title" />
+        app:layout_constraintTop_toBottomOf="@id/leaderboard_subtitle" />
 
     <Button
         android:id="@+id/play_button"
