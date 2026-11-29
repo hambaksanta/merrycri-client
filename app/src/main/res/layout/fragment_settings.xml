@@ -2,6 +2,7 @@
 <!-- res/layout/fragment_settings.xml -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/cream"
@@ -59,5 +60,53 @@
             android:layout_marginTop="@dimen/space_12"
             android:accessibilityLiveRegion="polite"
             android:visibility="gone" />
+
+        <!-- 배경음악 (담당: C) -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/settings_bgm_label"
+            android:textAppearance="@style/TextAppearance.MerryCri.Title" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_bgm_on_label"
+                android:textAppearance="@style/TextAppearance.MerryCri.Body" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switch_bgm_on"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/settings_bgm_volume_label"
+            android:textAppearance="@style/TextAppearance.MerryCri.Body" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/slider_bgm_volume"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:stepSize="1"
+            android:valueFrom="0"
+            android:valueTo="100"
+            app:thumbColor="@color/pine"
+            app:trackColorActive="@color/pine"
+            app:trackColorInactive="@color/line"
+            tools:value="70" />
     </LinearLayout>
 </ScrollView>

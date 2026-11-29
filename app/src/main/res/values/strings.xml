@@ -10,6 +10,9 @@
     <string name="settings_nickname_saved">닉네임을 변경했어요.</string>
     <string name="settings_nickname_load_failed">현재 닉네임을 불러오지 못했어요.</string>
     <string name="settings_nickname_save_failed">닉네임을 저장하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="settings_bgm_label">배경음악</string>
+    <string name="settings_bgm_on_label">배경음악 켜기</string>
+    <string name="settings_bgm_volume_label">배경음악 크기</string>
 
     <string name="placeholder_tree">내 트리 화면</string>
     <string name="placeholder_friends">친구 목록 화면</string>

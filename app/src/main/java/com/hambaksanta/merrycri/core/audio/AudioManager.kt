@@ -28,6 +28,8 @@ interface AudioManager {
     /** 라운지 입장 시 0.4 */
     fun duck(volume: Float)
     fun unduck()
+    /** 설정 화면에서 고른 배경음악 기준 크기(0~1)를 지금 바로 적용한다. duck/unduck과 달리 일시적이지 않음 */
+    fun setBgmVolume(volume: Float)
     fun pause()
     fun resume()
     fun setBgmEnabled(enabled: Boolean)
@@ -99,6 +101,10 @@ class MerryAudioManager(context: Context) : AudioManager {
             if (crackleStreamId != 0) soundPool.stop(crackleStreamId)
             crackleStreamId = 0
         }
+    }
+
+    override fun setBgmVolume(volume: Float) {
+        mainHandler.post { player.volume = volume.coerceIn(0f, 1f) }
     }
 
     override fun pause() {
