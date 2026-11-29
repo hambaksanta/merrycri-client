@@ -9,7 +9,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
+import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.data.model.Letter
 import com.hambaksanta.merrycri.databinding.ItemTreeLetterBinding
 import com.hambaksanta.merrycri.databinding.SheetTreeLettersBinding
@@ -29,6 +31,13 @@ class TreeLettersSheet(
 
     private val binding = SheetTreeLettersBinding.inflate(LayoutInflater.from(context))
     private val adapter = LetterAdapter()
+    private val app = context.applicationContext as MerryCriApp
+
+    /** 편지를 처음 펼칠 때 나는 효과음(종이 + 리본). 담당: C가 효과음만 추가 */
+    private fun playOpenLetterSfx() {
+        app.audio.playSfx(Sfx.PAPER)
+        app.audio.playSfx(Sfx.RIBBON)
+    }
 
     init {
         setContentView(binding.root)
@@ -88,6 +97,7 @@ class TreeLettersSheet(
             val index = letters.indexOfFirst { it.id == focus.id }
             if (index >= 0) {
                 listLetters.scrollToPosition(index)
+                playOpenLetterSfx()
                 onOpenLetter(focus)
             }
         }
@@ -137,7 +147,10 @@ class TreeLettersSheet(
                 val item = items[pos]
                 if (!expanded.remove(item.id)) {
                     expanded += item.id
-                    if (read.add(item.id)) onOpenLetter(item)
+                    if (read.add(item.id)) {
+                        playOpenLetterSfx()
+                        onOpenLetter(item)
+                    }
                 }
                 notifyItemChanged(pos)
             }

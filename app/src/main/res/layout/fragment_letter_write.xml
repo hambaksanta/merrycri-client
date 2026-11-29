@@ -93,84 +93,98 @@
             android:text="@string/letter_write_ornament_label"
             android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
 
+        <!-- 장식 6종을 3개씩 두 줄(네모 버튼)로 배치. 담당: C -->
         <LinearLayout
             android:id="@+id/ornament_picker"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_12"
-            android:gravity="center_horizontal"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
-            <ImageView
-                android:id="@+id/ornament_bauble"
-                android:layout_width="@dimen/ornament_picker_size"
-                android:layout_height="@dimen/ornament_picker_size"
-                android:background="@drawable/bg_ornament_picker"
-                android:clickable="true"
-                android:contentDescription="@string/ornament_bauble"
-                android:focusable="true"
-                android:padding="@dimen/space_4"
-                android:src="@drawable/orn_bauble" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal">
 
-            <ImageView
-                android:id="@+id/ornament_star"
-                android:layout_width="@dimen/ornament_picker_size"
-                android:layout_height="@dimen/ornament_picker_size"
-                android:layout_marginStart="@dimen/space_12"
-                android:background="@drawable/bg_ornament_picker"
-                android:clickable="true"
-                android:contentDescription="@string/ornament_star"
-                android:focusable="true"
-                android:padding="@dimen/space_4"
-                android:src="@drawable/orn_star" />
+                <ImageView
+                    android:id="@+id/ornament_bauble"
+                    android:layout_width="@dimen/ornament_picker_size"
+                    android:layout_height="@dimen/ornament_picker_size"
+                    android:background="@drawable/bg_ornament_picker"
+                    android:clickable="true"
+                    android:contentDescription="@string/ornament_bauble"
+                    android:focusable="true"
+                    android:padding="@dimen/space_12"
+                    android:src="@drawable/orn_bauble" />
 
-            <ImageView
-                android:id="@+id/ornament_cane"
-                android:layout_width="@dimen/ornament_picker_size"
-                android:layout_height="@dimen/ornament_picker_size"
-                android:layout_marginStart="@dimen/space_12"
-                android:background="@drawable/bg_ornament_picker"
-                android:clickable="true"
-                android:contentDescription="@string/ornament_cane"
-                android:focusable="true"
-                android:padding="@dimen/space_4"
-                android:src="@drawable/orn_cane" />
+                <ImageView
+                    android:id="@+id/ornament_star"
+                    android:layout_width="@dimen/ornament_picker_size"
+                    android:layout_height="@dimen/ornament_picker_size"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:background="@drawable/bg_ornament_picker"
+                    android:clickable="true"
+                    android:contentDescription="@string/ornament_star"
+                    android:focusable="true"
+                    android:padding="@dimen/space_12"
+                    android:src="@drawable/orn_star" />
 
-            <ImageView
-                android:id="@+id/ornament_snow"
-                android:layout_width="@dimen/ornament_picker_size"
-                android:layout_height="@dimen/ornament_picker_size"
-                android:layout_marginStart="@dimen/space_12"
-                android:background="@drawable/bg_ornament_picker"
-                android:clickable="true"
-                android:contentDescription="@string/ornament_snow"
-                android:focusable="true"
-                android:padding="@dimen/space_4"
-                android:src="@drawable/orn_snow" />
+                <ImageView
+                    android:id="@+id/ornament_cane"
+                    android:layout_width="@dimen/ornament_picker_size"
+                    android:layout_height="@dimen/ornament_picker_size"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:background="@drawable/bg_ornament_picker"
+                    android:clickable="true"
+                    android:contentDescription="@string/ornament_cane"
+                    android:focusable="true"
+                    android:padding="@dimen/space_12"
+                    android:src="@drawable/orn_cane" />
+            </LinearLayout>
 
-            <ImageView
-                android:id="@+id/ornament_gift"
-                android:layout_width="@dimen/ornament_picker_size"
-                android:layout_height="@dimen/ornament_picker_size"
-                android:layout_marginStart="@dimen/space_12"
-                android:background="@drawable/bg_ornament_picker"
-                android:clickable="true"
-                android:contentDescription="@string/ornament_gift"
-                android:focusable="true"
-                android:padding="@dimen/space_4"
-                android:src="@drawable/orn_gift" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal">
 
-            <ImageView
-                android:id="@+id/ornament_bell"
-                android:layout_width="@dimen/ornament_picker_size"
-                android:layout_height="@dimen/ornament_picker_size"
-                android:layout_marginStart="@dimen/space_12"
-                android:background="@drawable/bg_ornament_picker"
-                android:clickable="true"
-                android:contentDescription="@string/ornament_bell"
-                android:focusable="true"
-                android:padding="@dimen/space_4"
-                android:src="@drawable/orn_bell" />
+                <ImageView
+                    android:id="@+id/ornament_snow"
+                    android:layout_width="@dimen/ornament_picker_size"
+                    android:layout_height="@dimen/ornament_picker_size"
+                    android:background="@drawable/bg_ornament_picker"
+                    android:clickable="true"
+                    android:contentDescription="@string/ornament_snow"
+                    android:focusable="true"
+                    android:padding="@dimen/space_12"
+                    android:src="@drawable/orn_snow" />
+
+                <ImageView
+                    android:id="@+id/ornament_gift"
+                    android:layout_width="@dimen/ornament_picker_size"
+                    android:layout_height="@dimen/ornament_picker_size"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:background="@drawable/bg_ornament_picker"
+                    android:clickable="true"
+                    android:contentDescription="@string/ornament_gift"
+                    android:focusable="true"
+                    android:padding="@dimen/space_12"
+                    android:src="@drawable/orn_gift" />
+
+                <ImageView
+                    android:id="@+id/ornament_bell"
+                    android:layout_width="@dimen/ornament_picker_size"
+                    android:layout_height="@dimen/ornament_picker_size"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:background="@drawable/bg_ornament_picker"
+                    android:clickable="true"
+                    android:contentDescription="@string/ornament_bell"
+                    android:focusable="true"
+                    android:padding="@dimen/space_12"
+                    android:src="@drawable/orn_bell" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView

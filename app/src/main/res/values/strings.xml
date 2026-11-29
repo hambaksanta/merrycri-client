@@ -23,6 +23,7 @@
 
     <!-- 리더보드(친구 트리) 화면. 담당: C -->
     <string name="leaderboard_title_format">%1$s의 트리 리더보드</string>
+    <string name="leaderboard_subtitle_format">편지를 남긴 %1$d명의 최고 점수 기준으로 순위를 매겨요</string>
     <string name="leaderboard_empty">아직 아무도 플레이하지 않았어요! \n첫 번째로 도전해보세요! \n(편지쓰기를 완료해야 순위에 등록됩니다)</string>
     <string name="leaderboard_me_suffix"> (나)</string>
     <string name="leaderboard_play_button">벽돌게임으로 도전하기</string>
@@ -102,7 +103,7 @@
     <string name="letter_write_daily_hint_today">메리 크리스마스! 🎄 오늘도 편지 한 통 남겨보세요</string>
     <string name="letter_write_error_already_sent_today">오늘은 이 친구에게 이미 편지를 보냈어요. 내일 다시 써주세요! 🎄</string>
     <string name="letter_write_recipient_label">받을 친구 코드</string>
-    <string name="letter_write_ornament_label">트리에 달 장식 고르기</string>
+    <string name="letter_write_ornament_label">이 편지엔 어떤 장식을 달까요?</string>
     <string name="letter_write_save">편지 남기기</string>
     <string name="letter_write_error_blank">편지 내용을 입력해 주세요.</string>
     <string name="letter_write_error_recipient_blank">친구 코드를 입력해 주세요.</string>

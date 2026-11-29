@@ -62,6 +62,9 @@ class LeaderboardFragment : Fragment() {
         adapter.submitList(state.scores)
         binding.scoreRecycler.isVisible = state.scores.isNotEmpty()
         binding.leaderboardEmptyText.isVisible = !state.loading && state.scores.isEmpty()
+        binding.leaderboardSubtitle.isVisible = state.scores.isNotEmpty()
+        binding.leaderboardSubtitle.text =
+            getString(R.string.leaderboard_subtitle_format, state.scores.size)
     }
 
     override fun onDestroyView() {

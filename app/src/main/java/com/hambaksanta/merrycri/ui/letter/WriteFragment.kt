@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
+import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.data.AlreadySentTodayException
 import com.hambaksanta.merrycri.databinding.FragmentLetterWriteBinding
 import java.time.LocalDate
@@ -131,6 +132,7 @@ class WriteFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 app.repository.sendLetter(friendCode, content, confirmedOrnamentType)
+                app.audio.playSfx(Sfx.BELL)
                 Toast.makeText(requireContext(), R.string.letter_write_success, Toast.LENGTH_SHORT).show()
                 findNavController().popBackStack()
             } catch (e: AlreadySentTodayException) {
