@@ -101,6 +101,7 @@ class FriendsViewModel(
                 letterCount = letterCount,
                 treeStage = treeStageOf(letterCount),
                 wroteToday = myOrnament?.let { isSameDaySeoul(it.createdAt) } ?: false,
+                hasWrittenLetter = myOrnament != null,
                 topScore = topScore,
             )
         }
@@ -145,7 +146,7 @@ data class FriendsUiState(
     val error: FriendsError? = null,
 )
 
-/** 친구 한 명의 트리 정보 + 그 트리에서 지금까지 나온 미니게임 최고점(1등). topScore·wroteToday 담당: C */
+/** 친구 한 명의 트리 정보 + 그 트리에서 지금까지 나온 미니게임 최고점(1등). topScore·wroteToday·hasWrittenLetter 담당: C */
 data class FriendListItem(
     val uid: String,
     val nickname: String,
@@ -154,6 +155,8 @@ data class FriendListItem(
     val treeStage: Int,
     /** 오늘(한국시간 기준) 이 친구에게 이미 편지를 썼는지. 편지는 친구당 하루 한 통으로 제한한다. */
     val wroteToday: Boolean,
+    /** 이 친구에게 (오늘이 아니어도) 한 번이라도 편지를 쓴 적이 있는지. 게임·리더보드 잠금 해제 조건. */
+    val hasWrittenLetter: Boolean,
     val topScore: Score?,
 )
 
