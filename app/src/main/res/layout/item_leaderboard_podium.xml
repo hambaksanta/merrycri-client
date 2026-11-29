@@ -41,13 +41,30 @@
             android:textAppearance="@style/TextAppearance.MerryCri.Caption"
             tools:text="투돌코프" />
 
+        <View
+            android:id="@+id/podium_second_name_placeholder"
+            android:layout_width="48dp"
+            android:layout_height="10dp"
+            android:layout_marginTop="@dimen/space_8"
+            android:background="@drawable/bg_skeleton_bar"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/podium_second_score"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:textColor="@color/ink_muted"
             android:textAppearance="@style/TextAppearance.MerryCri.Caption"
             tools:text="880점" />
+
+        <View
+            android:id="@+id/podium_second_score_placeholder"
+            android:layout_width="32dp"
+            android:layout_height="8dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_skeleton_bar"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- 1위 (가운데, 더 크게) -->
@@ -89,13 +106,30 @@
             android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
             tools:text="눈솔이" />
 
+        <View
+            android:id="@+id/podium_first_name_placeholder"
+            android:layout_width="56dp"
+            android:layout_height="12dp"
+            android:layout_marginTop="@dimen/space_8"
+            android:background="@drawable/bg_skeleton_bar"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/podium_first_score"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:textColor="@color/gold"
             android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
             tools:text="1,240점" />
+
+        <View
+            android:id="@+id/podium_first_score_placeholder"
+            android:layout_width="36dp"
+            android:layout_height="10dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_skeleton_bar"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- 3위 -->
@@ -130,13 +164,30 @@
             android:textAppearance="@style/TextAppearance.MerryCri.Caption"
             tools:text="핫초코" />
 
+        <View
+            android:id="@+id/podium_third_name_placeholder"
+            android:layout_width="48dp"
+            android:layout_height="10dp"
+            android:layout_marginTop="@dimen/space_8"
+            android:background="@drawable/bg_skeleton_bar"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/podium_third_score"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:textColor="@color/ink_muted"
             android:textAppearance="@style/TextAppearance.MerryCri.Caption"
             tools:text="760점" />
+
+        <View
+            android:id="@+id/podium_third_score_placeholder"
+            android:layout_width="32dp"
+            android:layout_height="8dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_skeleton_bar"
+            android:visibility="gone" />
     </LinearLayout>
 
 </LinearLayout>

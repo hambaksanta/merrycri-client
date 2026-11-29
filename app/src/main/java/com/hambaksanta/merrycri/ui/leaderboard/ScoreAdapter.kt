@@ -3,6 +3,7 @@ package com.hambaksanta.merrycri.ui.leaderboard
 
 import android.content.Context
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -17,6 +18,7 @@ import com.hambaksanta.merrycri.databinding.ItemScoreBinding
 
 /**
  * 리더보드 목록. 1~3위는 시상대(podium) 한 줄로 묶어서 보여주고, 4위부터는 기존 순위 줄을 그대로 쓴다.
+ * 아직 그 순위에 아무도 없으면(예: 1명만 플레이한 트리) 회색 로딩바 모양의 빈 자리를 보여준다.
  * 내 줄은 [myUid]와 비교해 강조한다. 담당: C
  */
 class ScoreAdapter(private val myUid: String?) : ListAdapter<Score, RecyclerView.ViewHolder>(DIFF) {
@@ -56,30 +58,46 @@ class ScoreAdapter(private val myUid: String?) : ListAdapter<Score, RecyclerView
 
     private fun bindPodium(holder: PodiumViewHolder) = with(holder.binding) {
         val context = root.context
-        bindPodiumColumn(context, podiumFirstBadge, podiumFirstName, podiumFirstScore, currentList.getOrNull(0), rank = 1)
-
-        val second = currentList.getOrNull(1)
-        podiumSecondColumn.isVisible = second != null
-        bindPodiumColumn(context, podiumSecondBadge, podiumSecondName, podiumSecondScore, second, rank = 2)
-
-        val third = currentList.getOrNull(2)
-        podiumThirdColumn.isVisible = third != null
-        bindPodiumColumn(context, podiumThirdBadge, podiumThirdName, podiumThirdScore, third, rank = 3)
+        bindPodiumColumn(
+            context, podiumFirstBadge, podiumFirstName, podiumFirstNamePlaceholder,
+            podiumFirstScore, podiumFirstScorePlaceholder, currentList.getOrNull(0), rank = 1,
+        )
+        bindPodiumColumn(
+            context, podiumSecondBadge, podiumSecondName, podiumSecondNamePlaceholder,
+            podiumSecondScore, podiumSecondScorePlaceholder, currentList.getOrNull(1), rank = 2,
+        )
+        bindPodiumColumn(
+            context, podiumThirdBadge, podiumThirdName, podiumThirdNamePlaceholder,
+            podiumThirdScore, podiumThirdScorePlaceholder, currentList.getOrNull(2), rank = 3,
+        )
     }
 
+    /** score가 없으면(아직 그 순위에 아무도 없으면) 숫자 없는 회색 원 + 회색 로딩바로 빈 자리를 표시한다. */
     private fun bindPodiumColumn(
         context: Context,
         badge: TextView,
         name: TextView,
+        namePlaceholder: View,
         scoreText: TextView,
+        scorePlaceholder: View,
         score: Score?,
         rank: Int,
     ) {
-        if (score == null) return
-        badge.text = rank.toString()
-        badge.background.mutate().setTint(ContextCompat.getColor(context, rankColor(rank)))
-        name.text = displayName(context, score)
-        scoreText.text = context.getString(R.string.leaderboard_score_format, score.best)
+        val hasScore = score != null
+        name.isVisible = hasScore
+        namePlaceholder.isVisible = !hasScore
+        scoreText.isVisible = hasScore
+        scorePlaceholder.isVisible = !hasScore
+
+        if (score != null) {
+            badge.text = rank.toString()
+            badge.background.mutate().setTint(ContextCompat.getColor(context, rankColor(rank)))
+            name.text = displayName(context, score)
+            scoreText.text = context.getString(R.string.leaderboard_score_format, score.best)
+        } else {
+            badge.text = ""
+            badge.background.mutate().setTint(ContextCompat.getColor(context, R.color.locked))
+        }
     }
 
     private fun bindRow(holder: RowViewHolder, score: Score, rank: Int) {
