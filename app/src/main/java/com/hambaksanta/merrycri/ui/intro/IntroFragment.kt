@@ -1,6 +1,7 @@
 // ui/intro/IntroFragment.kt
 package com.hambaksanta.merrycri.ui.intro
 
+import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
 import android.graphics.Outline
@@ -58,7 +59,7 @@ import kotlin.math.sin
  * 2. 우체통에서 편지가 한 통씩 날아와 트리에 톡 맞을 때마다 한 단계씩 자라 Lv5 세계수까지 (단계마다 편지 한 통)
  * 3. 장식이 톡톡 달리고 "친구들의 편지가 모이면 이렇게 자라요"
  *    - 신규 사용자: 여기서 [내 트리 만들기] → 닫히면 온보딩
- *    - 기존 사용자: 방울을 흔드는 소리와 함께 눈보라가 몰아쳐 화면을 덮는다
+ *    - 기존 사용자: "화면을 눌러 내 트리 보기"를 띄우고 기다린다. 눌러야만 방울 소리와 함께 눈보라가 몰아쳐 화면을 덮는다
  * 4. 눈보라가 다 덮은 순간 (내 트리를 아직 못 불러왔으면 '트리를 불러오고 있어요…'를 띄우고 기다림)
  *    - 단계 변화 없음: 중간 화면 없이 바로 트리 탭으로 넘어가고, 트리 탭이 눈보라를 걷어 낸다 (IntroHandoff)
  *    - 지난번에 본 뒤 단계가 올랐음: 눈보라가 걷힌 자리에서 예전 단계의 내 트리가 편지를 맞으며 지금 단계까지 자람 → 트리 탭
@@ -67,7 +68,7 @@ import kotlin.math.sin
  *    시연 없이 눈보라가 걷히며 예전 단계의 내 트리 → 편지를 맞고 새 단계로 자람 → 닫히면 원래 화면
  *
  * 움직임은 웹 시안과 같은 시간표를 render(t) 한 곳에서 그린다.
- * 누르기(뒤로 가기 포함): 시연 중에는 눈보라로 건너뜀(신규 사용자는 닫힘), 눈보라·성장 중에는 막힘(끝까지 보게), 다 자란 뒤에는 트리 탭으로.
+ * 누르기(뒤로 가기 포함): 시연 중·시연 뒤에는 눈보라 시작(신규 사용자는 닫힘), 눈보라·성장 중에는 막힘(끝까지 보게), 다 자란 뒤에는 트리 탭으로.
  * 기기에서 애니메이션을 끈 경우 마지막 장면만 보여준다.
  */
 class IntroFragment : Fragment() {
@@ -84,11 +85,15 @@ class IntroFragment : Fragment() {
         fun stageStart(stage: Int): Long = hit[stage - from - 1] + 130 // from < stage ≤ to
     }
 
-    private enum class Phase { DEMO, LOCKED, DONE }
+    /** DEMO: 시연 중, WAIT: 시연이 끝나고 누르기를 기다림, LOCKED: 눈보라·성장 중(누를 수 없음), DONE: 다 자람 */
+    private enum class Phase { DEMO, WAIT, LOCKED, DONE }
 
     private var growMode = false
     private var phase = Phase.DEMO
     private var lastT = 0L
+    private var reducedMotion = false
+    private var demoReady = false
+    private var hintPulse: ObjectAnimator? = null
     private var newUser = false
     private var mineJob: Deferred<Mine?>? = null
     private var mine: Mine? = null
@@ -154,6 +159,7 @@ class IntroFragment : Fragment() {
         binding.textLoading.alpha = 0f
 
         val skipAnimation = savedInstanceState != null || !ValueAnimator.areAnimatorsEnabled()
+        reducedMotion = skipAnimation
         viewLifecycleOwner.lifecycleScope.launch {
             // 봉투(스플래시와 같은 장면)가 보이는 동안 닉네임으로 신규/기존 사용자를 가른다
             val app = requireActivity().application as MerryCriApp
@@ -243,10 +249,6 @@ class IntroFragment : Fragment() {
         tDemoEnd = demo.stageStart(5) + 420
         tDemoHeader = tDemoEnd + 300
         demoTotal = tDemoHeader + 900
-        if (!newUser) {
-            hasStorm = true
-            scheduleStorm(tDemoHeader + DEMO_HOLD)
-        }
 
         weather.setStage(5)
         aurora.isVisible = true
@@ -296,16 +298,47 @@ class IntroFragment : Fragment() {
     // ---------------------------------------------------------------- 재생
 
     private fun playDemo() {
-        val end = if (newUser) demoTotal else tStorm
-        timeline = runTimeline(0L, end) {
-            if (!newUser) beginStorm()
+        demoReady = true
+        timeline = runTimeline(0L, demoTotal) {
+            if (!newUser) waitForTap()
         }
     }
 
-    /** 시연 중 누름: 남은 시연을 건너뛰고 지금 장면에서 바로 눈보라 */
-    private fun skipToStorm() {
-        if (!hasStorm || lastT >= tStorm) return
+    /** 시연이 끝났다: 눌러야만 눈보라가 시작된다 */
+    private fun waitForTap() = with(binding) {
+        phase = Phase.WAIT
+        textTapHint.isVisible = true
+        textTapHint.alpha = 0f
+        textTapHint.animate().alpha(1f).setDuration(400L).withEndAction {
+            if (_binding == null || phase != Phase.WAIT) return@withEndAction
+            hintPulse = ObjectAnimator.ofFloat(textTapHint, View.ALPHA, 1f, 0.45f).apply {
+                duration = 900L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+                start()
+            }
+        }.start()
+    }
+
+    private fun hideTapHint() {
+        hintPulse?.cancel(); hintPulse = null
+        _binding?.textTapHint?.let { hint ->
+            hint.animate().cancel()
+            hint.animate().alpha(0f).setDuration(200L).withEndAction { hint.isVisible = false }.start()
+        }
+    }
+
+    /** 누름: 지금 장면(시연 중이면 그 자리)에서 바로 눈보라 */
+    private fun startStorm() {
+        if (newUser || finished || (phase != Phase.DEMO && phase != Phase.WAIT)) return
+        if (!demoReady) return // 아직 시연 준비 전
+        hideTapHint()
+        if (reducedMotion) {
+            showMineWithoutMotion()
+            return
+        }
         timeline?.removeAllListeners(); timeline?.cancel()
+        hasStorm = true
         scheduleStorm(lastT)
         beginStorm()
     }
@@ -387,7 +420,7 @@ class IntroFragment : Fragment() {
     private fun onTap() {
         if (finished) return
         when (phase) {
-            Phase.DEMO -> if (newUser) goHome(handoffStorm = false) else skipToStorm()
+            Phase.DEMO, Phase.WAIT -> if (newUser) goHome(handoffStorm = false) else startStorm()
             Phase.LOCKED -> Unit // 눈보라·성장 연출은 끝까지
             Phase.DONE -> goHome(handoffStorm = false)
         }
@@ -588,6 +621,12 @@ class IntroFragment : Fragment() {
             return
         }
         showDemoEnd()
+        demoReady = true
+        waitForTap()
+    }
+
+    /** 애니메이션을 끈 기기: 누르면 눈보라 없이 바로 내 트리(자랐으면 마지막 장면) */
+    private fun showMineWithoutMotion() {
         phase = Phase.LOCKED
         viewLifecycleOwner.lifecycleScope.launch {
             val m = awaitMine()
@@ -745,6 +784,7 @@ class IntroFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        hintPulse?.cancel(); hintPulse = null
         timeline?.removeAllListeners(); timeline?.cancel(); timeline = null
         _binding = null
         super.onDestroyView()
@@ -773,7 +813,6 @@ class IntroFragment : Fragment() {
         private const val HOLD_GROW_MS = 1600L
         private const val MINE_TIMEOUT_MS = 9000L
         // 눈보라: 몰아침 → 덮인 채 잠깐 → 걷힘
-        private const val DEMO_HOLD = 1300L
         private const val STORM_IN = 900L
         private const val STORM_HOLD = 300L
         private const val STORM_OUT = 1100L

@@ -19,7 +19,7 @@ enum class Sfx(val rawName: String) {
     SIP("sfx_sip"), CRUNCH("sfx_crunch"), THUD("sfx_thud"), WHOOSH("sfx_whoosh"),
     CRACKLE("sfx_crackle"), WIND("sfx_wind"), BUTTON("sfx_button"),
     CHIME("sfx_chime"), HANGER("sfx_hanger"), SNAP("sfx_snap"), CHEW("sfx_chew"),
-    STORM_BELLS("sfx_storm_bells"), // [A] 첫 화면 눈보라: 썰매 방울을 찰랑찰랑 흔드는 소리 (2초, 찰-랑-찰-랑 흔들다 잦아듦)
+    STORM_BELLS("sfx_storm_bells"), // [A] 첫 화면 눈보라: 썰매 방울을 찰랑찰랑 흔드는 소리 (찰랑! 찰랑! 두 번, 약 1초)
 }
 
 /** 팀 약속 인터페이스. 담당: B */
