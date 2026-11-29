@@ -13,4 +13,8 @@
         android:id="@+id/navigation_game"
         android:icon="@drawable/ic_nav_game"
         android:title="@string/tab_game" />
+    <item
+        android:id="@+id/navigation_settings"
+        android:icon="@drawable/ic_nav_settings"
+        android:title="@string/tab_settings" />
 </menu>

@@ -81,6 +81,15 @@ class FirebaseRepository(context: Context) {
         return snapshot.toUserProfile()
     }
 
+    /** 로그인한 사용자의 표시 이름을 변경한다. */
+    suspend fun updateNickname(nickname: String): String {
+        val cleaned = nickname.trim()
+        require(cleaned.length in 1..12) { "nickname must be 1..12 characters" }
+        requireDatabase().child(USERS).child(requireUid()).child("nickname")
+            .setValue(cleaned).awaitResult()
+        return cleaned
+    }
+
     /** 친구 코드를 트랜잭션으로 선점한 뒤 사용자 프로필을 생성한다. */
     suspend fun createUser(nickname: String): UserProfile {
         val cleanNickname = nickname.trim()
