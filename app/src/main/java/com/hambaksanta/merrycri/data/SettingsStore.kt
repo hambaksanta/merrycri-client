@@ -30,6 +30,9 @@ class SettingsStore(private val context: Context) {
     suspend fun setDemoMode(on: Boolean) = context.dataStore.edit { it[demoModeKey] = on }
     suspend fun setBgmOn(on: Boolean) = context.dataStore.edit { it[bgmKey] = on }
     suspend fun setSfxOn(on: Boolean) = context.dataStore.edit { it[sfxKey] = on }
+    suspend fun setNickname(nickname: String) {
+        context.dataStore.edit { it[nicknameKey] = nickname }
+    }
 
     suspend fun saveUserProfile(nickname: String, friendCode: String) {
         context.dataStore.edit {

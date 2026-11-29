@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/ic_nav_settings.xml -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/black"
+        android:fillType="evenOdd"
+        android:pathData="M9.5,2H14.5L15,5.1L17,6.3L20,5.2L22.5,9.5L20,11.5V12.5L22.5,14.5L20,18.8L17,17.7L15,18.9L14.5,22H9.5L9,18.9L7,17.7L4,18.8L1.5,14.5L4,12.5V11.5L1.5,9.5L4,5.2L7,6.3L9,5.1ZM12,8A4,4 0,1 0,12,16A4,4 0,1 0,12,8Z" />
+</vector>

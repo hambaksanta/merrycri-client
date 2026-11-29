@@ -38,6 +38,11 @@
     </fragment>
 
     <fragment
+        android:id="@+id/navigation_settings"
+        android:name="com.hambaksanta.merrycri.ui.settings.SettingsFragment"
+        android:label="@string/tab_settings" />
+
+    <fragment
         android:id="@+id/onboardingFragment"
         android:name="com.hambaksanta.merrycri.ui.onboarding.OnboardingFragment"
         android:label="@string/placeholder_onboarding" />
