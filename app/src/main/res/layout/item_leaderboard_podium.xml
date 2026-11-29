@@ -16,6 +16,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginTop="@dimen/space_24"
+        android:layout_marginEnd="@dimen/space_8"
         android:gravity="center"
         android:orientation="vertical">
 
@@ -65,13 +66,6 @@
             android:layout_marginTop="4dp"
             android:background="@drawable/bg_skeleton_bar"
             android:visibility="gone" />
-
-        <View
-            android:id="@+id/podium_second_stand"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="@dimen/space_12"
-            android:background="@drawable/bg_podium_stand" />
     </LinearLayout>
 
     <!-- 1위 (가운데, 더 크게) -->
@@ -137,13 +131,6 @@
             android:layout_marginTop="4dp"
             android:background="@drawable/bg_skeleton_bar"
             android:visibility="gone" />
-
-        <View
-            android:id="@+id/podium_first_stand"
-            android:layout_width="match_parent"
-            android:layout_height="72dp"
-            android:layout_marginTop="@dimen/space_12"
-            android:background="@drawable/bg_podium_stand" />
     </LinearLayout>
 
     <!-- 3위 -->
@@ -153,6 +140,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginTop="@dimen/space_24"
+        android:layout_marginStart="@dimen/space_8"
         android:gravity="center"
         android:orientation="vertical">
 
@@ -202,13 +190,6 @@
             android:layout_marginTop="4dp"
             android:background="@drawable/bg_skeleton_bar"
             android:visibility="gone" />
-
-        <View
-            android:id="@+id/podium_third_stand"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="@dimen/space_12"
-            android:background="@drawable/bg_podium_stand" />
     </LinearLayout>
 
 </LinearLayout>

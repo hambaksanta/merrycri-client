@@ -60,19 +60,19 @@ class ScoreAdapter(private val myUid: String?) : ListAdapter<Score, RecyclerView
         val context = root.context
         bindPodiumColumn(
             context, podiumFirstBadge, podiumFirstName, podiumFirstNamePlaceholder,
-            podiumFirstScore, podiumFirstScorePlaceholder, podiumFirstStand, currentList.getOrNull(0), rank = 1,
+            podiumFirstScore, podiumFirstScorePlaceholder, currentList.getOrNull(0), rank = 1,
         )
         bindPodiumColumn(
             context, podiumSecondBadge, podiumSecondName, podiumSecondNamePlaceholder,
-            podiumSecondScore, podiumSecondScorePlaceholder, podiumSecondStand, currentList.getOrNull(1), rank = 2,
+            podiumSecondScore, podiumSecondScorePlaceholder, currentList.getOrNull(1), rank = 2,
         )
         bindPodiumColumn(
             context, podiumThirdBadge, podiumThirdName, podiumThirdNamePlaceholder,
-            podiumThirdScore, podiumThirdScorePlaceholder, podiumThirdStand, currentList.getOrNull(2), rank = 3,
+            podiumThirdScore, podiumThirdScorePlaceholder, currentList.getOrNull(2), rank = 3,
         )
     }
 
-    /** score가 없으면(아직 그 순위에 아무도 없으면) 숫자 없는 회색 원·막대 + 회색 로딩바로 빈 자리를 표시한다. */
+    /** score가 없으면(아직 그 순위에 아무도 없으면) 숫자 없는 회색 원 + 회색 로딩바로 빈 자리를 표시한다. */
     private fun bindPodiumColumn(
         context: Context,
         badge: TextView,
@@ -80,7 +80,6 @@ class ScoreAdapter(private val myUid: String?) : ListAdapter<Score, RecyclerView
         namePlaceholder: View,
         scoreText: TextView,
         scorePlaceholder: View,
-        stand: View,
         score: Score?,
         rank: Int,
     ) {
@@ -89,9 +88,6 @@ class ScoreAdapter(private val myUid: String?) : ListAdapter<Score, RecyclerView
         namePlaceholder.isVisible = !hasScore
         scoreText.isVisible = hasScore
         scorePlaceholder.isVisible = !hasScore
-
-        val standColor = if (hasScore) rankColor(rank) else R.color.locked
-        stand.background.mutate().setTint(ContextCompat.getColor(context, standColor))
 
         if (score != null) {
             badge.text = rank.toString()
