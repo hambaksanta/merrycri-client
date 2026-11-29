@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/sheet_settings.xml · 설정 시트 (닉네임 변경 · 배경음악) · 담당: C -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/space_20"
+    android:paddingTop="@dimen/space_8"
+    android:paddingBottom="@dimen/space_24">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_title"
+        android:textAppearance="@style/TextAppearance.MerryCri.Title" />
+
+    <!-- 닉네임 변경 -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_24"
+        android:text="@string/settings_nickname_label"
+        android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/nickname_input_layout"
+        style="@style/Widget.MerryCri.TextInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:hint="@string/onboarding_nickname_hint"
+        app:counterEnabled="true"
+        app:counterMaxLength="12">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/nickname_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textPersonName"
+            android:maxLength="12"
+            android:singleLine="true"
+            tools:text="지우" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:id="@+id/text_nickname_error"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        android:textColor="@color/berry"
+        android:visibility="gone"
+        tools:text="닉네임을 입력해 주세요."
+        tools:visibility="visible" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/button_save_nickname"
+        style="@style/Widget.MerryCri.Button"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/button_height"
+        android:layout_marginTop="@dimen/space_12"
+        android:text="@string/settings_nickname_save" />
+
+    <!-- 배경음악 -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_24"
+        android:text="@string/settings_bgm_label"
+        android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/settings_bgm_on_label"
+            android:textAppearance="@style/TextAppearance.MerryCri.Body" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switch_bgm_on"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16"
+        android:text="@string/settings_bgm_volume_label"
+        android:textAppearance="@style/TextAppearance.MerryCri.Body" />
+
+    <com.google.android.material.slider.Slider
+        android:id="@+id/slider_bgm_volume"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:stepSize="1"
+        android:valueFrom="0"
+        android:valueTo="100"
+        app:thumbColor="@color/pine"
+        app:trackColorActive="@color/pine"
+        app:trackColorInactive="@color/line"
+        tools:value="70" />
+</LinearLayout>

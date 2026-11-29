@@ -37,6 +37,7 @@ import com.hambaksanta.merrycri.databinding.FragmentTreeBinding
 import com.hambaksanta.merrycri.ui.intro.IntroFragment
 import com.hambaksanta.merrycri.ui.intro.IntroHandoff
 import com.hambaksanta.merrycri.ui.leaderboard.ScoreAdapter
+import com.hambaksanta.merrycri.ui.settings.SettingsBottomSheet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -95,6 +96,7 @@ class TreeFragment : Fragment() {
         binding.buttonLetters.setOnClickListener { openLetters(null) }
         binding.treeScene.setOnMailboxClick { openLetters(null) }
         binding.buttonRanking.setOnClickListener { openRanking() }
+        binding.buttonSettings.setOnClickListener { openSettings() }
         if (BuildConfig.DEBUG) {
             // 시연용: 단계 이름을 길게 누르면 한 단계 아래에서 지금 단계로 자라는 연출을 미리 본다
             binding.textStage.setOnLongClickListener {
@@ -110,6 +112,7 @@ class TreeFragment : Fragment() {
             val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
             binding.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop + top }
             binding.buttonRanking.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
+            binding.buttonSettings.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
             binding.textDday.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
             insets
         }
@@ -407,6 +410,11 @@ class TreeFragment : Fragment() {
             .setPositiveButton(R.string.tree_ranking_close, null)
             .setOnDismissListener { job.cancel() }
             .show()
+    }
+
+    /** 왼쪽 위 톱니바퀴: 닉네임 변경 · 배경음악 설정. 담당: C */
+    private fun openSettings() {
+        SettingsBottomSheet(requireContext()).show()
     }
 
     /** 장식 → 편지: 편지와 장식은 한 번에 저장돼 만든 시각(서버 시간)이 같다 */

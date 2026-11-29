@@ -39,12 +39,34 @@
         android:contentDescription="@string/intro_cd_my_tree" />
 
     <!-- 왼쪽 위 D-day (오른쪽 위 [순위]와 같은 높이) -->
+    <!-- 왼쪽 위 설정(톱니바퀴). 담당: C -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/button_settings"
+        style="@style/Widget.MerryCri.Button.Secondary"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|start"
+        android:layout_marginTop="12dp"
+        android:layout_marginStart="12dp"
+        android:contentDescription="@string/tree_settings_button_cd"
+        android:insetLeft="0dp"
+        android:insetRight="0dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:padding="0dp"
+        app:cornerRadius="20dp"
+        app:icon="@drawable/ic_settings"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="20dp"
+        app:strokeWidth="1.5dp" />
+
     <TextView
         android:id="@+id/text_dday"
         android:layout_width="wrap_content"
         android:layout_height="40dp"
         android:layout_gravity="top|start"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="60dp"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_intro_dday"
         android:gravity="center"
