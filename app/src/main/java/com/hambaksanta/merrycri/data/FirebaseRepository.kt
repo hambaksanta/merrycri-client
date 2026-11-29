@@ -180,6 +180,14 @@ class FirebaseRepository(context: Context) {
             .setValue(true).awaitResult()
     }
 
+    /** 닉네임을 바꾼다. (설정 화면) */
+    suspend fun updateNickname(nickname: String) {
+        val cleanNickname = nickname.trim()
+        require(cleanNickname.isNotEmpty()) { "nickname must not be blank" }
+        requireDatabase().child(USERS).child(requireUid()).child("nickname")
+            .setValue(cleanNickname).awaitResult()
+    }
+
     /** uid로 사용자 정보를 읽는다. 존재하지 않는 uid면 null이다. */
     suspend fun getUser(userId: String): UserProfile? =
         requireDatabase().child(USERS).child(userId).get().awaitResult().toUserProfile()

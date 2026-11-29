@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  * 트리 탭 왼쪽 위 톱니바퀴에서 여는 설정 시트. 담당: C
  * 닉네임 변경 + 배경음악 켜기/크기 조절.
  *
- * 배경음악 크기 조절·닉네임 변경 저장은 B가 추가해 줄 아래 함수가 있어야 동작한다 (PR에서 따로 요청):
+ * 화면(이 파일)은 C가 만들고, 아래 B 파일 3곳에 C가 직접 함수를 추가함 (PR에서 B에게 알리고 승인받을 것):
  *  - SettingsStore.bgmVolume: Flow<Float>, setBgmVolume(Float)
  *  - AudioManager.setBgmVolume(volume: Float) — 지속되는 배경음악 크기 (duck/fadeBgmTo와는 다른, 사용자가 고른 기준 볼륨)
  *  - FirebaseRepository.updateNickname(nickname: String) — 가입 후 닉네임 변경
