@@ -33,7 +33,8 @@ interface BreakoutListener {
 /**
  * 크리스마스 테마 벽돌깨기(선물 상자 깨기) 게임 뷰.
  * 60초 제한시간 · 목숨 3개 · 일반 상자 10점 · 황금 상자 30점.
- * 공 3개가 동시에 움직여 스릴을 높이고, 모든 벽돌을 깨면 보너스 점수와 함께
+ * 공 2개가 가운데 쪽으로 좁게 퍼지며 동시에 움직이고, 둘 중 하나라도 바닥에 떨어지면
+ * 그 즉시 목숨이 깎이고 공 2개로 다시 시작한다. 모든 벽돌을 깨면 보너스 점수와 함께
  * 새 보드가 생성되고 공 속도가 올라간다.
  */
 class BreakoutView @JvmOverloads constructor(
@@ -46,10 +47,10 @@ class BreakoutView @JvmOverloads constructor(
     // ===== 게임 상수 =====
     private val totalMillis = GAME_DURATION_MS
     private val maxLives = 3
-    private val rows = 7
+    private val rows = 13
     private val cols = 7
     private val goldenChance = 0.12
-    private val baseSpeedPxPerSec = 680f
+    private val baseSpeedPxPerSec = 860f
     private val speedStepUp = 1.12f
     private val maxSpeedSteps = 3
     private val clearBonusScore = 50
@@ -156,15 +157,15 @@ class BreakoutView @JvmOverloads constructor(
         val speed = baseSpeedPxPerSec * speedMultiplier()
         val newBalls = mutableListOf<Ball>()
         for (i in 0 until ballCount) {
-            // 패들 위에서 서로 다른 각도로 출발해 바로 퍼지도록 함
-            val spread = (i - (ballCount - 1) / 2f) * 0.35f
+            // 패들 위에서 서로 다른 각도로 출발하되, 가운데를 보도록 좁게 퍼지게 함
+            val spread = (i - (ballCount - 1) / 2f) * 0.15f
             val startX = (paddleRect.centerX() + spread * paddleWidth * 0.3f)
                 .coerceIn(ballRadius, w - ballRadius)
             newBalls.add(
                 Ball(
                     x = startX,
                     y = paddleRect.top - ballRadius - 4f,
-                    dx = speed * (spread.coerceIn(-1f, 1f)).let { if (it == 0f) (if (Random.nextBoolean()) 0.3f else -0.3f) else it },
+                    dx = speed * (spread.coerceIn(-1f, 1f)).let { if (it == 0f) (if (Random.nextBoolean()) 0.15f else -0.15f) else it },
                     dy = -speed,
                 ),
             )
@@ -332,7 +333,7 @@ class BreakoutView @JvmOverloads constructor(
                 ball.dy = -kotlin.math.sqrt((speed * speed - ball.dx * ball.dx).coerceAtLeast(1f))
             }
 
-            // 바닥으로 떨어짐 -> 이 공은 제거 (목숨은 공이 모두 사라졌을 때만 차감)
+            // 바닥으로 떨어짐 -> 하나라도 떨어지면 아래에서 바로 목숨을 깎는다
             if (ball.y - ballRadius > height) {
                 fallenBalls.add(ball)
                 continue
@@ -363,11 +364,8 @@ class BreakoutView @JvmOverloads constructor(
             }
         }
 
+        // 공이 하나라도 바닥에 떨어지면 남은 공과 상관없이 바로 목숨이 깎이고 공 2개로 다시 시작한다
         if (fallenBalls.isNotEmpty()) {
-            balls.removeAll(fallenBalls)
-        }
-
-        if (balls.isEmpty()) {
             lives -= 1
             listener?.onLivesChanged(lives)
             listener?.onLifeLost()
