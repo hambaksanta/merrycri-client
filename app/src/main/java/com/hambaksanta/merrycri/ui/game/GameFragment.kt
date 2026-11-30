@@ -1,6 +1,7 @@
 // ui/game/GameFragment.kt
 package com.hambaksanta.merrycri.ui.game
 
+import android.content.res.ColorStateList
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.util.TypedValue
@@ -76,6 +77,7 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.breakoutView.listener = this
         binding.timeText.text = getString(R.string.game_time_format, GAME_DURATION_SEC)
         binding.timeProgress.progress = GAME_DURATION_SEC
+        onTimeBoostChanged(false)
         binding.livesText.text = heartsText(3)
         binding.scoreText.text = getString(R.string.game_score_format, 0)
 
@@ -133,6 +135,7 @@ class GameFragment : Fragment(), BreakoutListener {
     private fun resetHud() {
         binding.timeText.text = getString(R.string.game_time_format, GAME_DURATION_SEC)
         binding.timeProgress.progress = GAME_DURATION_SEC
+        onTimeBoostChanged(false)
         binding.livesText.text = heartsText(3)
         binding.scoreText.text = getString(R.string.game_score_format, 0)
         onComboChanged(0)
@@ -258,6 +261,17 @@ class GameFragment : Fragment(), BreakoutListener {
 
     override fun onLevelUp(level: Int) {
         Toast.makeText(requireContext(), getString(R.string.game_level_up_format, level), Toast.LENGTH_SHORT).show()
+    }
+
+    /** 마지막 10초 점수 부스터 구간에 들어가고 나올 때 타이머 색으로 표시한다. */
+    override fun onTimeBoostChanged(active: Boolean) {
+        val binding = _binding ?: return
+        val tint = ContextCompat.getColor(requireContext(), if (active) R.color.berry else R.color.gold)
+        binding.timeIcon.setTextColor(tint)
+        binding.timeProgress.progressTintList = ColorStateList.valueOf(tint)
+        if (active) {
+            Toast.makeText(requireContext(), getString(R.string.game_time_boost_message), Toast.LENGTH_SHORT).show()
+        }
     }
 
     /** 콤보 배율(x1~x3)에 따라 점수 글자 색·크기를 조금씩 키워서 연속 성공을 눈에 띄게 한다. */

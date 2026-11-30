@@ -28,6 +28,8 @@ interface BreakoutListener {
     fun onLevelUp(level: Int)
     /** 연속으로 벽돌을 깰 때의 콤보 배율(x1~x3)이 바뀔 때마다 호출. */
     fun onComboChanged(multiplier: Int)
+    /** 남은 시간이 점수 부스터 구간(마지막 10초)에 들어가거나 나올 때 호출. */
+    fun onTimeBoostChanged(active: Boolean)
 }
 
 /**
@@ -56,6 +58,9 @@ class BreakoutView @JvmOverloads constructor(
     private val clearBonusScore = 50
     private val normalBrickScore = 10
     private val goldenBrickScore = 30
+    /** 남은 시간이 이 초 이하면 점수 부스터가 켜진다. */
+    private val timeBoostThresholdSec = 10
+    private val timeBoostMultiplier = 2
     private val ballCount = 2
     private val brickAreaTopRatio = 0.07f
     private val brickAreaBottomRatio = 0.62f
@@ -69,6 +74,7 @@ class BreakoutView @JvmOverloads constructor(
     private var speedSteps = 0
     private var level = 1
     private var combo = 0
+    private var timeBoostActive = false
     private var running = false
     private var started = false
     private var gameOver = false
@@ -225,10 +231,11 @@ class BreakoutView @JvmOverloads constructor(
 
     /**
      * 레벨(=깬 보드 수)에 따라 벽돌 배치 모양을 바꿔서 매번 같은 네모 그리드가 반복되지 않게 한다.
-     * 0: 꽉 찬 그리드, 1: 가운데가 넓은 트리(다이아몬드) 모양, 2: 체크무늬(구멍 뚫린 패턴). 3개를 순환.
+     * 0: 꽉 찬 네모 그리드에서 하트 모양 자리만 벽돌 없이 비워 둠(빈칸이 하트를 그림),
+     * 1: 가운데가 넓은 트리(다이아몬드) 모양, 2: 체크무늬(구멍 뚫린 패턴). 3개를 순환.
      */
     private fun isCellFilled(row: Int, col: Int, pattern: Int): Boolean = when (pattern) {
-        0 -> true
+        0 -> !isHeartCell(row, col)
         1 -> {
             val midRow = (rows - 1) / 2f
             val maxDist = midRow.coerceAtLeast(1f)
@@ -237,6 +244,27 @@ class BreakoutView @JvmOverloads constructor(
             col >= remove && col < cols - remove
         }
         else -> (row + col) % 2 == 0
+    }
+
+    /**
+     * rows(13)행 기준 하트 자리: 맨 윗줄은 두 봉우리(가운데가 파인 노치), 그 아래는 점점
+     * 좁아지며 맨 아랫줄에서 뾰족한 한 칸으로 끝난다. 이 자리는 벽돌을 비워 하트를 그린다.
+     * rows가 13이 아니면 비율로 맞춰 계산한다.
+     */
+    private fun isHeartCell(row: Int, col: Int): Boolean {
+        val t = row / (rows - 1).coerceAtLeast(1).toFloat()
+        if (t < 0.08f) {
+            val quarter = cols / 4f
+            return abs(col - quarter) <= 0.9f || abs(col - (cols - 1 - quarter)) <= 0.9f
+        }
+        val width = when {
+            t < 0.375f -> cols
+            t < 0.55f -> cols - 2
+            t < 0.8f -> cols - 4
+            else -> 1
+        }
+        val margin = ((cols - width) / 2f).toInt()
+        return col >= margin && col < cols - margin
     }
 
     /** 처음 탭하면 호출. */
@@ -273,6 +301,7 @@ class BreakoutView @JvmOverloads constructor(
         speedSteps = 0
         level = 1
         combo = 0
+        timeBoostActive = false
         started = false
         gameOver = false
         running = false
@@ -295,6 +324,11 @@ class BreakoutView @JvmOverloads constructor(
         if (secLeft != lastSecondReported) {
             lastSecondReported = secLeft
             listener?.onTimeChanged(secLeft)
+        }
+        val boosted = secLeft in 1..timeBoostThresholdSec
+        if (boosted != timeBoostActive) {
+            timeBoostActive = boosted
+            listener?.onTimeBoostChanged(timeBoostActive)
         }
 
         val dtSec = dtMs / 1000f
@@ -354,9 +388,11 @@ class BreakoutView @JvmOverloads constructor(
                     val multiplier = combo.coerceAtMost(maxComboMultiplier)
                     listener?.onComboChanged(multiplier)
                     val base = if (brick.golden) goldenBrickScore else normalBrickScore
-                    score += base * multiplier
+                    val boost = if (timeBoostActive) timeBoostMultiplier else 1
+                    val gained = base * multiplier * boost
+                    score += gained
                     listener?.onScoreChanged(score)
-                    listener?.onBrickHit(brick.golden, base * multiplier)
+                    listener?.onBrickHit(brick.golden, gained)
                     val hitFromSide = ball.x < brick.rect.left || ball.x > brick.rect.right
                     if (hitFromSide) ball.dx = -ball.dx else ball.dy = -ball.dy
                     break
