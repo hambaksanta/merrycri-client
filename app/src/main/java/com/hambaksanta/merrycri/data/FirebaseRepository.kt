@@ -124,10 +124,16 @@ class FirebaseRepository(context: Context) {
      * 친구 코드로 수신자를 찾아 편지와 트리 장식을 한 번에 저장한다.
      * 트리 단계용 편지 수는 ornaments/{recipientUid}의 자식 개수로 계산한다.
      */
+    /**
+     * [font]·[postcard]: 쓴 사람이 고른 글씨체·엽서 ([A] 엽서 꾸미기). 서버 규칙이 아직 이 두 항목을 모르면
+     * 쓰기가 거절되므로, 그때는 두 항목을 빼고 한 번 더 보낸다 (편지는 꼭 전해지게).
+     */
     suspend fun sendLetter(
         recipientFriendCode: String,
         content: String,
         ornamentType: String,
+        font: String? = null,
+        postcard: String? = null,
     ) {
         val code = recipientFriendCode.trim().uppercase(Locale.ROOT)
         require(code.length == FRIEND_CODE_LENGTH) { "friend code must be 6 characters" }
@@ -157,23 +163,36 @@ class FirebaseRepository(context: Context) {
         val letterId = root.child(LETTERS).child(recipientUid).push().key
             ?: throw IllegalStateException("letter id creation failed")
 
-        root.updateChildren(
+        val letter = mutableMapOf<String, Any>(
+            "senderUid" to senderUid,
+            "senderNickname" to sender.nickname,
+            "content" to cleanContent,
+            "ornamentType" to cleanOrnamentType,
+            "createdAt" to ServerValue.TIMESTAMP,
+            "opened" to false,
+        )
+        val decorations = buildMap {
+            font?.takeIf { it in LETTER_FONTS }?.let { put("font", it) }
+            postcard?.takeIf { it in POSTCARD_STYLES }?.let { put("postcard", it) }
+        }
+        fun update(fields: Map<String, Any>) = root.updateChildren(
             mapOf(
-                "$LETTERS/$recipientUid/$letterId" to mapOf(
-                    "senderUid" to senderUid,
-                    "senderNickname" to sender.nickname,
-                    "content" to cleanContent,
-                    "ornamentType" to cleanOrnamentType,
-                    "createdAt" to ServerValue.TIMESTAMP,
-                    "opened" to false,
-                ),
+                "$LETTERS/$recipientUid/$letterId" to fields,
                 "$ORNAMENTS/$recipientUid/$senderUid" to mapOf(
                     "type" to cleanOrnamentType,
                     "slot" to slot,
                     "createdAt" to ServerValue.TIMESTAMP,
                 ),
             ),
-        ).awaitResult()
+        )
+        try {
+            update(letter + decorations).awaitResult()
+        } catch (e: Exception) {
+            val denied = generateSequence<Throwable>(e) { it.cause }.any { it.message?.contains("ermission denied") == true }
+            if (decorations.isEmpty() || !denied) throw e
+            Log.w(TAG, "letter decorations rejected by rules; sending without font/postcard", e)
+            update(letter).awaitResult()
+        }
     }
 
     /** 공개일 이후 로그인 사용자가 받은 편지를 최신순으로 읽는다. */
@@ -388,6 +407,8 @@ class FirebaseRepository(context: Context) {
         val content = child("content").getValue(String::class.java) ?: return null
         val ornamentType = child("ornamentType").getValue(String::class.java) ?: return null
         return Letter(
+            font = child("font").getValue(String::class.java).orEmpty(),
+            postcard = child("postcard").getValue(String::class.java).orEmpty(),
             id = letterId,
             senderNickname = senderNickname,
             content = content,
@@ -438,6 +459,9 @@ class FirebaseRepository(context: Context) {
         const val MAX_ORNAMENT_SLOT = 14
         const val FRIEND_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         val ORNAMENT_TYPES = setOf("bauble", "star", "cane", "snow", "gift", "bell")
+        // [A] 편지 엽서 꾸미기 (서버 규칙 letters/$id/font·postcard 와 같은 값)
+        val LETTER_FONTS = setOf("younglong", "dujun")
+        val POSTCARD_STYLES = setOf("mint", "sky", "butter", "coral", "pink")
         val random = SecureRandom()
     }
 }

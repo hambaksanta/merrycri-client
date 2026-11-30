@@ -110,6 +110,13 @@
     <string name="letter_write_error_already_sent_today">오늘은 이 친구에게 이미 편지를 보냈어요. 내일 다시 써주세요! 🎄</string>
     <string name="letter_write_recipient_label">받을 친구 코드</string>
     <string name="letter_write_ornament_label">이 편지엔 어떤 장식을 달까요?</string>
+    <string name="letter_write_font_label">어떤 글씨체로 쓸까요?</string>
+    <string name="letter_write_postcard_label">어떤 엽서에 담을까요?</string>
+    <string name="postcard_style_mint">민트 엽서</string>
+    <string name="postcard_style_sky">하늘색 엽서</string>
+    <string name="postcard_style_butter">노란 엽서</string>
+    <string name="postcard_style_coral">코랄 엽서</string>
+    <string name="postcard_style_pink">분홍 엽서</string>
     <string name="letter_write_save">편지 남기기</string>
     <string name="letter_write_error_blank">편지 내용을 입력해 주세요.</string>
     <string name="letter_write_error_recipient_blank">친구 코드를 입력해 주세요.</string>
@@ -189,7 +196,6 @@
     <string name="postcard_dear" translatable="false">Dear.</string>
     <string name="postcard_from_back" translatable="false">From.</string>
     <string name="postcard_postmark" translatable="false">MERRY\nXMAS\n2026</string>
-    <string name="letter_font_label">글씨체</string>
     <string name="letter_font_younglong">영롱체</string>
     <string name="letter_font_dujun">두준두준체</string>
     <string name="tree_owner">%1$s님의 트리</string>

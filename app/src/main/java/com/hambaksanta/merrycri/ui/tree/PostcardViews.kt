@@ -12,6 +12,9 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.core.content.ContextCompat
+import com.hambaksanta.merrycri.R
 import androidx.appcompat.widget.AppCompatTextView
 import kotlin.random.Random
 
@@ -21,6 +24,7 @@ import kotlin.random.Random
  * - PostcardPanelDrawable: 앞면 그림판 (세이지·안개·복숭아색 + 눈송이 점)
  * - PostcardLayout: 앞면·뒷면을 겹쳐 두고, 둘 중 더 긴 쪽에 맞춰 엽서 높이를 정함 (앞면은 최소 4:5)
  * - LinedTextView: 편지지처럼 줄이 그어진 글상자 (뒷면 편지 내용)
+ * - MiniPostcardView: 편지 쓰기의 '엽서 고르기'에 쓰는 작은 엽서 앞면 (엽서 색 + 고른 장식)
  */
 
 /** 가장자리를 반원으로 뚫은 우표 종이. [holeRadius]·[step]은 px */
@@ -134,5 +138,32 @@ class LinedTextView @JvmOverloads constructor(
             }
         }
         super.onDraw(canvas)
+    }
+}
+
+/** 작은 엽서 앞면: 우표 종이 + 엽서 색 그림판 + 장식 하나 */
+class MiniPostcardView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : FrameLayout(context, attrs) {
+    private val density = resources.displayMetrics.density
+    private val panel = ImageView(context).apply {
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        val p = (9 * density).toInt()
+        setPadding(p, p, p, p)
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    init {
+        background = StampDrawable(ContextCompat.getColor(context, R.color.postcard_paper), 3f * density, 9f * density)
+        val p = (5 * density).toInt()
+        setPadding(p, p, p, p)
+        addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    fun bind(style: String, ornamentType: String?) {
+        panel.background = PostcardPanelDrawable(ContextCompat.getColor(context, Postcard.colorRes(style)), style.hashCode(), density)
+        panel.setImageResource(TreeArt.ornamentRes(ornamentType ?: "bauble"))
+        panel.imageAlpha = if (ornamentType == null) 110 else 255 // 장식을 아직 안 골랐으면 흐리게
     }
 }

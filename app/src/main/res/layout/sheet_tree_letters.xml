@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- res/layout/sheet_tree_letters.xml · 트리 탭 '받은 편지' 아래 시트 · 담당: A
      잠금(12/25 전) / 불러오는 중 / 오류 / 편지 목록 중 하나만 보인다 (TreeLettersSheet)
-     편지 목록일 때는 시트 바탕이 벽돌빨강이 되고, 편지가 우표 모양 엽서로 늘어선다. 글씨체(영롱/두준두준)를 고를 수 있다 -->
+     편지 목록일 때는 시트 바탕이 빨강이 되고, 편지가 우표 모양 엽서로 늘어선다 (엽서 색·글씨체는 쓴 친구가 고른 것) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -25,51 +25,6 @@
         android:layout_marginTop="@dimen/space_4"
         android:textAppearance="@style/TextAppearance.MerryCri.Caption"
         tools:text="편지를 누르면 내용을 펼쳐 볼 수 있어요" />
-
-    <!-- 편지 목록일 때만: 엽서 뒷면 글씨체 고르기 (기기에 기억) -->
-    <LinearLayout
-        android:id="@+id/layout_letter_font"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_12"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/space_8"
-            android:text="@string/letter_font_label"
-            android:textAppearance="@style/TextAppearance.MerryCri.Caption"
-            android:textColor="@color/postcard_paper" />
-
-        <TextView
-            android:id="@+id/chip_font_younglong"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:background="@drawable/bg_letter_font_chip"
-            android:fontFamily="@font/ownglyph_younglong"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:text="@string/letter_font_younglong"
-            android:textColor="@color/letter_font_chip_text"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/chip_font_dujun"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginStart="@dimen/space_8"
-            android:background="@drawable/bg_letter_font_chip"
-            android:fontFamily="@font/griun_dujundujun"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:text="@string/letter_font_dujun"
-            android:textColor="@color/letter_font_chip_text"
-            android:textSize="16sp" />
-    </LinearLayout>
 
     <!-- 12/25 전: 잠금 안내 -->
     <LinearLayout
