@@ -7,8 +7,11 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -18,6 +21,8 @@ import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.data.AlreadySentTodayException
 import com.hambaksanta.merrycri.databinding.FragmentLetterWriteBinding
+import com.hambaksanta.merrycri.ui.tree.MiniPostcardView
+import com.hambaksanta.merrycri.ui.tree.Postcard
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -33,6 +38,11 @@ class WriteFragment : Fragment() {
 
     private var selectedOrnamentType: String? = null
     private var selectedOrnamentView: ImageView? = null
+
+    // [A] 엽서 꾸미기: 글씨체, 엽서(null이면 고른 장식에 어울리는 엽서)
+    private var selectedFont = Postcard.FONT_YOUNGLONG
+    private var selectedPostcard: String? = null
+    private val postcardItems = mutableListOf<Triple<String, FrameLayout, MiniPostcardView>>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -72,7 +82,69 @@ class WriteFragment : Fragment() {
             ornamentView.setOnClickListener { selectOrnament(ornamentView, ornamentType) }
         }
 
+        setupFontPicker()
+        setupPostcardPicker()
+
         binding.saveButton.setOnClickListener { submitLetter() }
+    }
+
+    // ---------------------------------------------------------------- [A] 글씨체 · 엽서
+
+    /** 글씨체: 고르면 편지 칸 글씨가 바로 그 글씨체로 바뀐다 */
+    private fun setupFontPicker() {
+        val choices = listOf(binding.fontYounglong to Postcard.FONT_YOUNGLONG, binding.fontDujun to Postcard.FONT_DUJUN)
+        fun select(font: String) {
+            selectedFont = font
+            choices.forEach { (view, value) -> view.isSelected = value == font }
+            binding.letterInput.typeface = ResourcesCompat.getFont(requireContext(), Postcard.fontRes(font))
+        }
+        choices.forEach { (view, value) -> view.setOnClickListener { select(value) } }
+        select(selectedFont)
+    }
+
+    /** 엽서 5가지: 작은 엽서 앞면(엽서 색 + 고른 장식)을 한 줄로. 고른 엽서는 장식 칸처럼 테두리로 표시 */
+    private fun setupPostcardPicker() {
+        val density = resources.displayMetrics.density
+        val gap = (8 * density).toInt()
+        Postcard.STYLES.forEachIndexed { index, style ->
+            val mini = MiniPostcardView(requireContext())
+            val cell = FrameLayout(requireContext()).apply {
+                setBackgroundResource(R.drawable.bg_ornament_picker)
+                val p = (6 * density).toInt()
+                setPadding(p, p, p, p)
+                isClickable = true
+                isFocusable = true
+                contentDescription = getString(postcardNameRes(style))
+                addView(mini, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                setOnClickListener {
+                    selectedPostcard = style
+                    refreshPostcards()
+                }
+            }
+            binding.postcardPicker.addView(
+                cell,
+                LinearLayout.LayoutParams(0, (78 * density).toInt(), 1f).apply { if (index > 0) marginStart = gap },
+            )
+            postcardItems += Triple(style, cell, mini)
+        }
+        refreshPostcards()
+    }
+
+    /** 고른 장식을 엽서에 그리고, 고른 엽서(안 골랐으면 장식에 어울리는 엽서)를 표시한다 */
+    private fun refreshPostcards() {
+        val current = selectedPostcard ?: Postcard.defaultStyleFor(selectedOrnamentType)
+        postcardItems.forEach { (style, cell, mini) ->
+            mini.bind(style, selectedOrnamentType)
+            cell.isSelected = style == current
+        }
+    }
+
+    private fun postcardNameRes(style: String): Int = when (style) {
+        "mint" -> R.string.postcard_style_mint
+        "butter" -> R.string.postcard_style_butter
+        "coral" -> R.string.postcard_style_coral
+        "pink" -> R.string.postcard_style_pink
+        else -> R.string.postcard_style_sky
     }
 
     /** 친구 목록에서 특정 친구에게 바로 쓰기로 들어온 경우, 받는 사람 코드를 미리 채우고 수정 못 하게 잠근다. */
@@ -99,6 +171,7 @@ class WriteFragment : Fragment() {
         selectedOrnamentView = view
         selectedOrnamentType = ornamentType
         binding.ornamentErrorText.isVisible = false
+        refreshPostcards() // [A] 엽서에 고른 장식을 그린다
     }
 
     private fun submitLetter() {
@@ -131,7 +204,13 @@ class WriteFragment : Fragment() {
         binding.saveButton.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                app.repository.sendLetter(friendCode, content, confirmedOrnamentType)
+                app.repository.sendLetter(
+                    friendCode,
+                    content,
+                    confirmedOrnamentType,
+                    font = selectedFont,
+                    postcard = selectedPostcard ?: Postcard.defaultStyleFor(confirmedOrnamentType),
+                )
                 app.audio.playSfx(Sfx.BELL)
                 Toast.makeText(requireContext(), R.string.letter_write_success, Toast.LENGTH_SHORT).show()
                 findNavController().popBackStack()
@@ -156,6 +235,7 @@ class WriteFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        postcardItems.clear()
         _binding = null
         super.onDestroyView()
     }

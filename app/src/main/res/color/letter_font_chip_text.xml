@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- res/color/letter_font_chip_text.xml · 글씨체 고르기 글자색 · 담당: A -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/ink" android:state_selected="true" />
-    <item android:color="@color/postcard_paper" />
-</selector>

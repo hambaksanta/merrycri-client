@@ -32,7 +32,7 @@ import java.util.TimeZone
  * 상태는 넷 중 하나: 불러오는 중 / 아직 편지 없음 / 12/25 전 잠금 / 편지 목록
  * 편지 목록: 시트 바탕이 벽돌빨강으로 바뀌고 편지가 우표 모양 엽서로 늘어선다.
  *   누르면 엽서가 빙글 돌아 앞면(장식·from 닉네임) ↔ 뒷면(편지 내용). 처음 뒷면을 볼 때 읽음 처리
- *   뒷면 글씨체는 영롱체/두준두준체 중에서 고르고, 기기에 기억한다
+ *   앞면 엽서 색과 뒷면 글씨체는 쓴 친구가 편지 쓰기에서 고른 그대로 (예전 편지는 장식에 어울리는 엽서 + 영롱체)
  * [ownerName]: 엽서 뒷면 'Dear. ○○'에 쓸 내 닉네임
  */
 class TreeLettersSheet(
@@ -51,17 +51,11 @@ class TreeLettersSheet(
         app.audio.playSfx(Sfx.RIBBON)
     }
 
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val density = context.resources.displayMetrics.density
-    private val fontYounglong: Typeface? by lazy { ResourcesCompat.getFont(context, R.font.ownglyph_younglong) }
-    private val fontDujun: Typeface? by lazy { ResourcesCompat.getFont(context, R.font.griun_dujundujun) }
-    private var letterFont: String = prefs.getString(KEY_FONT, FONT_YOUNGLONG) ?: FONT_YOUNGLONG
+    private val fonts = mutableMapOf<Int, Typeface?>()
 
     init {
         setContentView(binding.root)
-        binding.chipFontYounglong.setOnClickListener { chooseFont(FONT_YOUNGLONG) }
-        binding.chipFontDujun.setOnClickListener { chooseFont(FONT_DUJUN) }
-        markFontChips()
         binding.listLetters.layoutManager = LinearLayoutManager(context)
         binding.listLetters.adapter = adapter
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
@@ -131,7 +125,6 @@ class TreeLettersSheet(
             layoutLocked.isVisible = locked
             textLettersError.isVisible = error
             listLetters.isVisible = list
-            layoutLetterFont.isVisible = list
         }
 
     /** 엽서를 늘어놓는 벽돌빨강 바탕 + 밝은 머리글 (우표 사이로 바탕이 보인다) */
@@ -143,23 +136,11 @@ class TreeLettersSheet(
         textSheetSub.setTextColor(ContextCompat.getColor(context, R.color.postcard_peach))
     }
 
-    // ---------------------------------------------------------------- 글씨체
-
-    private fun chooseFont(font: String) {
-        if (font == letterFont) return
-        letterFont = font
-        prefs.edit().putString(KEY_FONT, font).apply()
-        markFontChips()
-        @Suppress("NotifyDataSetChanged")
-        adapter.notifyDataSetChanged()
+    /** 쓴 친구가 고른 글씨체 (한 번 불러온 글꼴은 다시 쓴다) */
+    private fun letterTypeface(font: String): Typeface? {
+        val res = Postcard.fontRes(font)
+        return fonts.getOrPut(res) { ResourcesCompat.getFont(context, res) }
     }
-
-    private fun markFontChips() = with(binding) {
-        chipFontYounglong.isSelected = letterFont == FONT_YOUNGLONG
-        chipFontDujun.isSelected = letterFont == FONT_DUJUN
-    }
-
-    private fun letterTypeface(): Typeface? = if (letterFont == FONT_DUJUN) fontDujun else fontYounglong
 
     private inner class LetterAdapter : RecyclerView.Adapter<LetterAdapter.Holder>() {
         private var items: List<Letter> = emptyList()
@@ -193,9 +174,9 @@ class TreeLettersSheet(
 
         override fun onBindViewHolder(holder: Holder, position: Int) = with(holder.binding) {
             val letter = items[position]
-            // 앞면: 보낸 친구가 고른 장식이 또렷하게 보이는 바탕색
+            // 앞면: 쓴 친구가 고른 엽서 색
             faceFront.background = PostcardPanelDrawable(
-                ContextCompat.getColor(context, panelColor(letter.ornamentType)),
+                ContextCompat.getColor(context, Postcard.colorRes(Postcard.styleOf(letter.postcard, letter.ornamentType))),
                 seed = letter.id.hashCode(),
                 density = density,
             )
@@ -208,7 +189,7 @@ class TreeLettersSheet(
             textFrom.text = letter.senderNickname
             textDate.text = dateFormat.format(Date(letter.createdAt))
             textContent.text = letter.content
-            val face = letterTypeface()
+            val face = letterTypeface(letter.font)
             listOf(textContent, textTo, textFrom).forEach { it.typeface = face }
 
             cardLetter.animate().cancel()
@@ -250,20 +231,6 @@ class TreeLettersSheet(
     }
 
     private companion object {
-        const val PREFS = "letters"
-        const val KEY_FONT = "letter_font"
-        const val FONT_YOUNGLONG = "younglong"
-        const val FONT_DUJUN = "dujun"
         const val FLIP_HALF_MS = 170L
-
-        /** 장식 색과 겹치지 않는 앞면 바탕 (빨강 장식 → 민트, 금빛 → 하늘, 파랑 → 코랄, 초록 → 분홍) */
-        fun panelColor(ornamentType: String): Int = when (ornamentType) {
-            "bauble", "bell" -> R.color.postcard_mint
-            "star" -> R.color.postcard_sky
-            "cane" -> R.color.postcard_butter
-            "snow" -> R.color.postcard_coral
-            "gift" -> R.color.postcard_pink
-            else -> R.color.postcard_sky
-        }
     }
 }
