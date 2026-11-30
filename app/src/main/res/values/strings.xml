@@ -156,15 +156,18 @@
     <string name="letter_write_success">편지를 보냈어요!</string>
     <!-- [A] 두 단계 엽서 쓰기 -->
     <string name="letter_write_step">%1$d / %2$d</string>
-    <string name="letter_write_step1_title">엽서 꾸미기</string>
-    <string name="letter_write_step1_hint">받을 친구를 정하고, 엽서 앞면에 달 장식과 엽서 색을 골라요</string>
-    <string name="letter_write_step2_title">편지 쓰기</string>
-    <string name="letter_write_step2_hint">글씨체를 고르고, 엽서 뒷면에 마음을 담아 써요</string>
-    <string name="letter_write_next">다음 · 엽서 뒤집어 편지 쓰기</string>
-    <string name="letter_write_prev">← 엽서 꾸미기</string>
+    <string name="letter_write_step1_title">장식 고르기</string>
+    <string name="letter_write_step1_hint">이 편지엔 어떤 장식을 달까요? 친구 트리에 이 장식이 달려요</string>
+    <string name="letter_write_step2_title">엽서 색 고르기</string>
+    <string name="letter_write_step2_hint">받는 친구에게 보일 엽서 앞면 색을 골라요</string>
+    <string name="letter_write_next">다음</string>
+    <string name="letter_write_prev">이전</string>
     <string name="letter_write_pick_hint">장식을 골라 주세요</string>
     <string name="letter_write_content_hint">여기에 마음을 담아 써 주세요</string>
     <string name="letter_write_counter">%1$d / %2$d</string>
+    <string name="letter_write_step3_title">편지 쓰기</string>
+    <string name="letter_write_step3_hint">글씨체를 고르고, 엽서 뒷면에 마음을 담아 써요</string>
+    <string name="letter_write_step1_hint_to">To. %1$s · 친구 트리에 달릴 장식을 골라요</string>
     <string name="letter_write_dear_default">친구</string>
 
     <!-- 트리 단계 이름 · 문구 (ui/tree, TreeArt) -->
@@ -272,8 +275,9 @@
     <string name="tree_letters_error">편지를 불러오지 못했어요.\n인터넷 연결을 확인해 주세요.</string>
     <string name="tree_letter_new">새 편지</string>
     <!-- 엽서 꾸밈 글자 (EF 제주돌담) -->
-    <string name="postcard_price" translatable="false">25c</string>
-    <string name="postcard_place" translatable="false">North Pole</string>
+    <!-- [A] 엽서 앞면 위 꾸밈 글: 왼쪽 크리스마스 날짜, 오른쪽 인사 -->
+    <string name="postcard_price" translatable="false">Dec. 25</string>
+    <string name="postcard_place" translatable="false">Merry Christmas</string>
     <string name="postcard_from" translatable="false">from</string>
     <string name="postcard_dear" translatable="false">Dear.</string>
     <string name="postcard_from_back" translatable="false">From.</string>

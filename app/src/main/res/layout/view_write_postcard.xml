@@ -2,7 +2,7 @@
 <!-- res/layout/view_write_postcard.xml · 편지 쓰기 화면 가운데 엽서 한 장 · 담당: A
      받는 친구에게 보일 엽서와 같은 모양(item_tree_letter). 1단계에서는 앞면(엽서 색 + 고른 장식),
      [다음]을 누르면 빙글 돌아 뒷면이 되고 줄 그은 칸에 직접 편지를 쓴다 (WriteFragment)
-     card_write 바탕은 코드에서 StampDrawable(가장자리가 뚫린 우표 종이)로 입힌다 -->
+     장식만 가운데에 크게 (편지 봉투 그림은 뺌). card_write 바탕은 코드에서 StampDrawable(가장자리가 뚫린 우표 종이)로 입힌다 -->
 <com.hambaksanta.merrycri.ui.tree.PostcardLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card_write"
@@ -18,6 +18,7 @@
         android:padding="@dimen/space_16">
 
         <TextView
+            android:id="@+id/text_price"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
@@ -26,6 +27,7 @@
             android:textSize="18sp" />
 
         <TextView
+            android:id="@+id/text_place"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
@@ -33,12 +35,12 @@
             android:textAppearance="@style/TextAppearance.MerryCri.Deco"
             android:textSize="16sp" />
 
-        <!-- 가운데: 고른 장식 + 편지 봉투. 아직 안 골랐으면 흐린 장식과 안내 -->
+        <!-- 가운데: 고른 장식 (크기는 엽서 크기에 맞춰 코드에서). 아직 안 골랐으면 흐린 장식과 안내 -->
         <FrameLayout
+            android:id="@+id/layout_ornament"
             android:layout_width="170dp"
             android:layout_height="170dp"
-            android:layout_gravity="center"
-            android:layout_marginBottom="18dp">
+            android:layout_gravity="center">
 
             <ImageView
                 android:id="@+id/image_ornament"
@@ -47,16 +49,6 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 tools:src="@drawable/orn_bauble" />
-
-            <ImageView
-                android:layout_width="58dp"
-                android:layout_height="40dp"
-                android:layout_gravity="bottom|start"
-                android:layout_marginStart="2dp"
-                android:layout_marginBottom="8dp"
-                android:importantForAccessibility="no"
-                android:rotation="-14"
-                android:src="@drawable/intro_letter" />
 
             <TextView
                 android:id="@+id/text_pick_hint"
@@ -183,7 +175,7 @@
             android:inputType="textMultiLine|textCapSentences"
             android:lineSpacingExtra="10dp"
             android:maxLength="300"
-            android:minHeight="160dp"
+            android:minHeight="60dp"
             android:padding="0dp"
             android:scrollbars="vertical"
             android:textAppearance="@style/TextAppearance.MerryCri.Letter"

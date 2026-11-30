@@ -2,7 +2,7 @@
 <!-- res/layout/item_tree_letter.xml · 받은 편지 한 통 = 우표 모양 엽서 (PostcardDialog 팝업 안) · 담당: A
      card_letter 바탕은 코드에서 StampDrawable(가장자리가 뚫린 우표 종이)로 입힌다.
      누르면 엽서가 빙글 돌며 앞면 ↔ 뒷면. 처음 뒷면을 볼 때 읽음으로 저장된다 (TreeLettersSheet)
-     - 앞면: 25c · North Pole, 보낸 친구가 고른 장식, 편지 봉투, from 닉네임
+     - 앞면: Dec. 25 · Merry Christmas, 보낸 친구가 고른 장식, from 닉네임
      - 뒷면: Dear. 내 이름 · 작은 우표 · 소인, 줄 그은 편지 내용(영롱체/두준두준체), 날짜 · From. 닉네임 -->
 <com.hambaksanta.merrycri.ui.tree.PostcardLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -52,7 +52,7 @@
             android:textAppearance="@style/TextAppearance.MerryCri.Label"
             android:textColor="@color/white" />
 
-        <!-- 가운데: 보낸 친구가 고른 장식 + 날아온 편지 봉투 -->
+        <!-- 가운데: 보낸 친구가 고른 장식 -->
         <FrameLayout
             android:layout_width="160dp"
             android:layout_height="160dp"
@@ -66,16 +66,6 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 tools:src="@drawable/orn_bauble" />
-
-            <ImageView
-                android:layout_width="58dp"
-                android:layout_height="40dp"
-                android:layout_gravity="bottom|start"
-                android:layout_marginStart="2dp"
-                android:layout_marginBottom="8dp"
-                android:importantForAccessibility="no"
-                android:rotation="-14"
-                android:src="@drawable/intro_letter" />
         </FrameLayout>
 
         <!-- 아래: from 닉네임 -->
