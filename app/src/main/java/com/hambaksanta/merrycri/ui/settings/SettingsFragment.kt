@@ -1,8 +1,10 @@
 // ui/settings/SettingsFragment.kt
 package com.hambaksanta.merrycri.ui.settings
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import androidx.core.app.ActivityOptionsCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -15,9 +17,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.navigation.fragment.findNavController
-import androidx.navigation.navOptions
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.hambaksanta.merrycri.MainActivity
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.TreeStageStore
@@ -155,17 +156,21 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 DeleteTreeState.IDLE -> R.string.settings_delete_tree_sub
             },
         )
-        if (state == DeleteTreeState.DONE) {
-            // 새 트리를 만드는 처음 화면(닉네임 입력)으로. 뒤로 가기로 예전 화면에 돌아오지 않게 전부 비운다
-            val nav = findNavController()
-            if (nav.currentDestination?.id == R.id.navigation_settings) {
-                nav.navigate(
-                    R.id.onboardingFragment,
-                    null,
-                    navOptions { popUpTo(R.id.nav_graph) { inclusive = true } },
-                )
-            }
-        }
+        if (state == DeleteTreeState.DONE) restartApp()
+    }
+
+    /**
+     * 트리를 지운 뒤 앱을 처음부터 다시 시작한다: 시작 연출(편지 트리 인트로) → 닉네임 입력으로 새 트리 만들기.
+     * 화면을 전부 비우고 MainActivity를 새로 띄우므로 뒤로 가기로 예전 화면에 돌아오지 않는다.
+     */
+    private fun restartApp() {
+        val activity = activity ?: return
+        if (activity.isFinishing) return
+        val intent = Intent(activity, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val fade = ActivityOptionsCompat.makeCustomAnimation(activity, android.R.anim.fade_in, android.R.anim.fade_out)
+        activity.startActivity(intent, fade.toBundle())
+        activity.finish()
     }
 
     private fun render(state: SettingsState) {
