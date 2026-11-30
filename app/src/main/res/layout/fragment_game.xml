@@ -208,6 +208,50 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <!-- 2단계: '게임 시작하기'를 누르면 바로 시작하는 대신, 뒤에 게임 화면이 비치는 반투명 곤색 설명
+         화면을 한 번 보여준다. 이 화면 아무 곳이나 탭하면 그때 실제로 공이 움직인다. 담당: C -->
+    <LinearLayout
+        android:id="@+id/tutorial_overlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="#E614213D"
+        android:padding="@dimen/space_24"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/top_bar"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/game_title"
+            android:textColor="@color/white"
+            android:textAppearance="@style/TextAppearance.MerryCri.Title" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:gravity="center"
+            android:text="@string/game_rules"
+            android:textColor="@color/night_text_muted"
+            android:textAppearance="@style/TextAppearance.MerryCri.Body" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/game_tap_to_start"
+            android:textColor="@color/gold"
+            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
+
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/result_overlay"
         android:layout_width="0dp"
