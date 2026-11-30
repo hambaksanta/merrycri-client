@@ -64,10 +64,8 @@ class GameFragment : Fragment(), BreakoutListener {
     private var previousNavigationBarColor: Int? = null
     private var previousLightStatusBars: Boolean? = null
     private var previousLightNavigationBars: Boolean? = null
-    /** 마지막 10초 보너스 타임 동안 화면을 빛나게 하는 깜빡임 애니메이션. 담당: C */
+    /** 마지막 10초 보너스 타임 동안 화면을 빨갛게 밝았다 줄었다 깜빡이게 하는 애니메이션. 담당: C */
     private var bonusGlowAnimator: ObjectAnimator? = null
-    /** 보너스 타임 동안 위에서 아래로 떨어지는 반짝이 8개의 애니메이션 목록. 담당: C */
-    private val bonusSparkleAnimators = mutableListOf<ObjectAnimator>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -213,8 +211,6 @@ class GameFragment : Fragment(), BreakoutListener {
         gameBgmPlayer = null
         bonusGlowAnimator?.cancel()
         bonusGlowAnimator = null
-        bonusSparkleAnimators.forEach { it.cancel() }
-        bonusSparkleAnimators.clear()
         _binding = null
         super.onDestroyView()
     }
@@ -273,10 +269,10 @@ class GameFragment : Fragment(), BreakoutListener {
     }
 
     /**
-     * 마지막 10초 점수 부스터(보너스 타임) 구간에 들어가고 나올 때 화면 전체를 연한 노란색으로
-     * 은은하게 반짝이게 하고, 작은 반짝이 8개가 위에서 아래로 계속 떨어지게 하면서
-     * '보너스 타임~!' 배너를 띄운다. 오버레이는 클릭을 안 받게 해서 패들 조작은 그대로
-     * BreakoutView로 전달된다.
+     * 마지막 10초 점수 부스터(보너스 타임) 구간에 들어가고 나올 때 화면 전체가 빨간색으로
+     * 밝아졌다 줄어들었다 깜빡이게 하면서 '보너스 타임~!' 배너를 띄운다. 떨어지는 반짝이는
+     * 공과 헷갈린다는 피드백을 받아 빼고, 화면 전체 빨간 펄싱만 남겼다. 오버레이는 클릭을
+     * 안 받게 해서 패들 조작은 그대로 BreakoutView로 전달된다.
      */
     override fun onTimeBoostChanged(active: Boolean) {
         val binding = _binding ?: return
@@ -284,61 +280,20 @@ class GameFragment : Fragment(), BreakoutListener {
             binding.bonusSparkleBg.isVisible = true
             binding.bonusBannerText.isVisible = true
             bonusGlowAnimator?.cancel()
-            bonusGlowAnimator = ObjectAnimator.ofFloat(binding.bonusSparkleBg, View.ALPHA, 0.12f, 0.4f).apply {
-                duration = 900
+            bonusGlowAnimator = ObjectAnimator.ofFloat(binding.bonusSparkleBg, View.ALPHA, 0.18f, 0.55f).apply {
+                duration = 450
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
                 start()
             }
-            startFallingSparkles()
         } else {
             bonusGlowAnimator?.cancel()
             bonusGlowAnimator = null
             binding.bonusSparkleBg.isVisible = false
             binding.bonusSparkleBg.alpha = 0f
             binding.bonusBannerText.isVisible = false
-            stopFallingSparkles()
         }
     }
-
-    /** 공과 헷갈리지 않도록 아주 작고 느리게, 펄이 천천히 흩날려 떨어지는 느낌으로 계속 떨어뜨린다. */
-    private fun startFallingSparkles() {
-        val binding = _binding ?: return
-        val sparkles = sparkleViews(binding)
-        val rootHeight = binding.root.height.takeIf { it > 0 } ?: 2200
-        val fallDistance = rootHeight.toFloat() + 60f
-        sparkles.forEachIndexed { index, view ->
-            view.isVisible = true
-            view.translationY = -60f
-            val animator = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, -60f, fallDistance).apply {
-                duration = 4200L + index * 260L
-                startDelay = index * 420L
-                repeatMode = ValueAnimator.RESTART
-                repeatCount = ValueAnimator.INFINITE
-                interpolator = android.view.animation.LinearInterpolator()
-                start()
-            }
-            bonusSparkleAnimators.add(animator)
-        }
-    }
-
-    /** 떨어지는 반짝이 애니메이션을 전부 멈추고 다시 숨긴다. */
-    private fun stopFallingSparkles() {
-        bonusSparkleAnimators.forEach { it.cancel() }
-        bonusSparkleAnimators.clear()
-        val binding = _binding ?: return
-        sparkleViews(binding).forEach {
-            it.isVisible = false
-            it.translationY = -60f
-        }
-    }
-
-    /** 보너스 타임에 떨어지는 작은 펄 10개 뷰 목록. */
-    private fun sparkleViews(binding: FragmentGameBinding) = listOf(
-        binding.bonusSparkle1, binding.bonusSparkle2, binding.bonusSparkle3, binding.bonusSparkle4,
-        binding.bonusSparkle5, binding.bonusSparkle6, binding.bonusSparkle7, binding.bonusSparkle8,
-        binding.bonusSparkle9, binding.bonusSparkle10,
-    )
 
     /** 콤보 배율(x1~x3)에 따라 점수 글자 색·크기를 조금씩 키워서 연속 성공을 눈에 띄게 한다. */
     override fun onComboChanged(multiplier: Int) {
