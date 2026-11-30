@@ -126,13 +126,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/time_progress" />
 
-    <!-- 마지막 10초 점수 부스터(보너스 타임) 구간: 게임 화면 위로 빛나는 노란 막이 반짝이고
-         '보너스 타임~!' 배너가 뜬다. 터치를 가로채지 않아 패들 조작은 그대로 BreakoutView로 간다. 담당: C -->
+    <!-- 마지막 10초 점수 부스터(보너스 타임) 구간: 방사형 광채 + 무지개 호가 깔리고 '보너스 타임~!'
+         배너가 뜬다. 셋 다 터치를 가로채지 않아 패들 조작은 그대로 BreakoutView로 간다. 담당: C -->
     <View
-        android:id="@+id/bonus_glow_overlay"
+        android:id="@+id/bonus_sparkle_bg"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="#80FFEB3B"
+        android:background="@drawable/bg_bonus_sparkle"
         android:alpha="0"
         android:clickable="false"
         android:focusable="false"
@@ -142,13 +142,31 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <ImageView
+        android:id="@+id/bonus_rainbow_image"
+        android:layout_width="0dp"
+        android:layout_height="140dp"
+        android:src="@drawable/ic_bonus_rainbow"
+        android:scaleType="fitXY"
+        android:alpha="0.9"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <TextView
         android:id="@+id/bonus_banner_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_16"
+        android:layout_marginTop="@dimen/space_24"
+        android:background="@drawable/bg_bonus_badge"
+        android:paddingHorizontal="@dimen/space_16"
+        android:paddingVertical="@dimen/space_8"
         android:text="@string/game_time_boost_banner"
-        android:textColor="@color/night"
+        android:textColor="@color/berry"
         android:textAppearance="@style/TextAppearance.MerryCri.Title"
         android:clickable="false"
         android:focusable="false"
@@ -297,13 +315,15 @@
 
     </LinearLayout>
 
+    <!-- 게임 종료 화면: 튜토리얼 화면처럼 반투명 곤색이라 뒤에 멈춘 게임판이 비쳐 보인다.
+         바로 크림색으로 확 바뀌던 걸 이걸로 바꿔서 전환이 덜 갑작스럽게 했다. 담당: C -->
     <LinearLayout
         android:id="@+id/result_overlay"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:orientation="vertical"
         android:gravity="center"
-        android:background="@color/cream"
+        android:background="#E614213D"
         android:padding="@dimen/space_24"
         android:visibility="gone"
         app:layout_constraintTop_toBottomOf="@id/top_bar"
@@ -316,7 +336,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/game_over_title"
-            android:textColor="@color/ink"
+            android:textColor="@color/white"
             android:textAppearance="@style/TextAppearance.MerryCri.Title" />
 
         <TextView
@@ -324,7 +344,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_12"
-            android:textColor="@color/pine"
+            android:textColor="@color/gold"
             android:textAppearance="@style/TextAppearance.MerryCri.Display"
             tools:text="130점" />
 
@@ -333,7 +353,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:textColor="@color/ink_muted"
+            android:textColor="@color/night_text_muted"
             android:textAppearance="@style/TextAppearance.MerryCri.Body"
             android:visibility="gone"
             tools:text="@string/game_new_best" />
@@ -352,7 +372,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_12"
-            android:textColor="@color/ink"
+            android:textColor="@color/white"
             android:text="@string/game_close" />
 
     </LinearLayout>

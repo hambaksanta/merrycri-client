@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 보너스 타임 반짝임 배경: 한가운데가 밝고 가장자리로 갈수록 투명해지는 방사형 광채. 담당: C -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="420dp"
+        android:startColor="#F2FFFFFF"
+        android:centerColor="#B3FFD54F"
+        android:endColor="#00FFD54F" />
+</shape>

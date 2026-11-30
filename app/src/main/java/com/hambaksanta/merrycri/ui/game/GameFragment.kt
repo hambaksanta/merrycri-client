@@ -276,11 +276,12 @@ class GameFragment : Fragment(), BreakoutListener {
     override fun onTimeBoostChanged(active: Boolean) {
         val binding = _binding ?: return
         if (active) {
-            binding.bonusGlowOverlay.isVisible = true
+            binding.bonusSparkleBg.isVisible = true
+            binding.bonusRainbowImage.isVisible = true
             binding.bonusBannerText.isVisible = true
             bonusGlowAnimator?.cancel()
-            bonusGlowAnimator = ObjectAnimator.ofFloat(binding.bonusGlowOverlay, View.ALPHA, 0.25f, 0.85f).apply {
-                duration = 280
+            bonusGlowAnimator = ObjectAnimator.ofFloat(binding.bonusSparkleBg, View.ALPHA, 0.35f, 0.95f).apply {
+                duration = 320
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
                 start()
@@ -288,8 +289,9 @@ class GameFragment : Fragment(), BreakoutListener {
         } else {
             bonusGlowAnimator?.cancel()
             bonusGlowAnimator = null
-            binding.bonusGlowOverlay.isVisible = false
-            binding.bonusGlowOverlay.alpha = 0f
+            binding.bonusSparkleBg.isVisible = false
+            binding.bonusSparkleBg.alpha = 0f
+            binding.bonusRainbowImage.isVisible = false
             binding.bonusBannerText.isVisible = false
         }
     }
