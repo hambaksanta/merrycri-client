@@ -21,9 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.navOptions
-import androidx.navigation.ui.NavigationUI
 import androidx.navigation.ui.setupWithNavController
-import com.google.firebase.auth.FirebaseAuth
 import com.hambaksanta.merrycri.data.AuthState
 import com.hambaksanta.merrycri.data.TreeStageStore
 import com.hambaksanta.merrycri.databinding.ActivityMainBinding
@@ -33,7 +31,6 @@ import com.hambaksanta.merrycri.notify.NotificationHelper
 import com.hambaksanta.merrycri.notify.DdayWorker
 import com.hambaksanta.merrycri.notify.TreeGrowWorker
 import com.hambaksanta.merrycri.notify.TreeWatch
-import com.hambaksanta.merrycri.ui.game.GameActivity
 import com.hambaksanta.merrycri.ui.intro.IntroFragment
 import com.hambaksanta.merrycri.ui.tree.TreeArt
 import kotlinx.coroutines.flow.catch
@@ -81,18 +78,6 @@ class MainActivity : AppCompatActivity() {
                     DebugMenu.show(this)
                     true
                 }
-        }
-        // '미니게임' 탭은 바로 Fragment로 가지 않고, 내 트리의 리더보드(+게임 시작하기)부터 보여줘야 해서 직접 처리한다.
-        binding.bottomNavigation.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.navigation_game) {
-                val myUid = FirebaseAuth.getInstance().currentUser?.uid
-                startActivity(
-                    if (myUid != null) GameActivity.forOwner(this, myUid) else GameActivity.practice(this),
-                )
-                true
-            } else {
-                NavigationUI.onNavDestinationSelected(item, navController)
-            }
         }
         // 첫 화면·온보딩에서는 하단 탭을 숨긴다
         navController.addOnDestinationChangedListener { _, destination, _ ->

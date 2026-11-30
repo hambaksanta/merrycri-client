@@ -22,7 +22,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.databinding.FragmentFriendsBinding
-import com.hambaksanta.merrycri.ui.game.GameActivity
+import com.hambaksanta.merrycri.ui.game.GameFragment
 import com.hambaksanta.merrycri.ui.letter.FriendTreeFragment
 import com.hambaksanta.merrycri.ui.letter.WriteFragment
 import kotlinx.coroutines.launch
@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
  * 친구 목록. 담당: B (위쪽 '내 친구 코드' 카드만 A, #45)
  * 각 친구 트리에서 지금까지 나온 미니게임 1등 점수를 같이 보여주고(담당: C),
  * 카드를 탭하면 그 친구 트리를 구경하러 가고(onFriendTreeClicked),
- * "게임하러 가기" 칩을 누르면 그 친구 트리 경쟁 모드로 GameActivity를 띄운다
+ * "게임하러 가기" 칩을 누르면 그 친구 트리 경쟁 모드로 하단 '미니게임' 탭(navigation_game)을 띄운다
  * (상단 큰 시작 버튼 + 하단 전체 순위) — 약간의 경쟁심리 자극용.
  */
 class FriendsFragment : Fragment() {
@@ -150,9 +150,10 @@ class FriendsFragment : Fragment() {
         )
     }
 
-    /** "게임하러 가기" 칩을 눌렀을 때: GameActivity 시작 화면(상단 큰 버튼 + 하단 전체 순위)으로 이동한다. */
+    /** "게임하러 가기" 칩을 눌렀을 때: 하단 '미니게임' 탭(navigation_game)으로 owner_uid를 같이 넘겨서
+     * 그 트리 경쟁 모드 시작 화면(상단 큰 버튼 + 하단 전체 순위)으로 이동한다. */
     private fun onPlayGameClicked(item: FriendListItem) {
-        startActivity(GameActivity.forOwner(requireContext(), item.uid))
+        findNavController().navigate(R.id.navigation_game, bundleOf(GameFragment.ARG_OWNER_UID to item.uid))
     }
 
     /** "편지 쓰기" 칩을 눌렀을 때: 그 친구 코드를 미리 채운 편지 쓰기 화면으로 이동한다. */
