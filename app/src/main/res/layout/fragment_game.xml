@@ -127,7 +127,8 @@
         app:layout_constraintTop_toBottomOf="@id/time_progress" />
 
     <!-- 마지막 10초 점수 부스터(보너스 타임) 구간: 방사형 광채 + 무지개 호가 깔리고 '보너스 타임~!'
-         배너가 뜬다. 셋 다 터치를 가로채지 않아 패들 조작은 그대로 BreakoutView로 간다. 담당: C -->
+         배너와 위에서 아래로 떨어지는 반짝이 8개가 뜬다. 전부 터치를 가로채지 않아 패들 조작은
+         그대로 BreakoutView로 간다. 담당: C -->
     <View
         android:id="@+id/bonus_sparkle_bg"
         android:layout_width="0dp"
@@ -142,20 +143,119 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+
     <ImageView
-        android:id="@+id/bonus_rainbow_image"
-        android:layout_width="0dp"
-        android:layout_height="140dp"
-        android:src="@drawable/ic_bonus_rainbow"
-        android:scaleType="fitXY"
+        android:id="@+id/bonus_sparkle_1"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:src="@drawable/ic_sparkle_dot"
         android:alpha="0.9"
         android:clickable="false"
         android:focusable="false"
         android:visibility="gone"
         android:contentDescription="@null"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.08" />
+    <ImageView
+        android:id="@+id/bonus_sparkle_2"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:src="@drawable/ic_sparkle_dot"
+        android:alpha="0.9"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.2" />
+    <ImageView
+        android:id="@+id/bonus_sparkle_3"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:src="@drawable/ic_sparkle_dot"
+        android:alpha="0.9"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.33" />
+    <ImageView
+        android:id="@+id/bonus_sparkle_4"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:src="@drawable/ic_sparkle_dot"
+        android:alpha="0.9"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.46" />
+    <ImageView
+        android:id="@+id/bonus_sparkle_5"
+        android:layout_width="15dp"
+        android:layout_height="15dp"
+        android:src="@drawable/ic_sparkle_dot"
+        android:alpha="0.9"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.58" />
+    <ImageView
+        android:id="@+id/bonus_sparkle_6"
+        android:layout_width="19dp"
+        android:layout_height="19dp"
+        android:src="@drawable/ic_sparkle_dot"
+        android:alpha="0.9"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.7" />
+    <ImageView
+        android:id="@+id/bonus_sparkle_7"
+        android:layout_width="17dp"
+        android:layout_height="17dp"
+        android:src="@drawable/ic_sparkle_dot"
+        android:alpha="0.9"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.83" />
+    <ImageView
+        android:id="@+id/bonus_sparkle_8"
+        android:layout_width="21dp"
+        android:layout_height="21dp"
+        android:src="@drawable/ic_sparkle_dot"
+        android:alpha="0.9"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        android:contentDescription="@null"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.95" />
 
     <TextView
         android:id="@+id/bonus_banner_text"
@@ -372,7 +472,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_12"
-            android:textColor="@color/white"
             android:text="@string/game_close" />
 
     </LinearLayout>

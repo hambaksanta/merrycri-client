@@ -66,6 +66,8 @@ class GameFragment : Fragment(), BreakoutListener {
     private var previousLightNavigationBars: Boolean? = null
     /** 마지막 10초 보너스 타임 동안 화면을 빛나게 하는 깜빡임 애니메이션. 담당: C */
     private var bonusGlowAnimator: ObjectAnimator? = null
+    /** 보너스 타임 동안 위에서 아래로 떨어지는 반짝이 8개의 애니메이션 목록. 담당: C */
+    private val bonusSparkleAnimators = mutableListOf<ObjectAnimator>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -211,6 +213,8 @@ class GameFragment : Fragment(), BreakoutListener {
         gameBgmPlayer = null
         bonusGlowAnimator?.cancel()
         bonusGlowAnimator = null
+        bonusSparkleAnimators.forEach { it.cancel() }
+        bonusSparkleAnimators.clear()
         _binding = null
         super.onDestroyView()
     }
@@ -269,30 +273,69 @@ class GameFragment : Fragment(), BreakoutListener {
     }
 
     /**
-     * 마지막 10초 점수 부스터(보너스 타임) 구간에 들어가고 나올 때 화면을 빛나는 노란색으로
-     * 반짝이게 하고 '보너스 타임~!' 배너를 띄운다. 오버레이는 클릭을 안 받게 해서 패들 조작은
-     * 그대로 BreakoutView로 전달된다.
+     * 마지막 10초 점수 부스터(보너스 타임) 구간에 들어가고 나올 때 화면 전체를 연한 노란색으로
+     * 은은하게 반짝이게 하고, 작은 반짝이 8개가 위에서 아래로 계속 떨어지게 하면서
+     * '보너스 타임~!' 배너를 띄운다. 오버레이는 클릭을 안 받게 해서 패들 조작은 그대로
+     * BreakoutView로 전달된다.
      */
     override fun onTimeBoostChanged(active: Boolean) {
         val binding = _binding ?: return
         if (active) {
             binding.bonusSparkleBg.isVisible = true
-            binding.bonusRainbowImage.isVisible = true
             binding.bonusBannerText.isVisible = true
             bonusGlowAnimator?.cancel()
-            bonusGlowAnimator = ObjectAnimator.ofFloat(binding.bonusSparkleBg, View.ALPHA, 0.35f, 0.95f).apply {
-                duration = 320
+            bonusGlowAnimator = ObjectAnimator.ofFloat(binding.bonusSparkleBg, View.ALPHA, 0.12f, 0.4f).apply {
+                duration = 900
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
                 start()
             }
+            startFallingSparkles()
         } else {
             bonusGlowAnimator?.cancel()
             bonusGlowAnimator = null
             binding.bonusSparkleBg.isVisible = false
             binding.bonusSparkleBg.alpha = 0f
-            binding.bonusRainbowImage.isVisible = false
             binding.bonusBannerText.isVisible = false
+            stopFallingSparkles()
+        }
+    }
+
+    /** 반짝이 8개를 화면 위에서부터 아래로, 서로 속도·시작 시점을 조금씩 다르게 해서 계속 떨어뜨린다. */
+    private fun startFallingSparkles() {
+        val binding = _binding ?: return
+        val sparkles = listOf(
+            binding.bonusSparkle1, binding.bonusSparkle2, binding.bonusSparkle3, binding.bonusSparkle4,
+            binding.bonusSparkle5, binding.bonusSparkle6, binding.bonusSparkle7, binding.bonusSparkle8,
+        )
+        val rootHeight = binding.root.height.takeIf { it > 0 } ?: 2200
+        val fallDistance = rootHeight.toFloat() + 200f
+        sparkles.forEachIndexed { index, view ->
+            view.isVisible = true
+            view.translationY = -120f
+            val animator = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, -120f, fallDistance).apply {
+                duration = 1600L + index * 180L
+                startDelay = index * 260L
+                repeatMode = ValueAnimator.RESTART
+                repeatCount = ValueAnimator.INFINITE
+                interpolator = android.view.animation.LinearInterpolator()
+                start()
+            }
+            bonusSparkleAnimators.add(animator)
+        }
+    }
+
+    /** 떨어지는 반짝이 애니메이션을 전부 멈추고 다시 숨긴다. */
+    private fun stopFallingSparkles() {
+        bonusSparkleAnimators.forEach { it.cancel() }
+        bonusSparkleAnimators.clear()
+        val binding = _binding ?: return
+        listOf(
+            binding.bonusSparkle1, binding.bonusSparkle2, binding.bonusSparkle3, binding.bonusSparkle4,
+            binding.bonusSparkle5, binding.bonusSparkle6, binding.bonusSparkle7, binding.bonusSparkle8,
+        ).forEach {
+            it.isVisible = false
+            it.translationY = -120f
         }
     }
 

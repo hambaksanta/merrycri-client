@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 보너스 타임에 위에서 아래로 떨어지는 작은 반짝이(별) 입자 한 개. 담당: C -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFE082"
+        android:pathData="M12,2 L14,9 L22,12 L14,15 L12,22 L10,15 L2,12 L10,9 Z" />
+</vector>
