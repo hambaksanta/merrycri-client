@@ -13,8 +13,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
 import androidx.activity.addCallback
 import androidx.core.animation.doOnEnd
 import androidx.fragment.app.Fragment
@@ -312,7 +310,7 @@ class TreeFragment : Fragment() {
     /** 단계에 따라 하늘·날씨·글자색·상태바를 바꾼다 */
     private fun applyStage(s: Int) = with(binding) {
         imageSky.setImageResource(TreeArt.skyRes(s))
-        layoutTree.setBackgroundColor(SKY_TOP[s])
+        layoutTree.setBackgroundColor(TreeArt.skyTopColor(s))
         aurora.isVisible = TreeArt.hasAurora(s)
         weather.setStage(s)
         treeScene.setStage(s)
@@ -323,8 +321,8 @@ class TreeFragment : Fragment() {
         textOwner.setTextColor(ink)
         textStage.setTextColor(ink)
         flipCountdown.setOnDark(onDark)
-        (activity as? com.hambaksanta.merrycri.MainActivity)?.setTreeBackdrop(groundFill(s))
-        viewGround.background = groundFill(s)
+        (activity as? com.hambaksanta.merrycri.MainActivity)?.setTreeBackdrop(TreeArt.groundFill(s))
+        viewGround.background = TreeArt.groundFill(s)
         progressStage.trackColor = 0x331E2A28
         textProgress.setTextColor(ink)
         if (isResumed) applySystemBars()
@@ -334,7 +332,7 @@ class TreeFragment : Fragment() {
         if (shownStage == 0) return
         val window = requireActivity().window
         @Suppress("DEPRECATION")
-        window.statusBarColor = SKY_TOP[shownStage]
+        window.statusBarColor = TreeArt.skyTopColor(shownStage)
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = shownStage <= 3
     }
 
@@ -452,13 +450,6 @@ class TreeFragment : Fragment() {
             }
         }
         return changed
-    }
-
-    /** 하늘 그림 맨 아래 눈밭 색 → 트리 탭에서 하단 탭 둘레 바탕 (Lv4·5는 가운데가 불빛에 물들어 있어 가로로 이어 칠함) */
-    private fun groundFill(stage: Int): android.graphics.drawable.Drawable = when (stage) {
-        4 -> GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFFD8CCE2.toInt(), 0xFFE6CDC6.toInt(), 0xFFD8CCE2.toInt()))
-        5 -> GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFFBABDDD.toInt(), 0xFFD3C5BF.toInt(), 0xFFBABDDD.toInt()))
-        else -> ColorDrawable(GROUND_COLORS[stage.coerceIn(1, 3)])
     }
 
     // ---------------------------------------------------------------- 첫 화면에서 이어받은 눈보라
@@ -815,19 +806,8 @@ class TreeFragment : Fragment() {
         /** 트리 그림에서 가장 높은 곳(별 끝)이 대략 위에서 이만큼 — 트리 크기를 정할 때 씀 */
         const val TREE_TOP_FRACTION = 36f / 380f
         const val MIN_SCENE_DP = 240
-        /** 하늘 그림 맨 아래 눈밭 색 (Lv1~3) */
-        val GROUND_COLORS = intArrayOf(0, 0xFFD3DAE2.toInt(), 0xFFD2DEE8.toInt(), 0xFFE2D8EA.toInt())
         const val STORM_LOADING_HINT_MS = 350L
         const val STORM_CLEAR_MS = 1100L
         const val STORM_MAX_MS = 6000L
-        /** 단계별 하늘 그림(bg_sky_lvN) 맨 위 색 — 상태바·바탕색 */
-        val SKY_TOP = intArrayOf(
-            0xFF86929F.toInt(),
-            0xFF86929F.toInt(),
-            0xFF9DB8D0.toInt(),
-            0xFF8C9FCC.toInt(),
-            0xFF3C3A72.toInt(),
-            0xFF0E1536.toInt(),
-        )
     }
 }

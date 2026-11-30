@@ -6,11 +6,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import com.hambaksanta.merrycri.MainActivity
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.model.Ornament
@@ -20,11 +27,14 @@ import com.hambaksanta.merrycri.ui.tree.TreeArt
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.launch
 
 /**
  * 친구 트리를 구경하는 화면. 친구 목록에서 카드를 탭하면 들어오고,
- * [A] 카드 양옆 ← → 로 그 친구의 지난 단계 트리(그때 달린 편지 그대로)와 지금 트리를 넘겨 본다.
+ * [A] 트리 탭처럼 하늘이 화면을 꽉 채우고, 트리 양옆 ← → 로 그 친구의 지난 단계 트리(그때 달린 편지 그대로)와 지금 트리를 넘겨 본다.
  * '← 뒤로가기'를 누르면 친구 목록으로 돌아간다(popBackStack). 담당: C
  *
  * 장식 중 내가 쓴 편지는 둘레에 불빛을 띄우고, 누르면 내가 쓴 편지를 다시 읽을 수 있다(로컬 사본).
@@ -56,8 +66,21 @@ class FriendTreeFragment : Fragment() {
         binding.backButton.setOnClickListener { findNavController().popBackStack() }
         binding.friendTreeTitle.text = getString(R.string.friend_tree_title_format, ownerNickname)
         viewStage = 0
+        skyStage = 0
         binding.buttonPrevStage.setOnClickListener { browseStage(-1) }
         binding.buttonNextStage.setOnClickListener { browseStage(+1) }
+        // [A] 하늘을 화면 가득: 트리 탭처럼 하늘·날씨는 따로 깔고, 트리 장면은 트리·장식만
+        binding.friendTreeScene.setBackgroundVisible(false)
+        applySky(1)
+
+        // 하늘을 상태바 뒤까지 그리는 기기(안드로이드 15 이상)에서는 뒤로가기 버튼을 상태바 아래로 내린다
+        val tabTop = resources.getDimensionPixelSize(R.dimen.tab_top_space)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.layoutFriendTree) { _, insets ->
+            val top = tabTop + insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            binding.backButton.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = top }
+            insets
+        }
+        binding.layoutFriendTree.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -96,7 +119,7 @@ class FriendTreeFragment : Fragment() {
         val nicknames = sorted.map { resolveNickname(it.writerUid) }
         val isNew = sorted.map { isToday(it.createdAt) }
         if (_binding == null) return
-        binding.friendTreeScene.setStage(shown)
+        applySky(shown)
         binding.friendTreeScene.setOrnaments(
             sorted.map(Ornament::type),
             onClick = { index -> onOrnamentTapped(sorted.getOrNull(index)) },
@@ -106,10 +129,107 @@ class FriendTreeFragment : Fragment() {
         )
         binding.friendTreeStageText.setText(TreeArt.nameRes(shown))
         val past = shown < stage
-        b.friendTreeLetterCountText.visibility = if (past) View.VISIBLE else View.GONE
+        // 자리는 두고 숨긴다 (GONE이면 아래 글 높이가 바뀌어 넘길 때마다 트리 크기가 흔들림)
+        b.friendTreeLetterCountText.visibility = if (past) View.VISIBLE else View.INVISIBLE
         b.friendTreeLetterCountText.setText(R.string.friend_tree_album_past)
         b.buttonPrevStage.visibility = if (shown > 1) View.VISIBLE else View.INVISIBLE
         b.buttonNextStage.visibility = if (shown < stage) View.VISIBLE else View.INVISIBLE
+    }
+
+    /** 보고 있는 단계가 바뀌면 하늘·날씨·트리 그림·눈밭 색·상태바를 그 단계로 */
+    private var skyStage = 0
+
+    private fun applySky(s: Int) {
+        val b = _binding ?: return
+        b.friendTreeScene.setStage(s)
+        if (s == skyStage) return
+        skyStage = s
+        b.friendTreeSky.setImageResource(TreeArt.skyRes(s))
+        b.layoutFriendTree.setBackgroundColor(TreeArt.skyTopColor(s))
+        b.friendTreeAurora.isVisible = TreeArt.hasAurora(s)
+        b.friendTreeWeather.setStage(s)
+        b.friendTreeGround.background = TreeArt.groundFill(s)
+        (activity as? MainActivity)?.setTreeBackdrop(TreeArt.groundFill(s))
+        if (isResumed) applySystemBars()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applySystemBars()
+    }
+
+    override fun onPause() {
+        // 친구 목록(크림색 바탕)으로 돌아갈 때 상태바를 앱 기본값으로 되돌린다 (TreeFragment와 같음)
+        val window = requireActivity().window
+        @Suppress("DEPRECATION")
+        window.statusBarColor = ContextCompat.getColor(requireContext(), R.color.cream)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+        super.onPause()
+    }
+
+    private fun applySystemBars() {
+        if (skyStage == 0) return
+        val window = requireActivity().window
+        @Suppress("DEPRECATION")
+        window.statusBarColor = TreeArt.skyTopColor(skyStage)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = skyStage <= 3
+    }
+
+    /**
+     * 화면 배치 (트리 탭 TreeFragment.alignToGround와 같은 방식 → 폰·태블릿이 같은 비율로 보인다)
+     * 1) 아래 눈밭: 이름·단계 글. 이 글이 눈밭 위에 오도록 하늘 그림을 위로 올리고, 드러난 아래는 눈밭 색으로
+     * 2) 트리: 뒤로가기 버튼 아래부터 땅까지 꽉 차게, 밑동은 하늘 그림의 땅(y=334/380)에
+     * 3) 양옆 화살표: 트리 높이 가운데
+     */
+    private fun alignToGround() {
+        val b = _binding ?: return
+        val sky = b.friendTreeSky
+        val scene = b.friendTreeScene
+        val root = b.layoutFriendTree
+        if (root.width == 0 || root.height == 0 || sky.width == 0 || sky.height == 0) return
+        val density = resources.displayMetrics.density
+        val headerH = b.layoutFriendHeader.height.toFloat()
+        if (headerH <= 0f) return
+
+        // 1) 하늘 그림(centerCrop)의 땅이 아래 글보다 아래면 그만큼 그림을 올린다
+        val scale = max(sky.width / ART_W, sky.height / ART_H)
+        val naturalGround = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
+        val headerTop = root.height - BOTTOM_PAD_DP * density - headerH
+        val groundY = min(naturalGround, headerTop - GROUND_GAP_DP * density)
+        val shift = naturalGround - groundY
+        sky.translationY = -shift
+        val groundH = if (shift > 0f) shift.toInt() + (2 * density).toInt() else 0
+        if (b.friendTreeGround.layoutParams.height != groundH) {
+            b.friendTreeGround.updateLayoutParams<ViewGroup.LayoutParams> { height = groundH }
+        }
+        val headerLp = b.layoutFriendHeader.layoutParams as ViewGroup.MarginLayoutParams
+        if (abs(headerLp.topMargin - headerTop.toInt()) > 1) {
+            b.layoutFriendHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop.toInt() }
+            return // 다시 그려진 뒤 이어서
+        }
+
+        // 2) 트리를 크게: 뒤로가기 버튼 아래부터 땅까지. 너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
+        val topLimit = b.backButton.bottom.toFloat()
+        val maxH = (groundY - topLimit - TREE_TOP_GAP_DP * density) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
+        val w = min(maxH * ART_W / ART_H, root.width * 1.12f).coerceAtLeast(MIN_SCENE_DP * density)
+        val sceneW = w.toInt()
+        val sceneH = (w * ART_H / ART_W).toInt()
+        val lp = scene.layoutParams
+        if (lp.width != sceneW || lp.height != sceneH) {
+            scene.updateLayoutParams<ViewGroup.LayoutParams> {
+                width = sceneW
+                height = sceneH
+            }
+            return // 크기가 바뀐 뒤 다시 불린다
+        }
+        if (scene.height == 0) return
+        scene.translationY = groundY - (scene.top + scene.height * TreeArt.TREE_BASE_Y)
+
+        // 3) 양옆 화살표(트리 높이 가운데)
+        val treeTop = groundY - sceneH * (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
+        val arrowY = (treeTop + groundY) / 2f - 26 * density
+        b.buttonPrevStage.translationY = arrowY
+        b.buttonNextStage.translationY = arrowY
     }
 
     /** uid로 닉네임을 찾는다. 실패하면(오프라인 등) 빈 문자열 — 그러면 라벨을 안 그린다. */
@@ -151,5 +271,18 @@ class FriendTreeFragment : Fragment() {
     companion object {
         const val ARG_OWNER_UID = "owner_uid"
         const val ARG_OWNER_NICKNAME = "owner_nickname"
+
+        // [A] 배치 기준 — 트리 탭(TreeFragment)과 같은 값
+        private const val ART_W = 320f
+        private const val ART_H = 380f
+        private const val GROUND_Y = 334f
+        /** 아래 이름·단계 글: 화면 아래(하단 탭 위)에서 띄우는 거리, 땅(트리 밑동)과의 거리 */
+        private const val BOTTOM_PAD_DP = 44
+        private const val GROUND_GAP_DP = 60
+        /** 뒤로가기 버튼과 트리 꼭대기 사이 */
+        private const val TREE_TOP_GAP_DP = 24
+        /** 트리 그림에서 가장 높은 곳(별 끝)이 대략 위에서 이만큼 */
+        private const val TREE_TOP_FRACTION = 36f / 380f
+        private const val MIN_SCENE_DP = 240
     }
 }

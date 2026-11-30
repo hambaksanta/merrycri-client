@@ -177,7 +177,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun currentDestinationId(): Int? = navController()?.currentDestination?.id
 
-    /** [A] 트리 탭: 하단 탭 둘레(바 위·옆·아래)를 하늘의 눈밭 색으로 칠해 바 뒤 띠가 안 보이게. 단계가 바뀔 때 TreeFragment가 부른다 */
+    /** [A] 트리 탭: 하단 탭 둘레(바 위·옆·아래)를 하늘의 눈밭 색으로 칠해 바 뒤 띠가 안 보이게. 단계가 바뀔 때 TreeFragment·FriendTreeFragment가 부른다 */
     fun setTreeBackdrop(drawable: Drawable) {
         treeBackdrop = drawable
         applyBackdrop()
@@ -185,7 +185,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyBackdrop(destinationId: Int? = currentDestinationId()) {
         val backdrop = treeBackdrop
-        if (destinationId == R.id.navigation_tree && backdrop != null) {
+        if (destinationId in TREE_BACKDROP_DESTINATIONS && backdrop != null) {
             binding.root.background = backdrop
         } else {
             binding.root.setBackgroundColor(ContextCompat.getColor(this, R.color.cream))
@@ -212,5 +212,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val NOTIFICATION_PERMISSION_REQUESTED = "letter_notification_permission_requested"
         private val FULL_SCREEN_DESTINATIONS = setOf(R.id.introFragment, R.id.onboardingFragment)
+        /** 하늘이 화면을 꽉 채우는 화면: 하단 탭 둘레를 눈밭 색으로 (내 트리 탭, 친구 트리) */
+        private val TREE_BACKDROP_DESTINATIONS = setOf(R.id.navigation_tree, R.id.friendTreeFragment)
     }
 }
