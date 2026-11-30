@@ -1,278 +1,363 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- res/layout/fragment_letter_write.xml
-     [A] 글씨체 고르기(편지 칸에 바로 보임)와 엽서 고르기를 추가하고, 길어져서 스크롤되게 감쌌다 -->
+<!-- res/layout/fragment_letter_write.xml · 편지 쓰기 (담당: C · 두 단계 엽서 쓰기: A)
+     실제 엽서를 쓰듯이 두 단계로 나눈다.
+       1단계 엽서 꾸미기: 받을 친구 · 가운데 엽서 앞면(미리보기) · 장식 고르기 · 엽서 색 고르기 → [다음]
+       (엽서가 빙글 돌아 뒷면으로)
+       2단계 편지 쓰기: 글씨체 고르기 · 가운데 엽서 뒷면의 줄 그은 칸에 직접 쓰기 → [편지 남기기]
+     [← 엽서 다시 꾸미기]를 누르면 다시 빙글 돌아 1단계로 (쓴 내용은 그대로) -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cream"
-    android:padding="@dimen/screen_padding">
+    android:background="@color/cream">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll_write"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
+        android:paddingHorizontal="@dimen/screen_padding"
+        android:paddingTop="@dimen/tab_top_space"
+        android:paddingBottom="@dimen/space_24"
         android:scrollbars="none">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:orientation="vertical">
-
-        <!-- 게임 화면의 '← 뒤로가기'와 같은 패턴. 친구 목록에서 들어온 화면이라 항상 친구 목록으로 돌아간다. 담당: C -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/back_button"
-            style="@style/Widget.MerryCri.Button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/space_12"
-            android:minHeight="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="@dimen/space_16"
-            android:paddingVertical="@dimen/space_8"
-            android:text="@string/letter_write_back_button"
-            android:textSize="14sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/letter_write_title"
-            android:textAppearance="@style/TextAppearance.MerryCri.Title" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            android:text="@string/letter_write_hint"
-            android:textAppearance="@style/TextAppearance.MerryCri.Body" />
-
-        <!-- 편지는 하루 한 통. 크리스마스까지 매일 쓰자는 문구. 담당: C -->
-        <TextView
-            android:id="@+id/daily_hint_text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            android:textAppearance="@style/TextAppearance.MerryCri.Caption"
-            android:textColor="@color/berry"
-            tools:text="하루에 한 통만 보낼 수 있어요 · 크리스마스까지 30일, 매일 한 통씩 어때요? 🎄" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/recipient_input_layout"
-            style="@style/Widget.MerryCri.TextInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_24"
-            android:hint="@string/letter_write_recipient_label">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/recipient_input"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapCharacters"
-                android:maxLength="6" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/letter_input_layout"
-            style="@style/Widget.MerryCri.TextInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            app:counterEnabled="true"
-            app:counterMaxLength="300">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/letter_input"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="top|start"
-                android:inputType="textMultiLine|textCapSentences"
-                android:maxLength="300"
-                android:minLines="6" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- [A] 글씨체: 고르면 위 편지 칸 글씨가 바로 바뀌고, 받는 친구의 엽서 뒷면에도 이 글씨체로 보인다 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            android:text="@string/letter_write_font_label"
-            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/font_younglong"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_ornament_picker"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/ownglyph_younglong"
-                android:gravity="center"
-                android:text="@string/letter_font_younglong"
-                android:textColor="@color/ink"
-                android:textSize="19sp" />
-
-            <TextView
-                android:id="@+id/font_dujun"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="@dimen/space_12"
-                android:layout_weight="1"
-                android:background="@drawable/bg_ornament_picker"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/griun_dujundujun"
-                android:gravity="center"
-                android:text="@string/letter_font_dujun"
-                android:textColor="@color/ink"
-                android:textSize="19sp" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_24"
-            android:text="@string/letter_write_ornament_label"
-            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
-
-        <!-- 장식 6종을 3개씩 두 줄(네모 버튼)로 배치. 담당: C -->
-        <LinearLayout
-            android:id="@+id/ornament_picker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
             android:orientation="vertical">
 
+            <!-- 게임 화면의 '← 뒤로가기'와 같은 패턴. 친구 목록에서 들어온 화면이라 항상 친구 목록으로 돌아간다. 담당: C -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/back_button"
+                style="@style/Widget.MerryCri.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/space_16"
+                android:minHeight="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/space_16"
+                android:paddingVertical="@dimen/space_8"
+                android:text="@string/letter_write_back_button"
+                android:textSize="14sp" />
+
+            <!-- 제목 + 단계 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <ImageView
-                    android:id="@+id/ornament_bauble"
-                    android:layout_width="@dimen/ornament_picker_size"
-                    android:layout_height="@dimen/ornament_picker_size"
-                    android:background="@drawable/bg_ornament_picker"
-                    android:clickable="true"
-                    android:contentDescription="@string/ornament_bauble"
-                    android:focusable="true"
-                    android:padding="@dimen/space_12"
-                    android:src="@drawable/orn_bauble" />
+                <TextView
+                    android:id="@+id/text_step_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Title"
+                    android:textSize="26sp"
+                    tools:text="엽서 꾸미기" />
 
-                <ImageView
-                    android:id="@+id/ornament_star"
-                    android:layout_width="@dimen/ornament_picker_size"
-                    android:layout_height="@dimen/ornament_picker_size"
-                    android:layout_marginStart="@dimen/space_12"
-                    android:background="@drawable/bg_ornament_picker"
-                    android:clickable="true"
-                    android:contentDescription="@string/ornament_star"
-                    android:focusable="true"
-                    android:padding="@dimen/space_12"
-                    android:src="@drawable/orn_star" />
-
-                <ImageView
-                    android:id="@+id/ornament_cane"
-                    android:layout_width="@dimen/ornament_picker_size"
-                    android:layout_height="@dimen/ornament_picker_size"
-                    android:layout_marginStart="@dimen/space_12"
-                    android:background="@drawable/bg_ornament_picker"
-                    android:clickable="true"
-                    android:contentDescription="@string/ornament_cane"
-                    android:focusable="true"
-                    android:padding="@dimen/space_12"
-                    android:src="@drawable/orn_cane" />
+                <TextView
+                    android:id="@+id/text_step"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chip_todo"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Label"
+                    android:textColor="@color/berry"
+                    tools:text="1 / 2" />
             </LinearLayout>
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/text_step_hint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_12"
-                android:gravity="center_horizontal"
-                android:orientation="horizontal">
+                android:layout_marginTop="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.MerryCri.Body"
+                tools:text="받을 친구에게 보일 엽서 앞면을 꾸며요" />
 
-                <ImageView
-                    android:id="@+id/ornament_snow"
-                    android:layout_width="@dimen/ornament_picker_size"
-                    android:layout_height="@dimen/ornament_picker_size"
-                    android:background="@drawable/bg_ornament_picker"
-                    android:clickable="true"
-                    android:contentDescription="@string/ornament_snow"
-                    android:focusable="true"
-                    android:padding="@dimen/space_12"
-                    android:src="@drawable/orn_snow" />
+            <!-- 편지는 하루 한 통. 크리스마스까지 매일 쓰자는 문구. 담당: C -->
+            <TextView
+                android:id="@+id/daily_hint_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+                android:textColor="@color/berry"
+                tools:text="하루에 한 통만 보낼 수 있어요 · 크리스마스까지 30일, 매일 한 통씩 어때요? 🎄" />
 
-                <ImageView
-                    android:id="@+id/ornament_gift"
-                    android:layout_width="@dimen/ornament_picker_size"
-                    android:layout_height="@dimen/ornament_picker_size"
+            <!-- ===== 1단계 위쪽: 받을 친구 ===== -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/recipient_input_layout"
+                style="@style/Widget.MerryCri.TextInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:hint="@string/letter_write_recipient_label">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/recipient_input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapCharacters"
+                    android:maxLength="6" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- ===== 2단계 위쪽: 글씨체 (고르면 엽서 뒷면 글씨가 바로 바뀜) ===== -->
+            <LinearLayout
+                android:id="@+id/layout_font"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/letter_write_font_label"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/font_younglong"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_ornament_picker"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/ownglyph_younglong"
+                        android:gravity="center"
+                        android:text="@string/letter_font_younglong"
+                        android:textColor="@color/ink"
+                        android:textSize="19sp" />
+
+                    <TextView
+                        android:id="@+id/font_dujun"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="@dimen/space_12"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_ornament_picker"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/griun_dujundujun"
+                        android:gravity="center"
+                        android:text="@string/letter_font_dujun"
+                        android:textColor="@color/ink"
+                        android:textSize="19sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ===== 가운데 엽서 (1단계 앞면 미리보기 → 빙글 → 2단계 뒷면에 쓰기) ===== -->
+            <FrameLayout
+                android:id="@+id/layout_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_20"
+                android:clipChildren="false">
+
+                <include
+                    android:id="@+id/postcard"
+                    layout="@layout/view_write_postcard"
+                    android:layout_width="320dp"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/letter_error_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/space_8"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+                android:textColor="@color/berry"
+                android:visibility="gone"
+                tools:text="편지 내용을 입력해 주세요."
+                tools:visibility="visible" />
+
+            <!-- ===== 1단계 아래쪽: 장식 · 엽서 색 · [다음] ===== -->
+            <LinearLayout
+                android:id="@+id/layout_step1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_20"
+                    android:text="@string/letter_write_ornament_label"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
+
+                <!-- 장식 6종을 3개씩 두 줄(네모 버튼)로 배치. 담당: C -->
+                <LinearLayout
+                    android:id="@+id/ornament_picker"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/ornament_bauble"
+                            android:layout_width="@dimen/ornament_picker_size"
+                            android:layout_height="@dimen/ornament_picker_size"
+                            android:background="@drawable/bg_ornament_picker"
+                            android:clickable="true"
+                            android:contentDescription="@string/ornament_bauble"
+                            android:focusable="true"
+                            android:padding="@dimen/space_12"
+                            android:src="@drawable/orn_bauble" />
+
+                        <ImageView
+                            android:id="@+id/ornament_star"
+                            android:layout_width="@dimen/ornament_picker_size"
+                            android:layout_height="@dimen/ornament_picker_size"
+                            android:layout_marginStart="@dimen/space_12"
+                            android:background="@drawable/bg_ornament_picker"
+                            android:clickable="true"
+                            android:contentDescription="@string/ornament_star"
+                            android:focusable="true"
+                            android:padding="@dimen/space_12"
+                            android:src="@drawable/orn_star" />
+
+                        <ImageView
+                            android:id="@+id/ornament_cane"
+                            android:layout_width="@dimen/ornament_picker_size"
+                            android:layout_height="@dimen/ornament_picker_size"
+                            android:layout_marginStart="@dimen/space_12"
+                            android:background="@drawable/bg_ornament_picker"
+                            android:clickable="true"
+                            android:contentDescription="@string/ornament_cane"
+                            android:focusable="true"
+                            android:padding="@dimen/space_12"
+                            android:src="@drawable/orn_cane" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_12"
+                        android:gravity="center_horizontal"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/ornament_snow"
+                            android:layout_width="@dimen/ornament_picker_size"
+                            android:layout_height="@dimen/ornament_picker_size"
+                            android:background="@drawable/bg_ornament_picker"
+                            android:clickable="true"
+                            android:contentDescription="@string/ornament_snow"
+                            android:focusable="true"
+                            android:padding="@dimen/space_12"
+                            android:src="@drawable/orn_snow" />
+
+                        <ImageView
+                            android:id="@+id/ornament_gift"
+                            android:layout_width="@dimen/ornament_picker_size"
+                            android:layout_height="@dimen/ornament_picker_size"
+                            android:layout_marginStart="@dimen/space_12"
+                            android:background="@drawable/bg_ornament_picker"
+                            android:clickable="true"
+                            android:contentDescription="@string/ornament_gift"
+                            android:focusable="true"
+                            android:padding="@dimen/space_12"
+                            android:src="@drawable/orn_gift" />
+
+                        <ImageView
+                            android:id="@+id/ornament_bell"
+                            android:layout_width="@dimen/ornament_picker_size"
+                            android:layout_height="@dimen/ornament_picker_size"
+                            android:layout_marginStart="@dimen/space_12"
+                            android:background="@drawable/bg_ornament_picker"
+                            android:clickable="true"
+                            android:contentDescription="@string/ornament_bell"
+                            android:focusable="true"
+                            android:padding="@dimen/space_12"
+                            android:src="@drawable/orn_bell" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/ornament_error_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:text="@string/letter_write_error_ornament"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+                    android:textColor="@color/berry"
+                    android:visibility="gone" />
+
+                <!-- 엽서 색: 받는 친구에게 이 엽서 앞면으로 보인다. 안 고르면 장식에 어울리는 엽서 (칸은 코드에서 채움) -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_20"
+                    android:text="@string/letter_write_postcard_label"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
+
+                <LinearLayout
+                    android:id="@+id/postcard_picker"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:orientation="horizontal" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/next_button"
+                    style="@style/Widget.MerryCri.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_24"
+                    android:minHeight="@dimen/button_height_large"
+                    android:text="@string/letter_write_next" />
+            </LinearLayout>
+
+            <!-- ===== 2단계 아래쪽: [← 엽서 다시 꾸미기] [편지 남기기] ===== -->
+            <LinearLayout
+                android:id="@+id/layout_step2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_20"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/prev_button"
+                    style="@style/Widget.MerryCri.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="@dimen/button_height_large"
+                    android:text="@string/letter_write_prev" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/save_button"
+                    style="@style/Widget.MerryCri.Button.Accent"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_12"
-                    android:background="@drawable/bg_ornament_picker"
-                    android:clickable="true"
-                    android:contentDescription="@string/ornament_gift"
-                    android:focusable="true"
-                    android:padding="@dimen/space_12"
-                    android:src="@drawable/orn_gift" />
-
-                <ImageView
-                    android:id="@+id/ornament_bell"
-                    android:layout_width="@dimen/ornament_picker_size"
-                    android:layout_height="@dimen/ornament_picker_size"
-                    android:layout_marginStart="@dimen/space_12"
-                    android:background="@drawable/bg_ornament_picker"
-                    android:clickable="true"
-                    android:contentDescription="@string/ornament_bell"
-                    android:focusable="true"
-                    android:padding="@dimen/space_12"
-                    android:src="@drawable/orn_bell" />
+                    android:layout_weight="1.3"
+                    android:enabled="false"
+                    android:text="@string/letter_write_save" />
             </LinearLayout>
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/ornament_error_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/space_8"
-            android:text="@string/letter_write_error_ornament"
-            android:textAppearance="@style/TextAppearance.MerryCri.Caption"
-            android:textColor="@color/berry"
-            android:visibility="gone" />
-
-        <!-- [A] 엽서 고르기: 받는 친구에게 이 엽서 앞면으로 보인다. 안 고르면 장식에 어울리는 엽서 (칸은 코드에서 채움) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_24"
-            android:text="@string/letter_write_postcard_label"
-            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
-
-        <LinearLayout
-            android:id="@+id/postcard_picker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
-            android:orientation="horizontal" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/save_button"
-            style="@style/Widget.MerryCri.Button.Accent"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_24"
-            android:enabled="false"
-            android:text="@string/letter_write_save" />
-    </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
 </FrameLayout>

@@ -154,6 +154,18 @@
     <string name="letter_write_error_ornament">장식을 선택해 주세요.</string>
     <string name="letter_write_error_generic">편지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.</string>
     <string name="letter_write_success">편지를 보냈어요!</string>
+    <!-- [A] 두 단계 엽서 쓰기 -->
+    <string name="letter_write_step">%1$d / %2$d</string>
+    <string name="letter_write_step1_title">엽서 꾸미기</string>
+    <string name="letter_write_step1_hint">받을 친구를 정하고, 엽서 앞면에 달 장식과 엽서 색을 골라요</string>
+    <string name="letter_write_step2_title">편지 쓰기</string>
+    <string name="letter_write_step2_hint">글씨체를 고르고, 엽서 뒷면에 마음을 담아 써요</string>
+    <string name="letter_write_next">다음 · 엽서 뒤집어 편지 쓰기</string>
+    <string name="letter_write_prev">← 엽서 꾸미기</string>
+    <string name="letter_write_pick_hint">장식을 골라 주세요</string>
+    <string name="letter_write_content_hint">여기에 마음을 담아 써 주세요</string>
+    <string name="letter_write_counter">%1$d / %2$d</string>
+    <string name="letter_write_dear_default">친구</string>
 
     <!-- 트리 단계 이름 · 문구 (ui/tree, TreeArt) -->
     <string name="tree_stage_1">Lv1 앙상한 나무</string>

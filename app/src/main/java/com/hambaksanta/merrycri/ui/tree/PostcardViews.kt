@@ -142,6 +142,41 @@ class LinedTextView @JvmOverloads constructor(
     }
 }
 
+/**
+ * [A] 편지 쓰기 화면의 엽서 뒷면 입력칸: [LinedTextView]처럼 줄 그은 종이에 직접 쓴다.
+ * 줄은 칸 높이 끝까지 그려서, 아직 안 쓴 줄도 보인다.
+ */
+class LinedEditText @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : androidx.appcompat.widget.AppCompatEditText(context, attrs) {
+    private val linePaint = Paint().apply {
+        style = Paint.Style.STROKE
+        strokeWidth = resources.displayMetrics.density
+    }
+
+    fun setLineColor(color: Int) {
+        linePaint.color = color
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (lineHeight > 0) {
+            val gapBelow = 5 * resources.displayMetrics.density
+            val firstBaseline = layout?.takeIf { it.lineCount > 0 }?.getLineBaseline(0)?.toFloat()
+                ?: (paint.fontMetrics.let { -it.ascent })
+            var y = totalPaddingTop + firstBaseline + gapBelow
+            // 스크롤해도 줄이 글자와 같이 움직이게 (칸보다 길게 쓰면 안에서 스크롤)
+            val bottom = scrollY + height - paddingBottom
+            while (y <= bottom) {
+                canvas.drawLine(paddingLeft.toFloat(), y, (width - paddingRight).toFloat(), y, linePaint)
+                y += lineHeight
+            }
+        }
+        super.onDraw(canvas)
+    }
+}
+
 /** 작은 엽서 앞면: 우표 종이 + 엽서 색 그림판 + 장식 하나 */
 class MiniPostcardView @JvmOverloads constructor(
     context: Context,
