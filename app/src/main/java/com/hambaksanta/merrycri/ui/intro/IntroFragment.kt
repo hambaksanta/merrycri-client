@@ -274,7 +274,7 @@ class IntroFragment : Fragment() {
 
         weather.setStage(5)
         aurora.isVisible = true
-        applyHeader(5, getString(R.string.intro_new_user))
+        applyHeader(5, "") // 시연 끝 장면은 타이틀·한 줄 소개만 (설명 글 없음)
         buttonStart.isVisible = newUser
         assignSky(1)
         assignScene(1)
@@ -707,6 +707,7 @@ class IntroFragment : Fragment() {
         imageTitle.imageTintList = ColorStateList.valueOf(color)
         textStage.setTextColor(color)
         textStage.text = text
+        textStage.isVisible = text.isNotEmpty()
     }
 
     private fun skyView(stage: Int): ImageView = if (stage % 2 == 1) binding.imageSkyB else binding.imageSkyA
