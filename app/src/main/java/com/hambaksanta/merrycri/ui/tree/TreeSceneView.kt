@@ -54,6 +54,8 @@ class TreeSceneView @JvmOverloads constructor(
     private var mailboxFull = false
     private var ornamentTypes: List<String> = emptyList()
     private var onOrnamentClick: ((Int) -> Unit)? = null
+    /** 장식 길게 누르면(시연용). 담당: C */
+    private var onOrnamentLongClick: ((Int) -> Unit)? = null
     private val animators = mutableListOf<Animator>()
 
     init {
@@ -101,10 +103,14 @@ class TreeSceneView @JvmOverloads constructor(
         mailbox.setImageResource(TreeArt.mailboxRes(stage, full))
     }
 
-    /** 편지 장식 type 목록(받은 순서). 누르면 [onClick]에 몇 번째 장식인지 알려준다. */
-    fun setOrnaments(types: List<String>, onClick: ((Int) -> Unit)? = null) {
+    /**
+     * 편지 장식 type 목록(받은 순서). 누르면 [onClick]에 몇 번째 장식인지 알려준다.
+     * [onLongClick]: 장식을 길게 누르면(시연용, 잠금 우회). 담당: C
+     */
+    fun setOrnaments(types: List<String>, onClick: ((Int) -> Unit)? = null, onLongClick: ((Int) -> Unit)? = null) {
         ornamentTypes = types
         onOrnamentClick = onClick
+        onOrnamentLongClick = onLongClick
         placeOrnaments()
         restartAnimations()
     }
@@ -203,6 +209,7 @@ class TreeSceneView @JvmOverloads constructor(
                 pivotX = size / 2f
                 pivotY = size * 0.08f // 고리에 매달린 듯 위쪽 기준으로 살랑
                 onOrnamentClick?.let { click -> setOnClickListener { click(index) } }
+                onOrnamentLongClick?.let { click -> setOnLongClickListener { click(index); true } }
             }
             ornamentLayer.addView(view, LayoutParams(size, size))
         }

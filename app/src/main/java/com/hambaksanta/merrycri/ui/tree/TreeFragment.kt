@@ -94,6 +94,7 @@ class TreeFragment : Fragment() {
         binding.textDday.text = ddayText()
         binding.buttonLetters.setOnClickListener { openLetters(null) }
         binding.treeScene.setOnMailboxClick { openLetters(null) }
+        binding.treeScene.setOnLongClickListener { openLetters(null, bypassLock = true); true }
         binding.buttonRanking.setOnClickListener { openRanking() }
         if (BuildConfig.DEBUG) {
             // 시연용: 단계 이름을 길게 누르면 한 단계 아래에서 지금 단계로 자라는 연출을 미리 본다
@@ -175,7 +176,11 @@ class TreeFragment : Fragment() {
             stage = newStage
             applyStage(newStage)
         }
-        treeScene.setOrnaments(ornaments.map { it.type }) { index -> openLetters(ornaments.getOrNull(index)) }
+        treeScene.setOrnaments(
+            ornaments.map { it.type },
+            onClick = { index -> openLetters(ornaments.getOrNull(index)) },
+            onLongClick = { index -> openLetters(ornaments.getOrNull(index), bypassLock = true) },
+        )
         treeScene.setMailboxFull(count > 0 && letters?.any { !it.opened } != false)
 
         textStage.setText(TreeArt.nameRes(newStage))
@@ -349,8 +354,12 @@ class TreeFragment : Fragment() {
 
     // ---------------------------------------------------------------- 편지
 
-    /** 받은 편지 시트를 연다. [target]이 있으면(장식을 누름) 그 장식의 편지를 펼쳐 보여준다 */
-    private fun openLetters(target: Ornament?) {
+    /**
+     * 받은 편지 시트를 연다. [target]이 있으면(장식을 누름) 그 장식의 편지를 펼쳐 보여준다
+     * [bypassLock]: 트리를 길게 눌렀을 때(시연용)만 true. 12/25 전이어도 서버에 실제로 물어본다.
+     *   (서버 config/openAt 값 자체가 시연 중에만 당겨져 있는 걸 전제로 함. 담당: C, 시연 임시 기능)
+     */
+    private fun openLetters(target: Ornament?, bypassLock: Boolean = false) {
         if (sheet?.isShowing == true) return
         val count = ornaments.size
         val s = TreeLettersSheet(
@@ -363,6 +372,11 @@ class TreeFragment : Fragment() {
 
         if (count == 0) {
             s.showEmpty()
+            return
+        }
+        // 길게 누른 게 아니면 서버에 물어보지도 않고 바로 잠금 안내 (짧게 누르는 기존 동작은 그대로 유지)
+        if (!bypassLock && daysToChristmas() > 0) {
+            s.showLocked(count, daysToChristmas(), target?.type)
             return
         }
         letters?.let { cached ->
