@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- res/layout/activity_game.xml · 선물 벽돌깨기. 담당: C -->
+<!-- res/layout/fragment_game.xml · 선물 벽돌깨기. 하단 '미니게임' 탭(연습 모드)과 친구 트리의
+     '게임하러 가기'(경쟁 모드)가 모두 여기로 들어온다. 전에는 activity_game.xml(별도 Activity)이었는데,
+     하단바를 그대로 두고 다른 탭처럼 자연스럽게 전환되도록 Fragment로 바꿨다. 담당: C -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -124,7 +126,8 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/time_progress" />
 
-    <!-- 1단계: 흰(크림) 화면 — 친구 트리 전체 순위 + 하단 '게임 시작하기'. 게임이 끝나고 돌아오는 화면이기도 하다. 담당: C -->
+    <!-- 1단계: 흰(크림) 화면 — 친구 트리 전체 순위 + 하단 '게임 시작하기'. 게임이 끝나고 돌아오는 화면이기도 하다.
+         하단 탭이 그대로 보이는 화면이라 '← 뒤로가기'는 따로 안 둔다(다른 탭을 누르면 됨). 담당: C -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/rank_overlay"
         android:layout_width="0dp"
@@ -138,41 +141,16 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/rank_back_button"
-            style="@style/Widget.MerryCri.Button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="@dimen/space_16"
-            android:paddingVertical="@dimen/space_8"
-            android:text="@string/game_back_button"
-            android:textSize="14sp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <View
-            android:id="@+id/rank_top_divider"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_marginTop="@dimen/space_20"
-            android:background="@color/line"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/rank_back_button" />
-
         <TextView
             android:id="@+id/rank_board_label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_20"
             android:text="@string/leaderboard_list_label"
             android:textColor="@color/ink"
             android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/rank_top_divider" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
             android:id="@+id/rank_board_subtitle"
@@ -229,48 +207,6 @@
             app:layout_constraintStart_toStartOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <!-- 2단계: 게임 설명 화면. rank_overlay에서 '게임 시작하기'를 누르면 여기로 오고,
-         여기를 탭하면 실제로 공이 움직이기 시작한다. owner가 없는 연습 모드는 처음부터 바로 여기. 담당: C -->
-    <LinearLayout
-        android:id="@+id/start_overlay"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:background="#E614213D"
-        android:padding="@dimen/space_24"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/top_bar"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/game_title"
-            android:textColor="@color/white"
-            android:textAppearance="@style/TextAppearance.MerryCri.Title" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
-            android:gravity="center"
-            android:text="@string/game_rules"
-            android:textColor="@color/night_text_muted"
-            android:textAppearance="@style/TextAppearance.MerryCri.Body" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_24"
-            android:text="@string/game_tap_to_start"
-            android:textColor="@color/gold"
-            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
-
-    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/result_overlay"

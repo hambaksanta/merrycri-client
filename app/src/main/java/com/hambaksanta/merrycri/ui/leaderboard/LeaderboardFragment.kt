@@ -5,23 +5,26 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.databinding.FragmentLeaderboardBinding
-import com.hambaksanta.merrycri.ui.game.GameActivity
+import com.hambaksanta.merrycri.ui.game.GameFragment
 import kotlinx.coroutines.launch
 
 /**
  * 친구 트리 하나의 미니게임 점수 순위 화면. 담당: C
  * [ARG_OWNER_UID]로 전달된 트리 주인의 리더보드를 보여주고, '미니게임으로 도전하기'를 누르면
- * [GameActivity.forOwner]로 그 트리 경쟁 모드를 바로 시작한다 — 끝나면 이 화면 점수도 갱신된다.
+ * 하단 '미니게임' 탭(navigation_game)으로 owner_uid를 같이 넘겨서 그 트리 경쟁 모드를 바로 시작한다
+ * — 끝나면 이 화면 점수도 갱신된다.
  */
 class LeaderboardFragment : Fragment() {
     private var _binding: FragmentLeaderboardBinding? = null
@@ -48,7 +51,7 @@ class LeaderboardFragment : Fragment() {
         binding.scoreRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.scoreRecycler.adapter = adapter
         binding.playButton.setOnClickListener {
-            startActivity(GameActivity.forOwner(requireContext(), ownerUid))
+            findNavController().navigate(R.id.navigation_game, bundleOf(GameFragment.ARG_OWNER_UID to ownerUid))
         }
 
         viewLifecycleOwner.lifecycleScope.launch {

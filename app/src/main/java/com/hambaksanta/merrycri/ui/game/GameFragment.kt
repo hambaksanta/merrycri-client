@@ -1,38 +1,48 @@
-// ui/game/GameActivity.kt
+// ui/game/GameFragment.kt
 package com.hambaksanta.merrycri.ui.game
 
-import android.content.Context
-import android.content.Intent
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.util.TypedValue
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.firebase.auth.FirebaseAuth
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.core.audio.Sfx
-import com.hambaksanta.merrycri.databinding.ActivityGameBinding
+import com.hambaksanta.merrycri.databinding.FragmentGameBinding
 import com.hambaksanta.merrycri.ui.leaderboard.ScoreAdapter
 import kotlinx.coroutines.launch
 
 /**
- * 선물 벽돌깨기 전용 Activity. 담당: C
+ * 선물 벽돌깨기. 담당: C
  *
- * [EXTRA_OWNER_UID]가 있으면(친구 트리에서 들어온 경우) 종료 시 그 친구의 리더보드(`scores/{ownerUid}/{나}`)에
+ * [ARG_OWNER_UID]가 있으면(친구 트리에서 들어온 경우) 종료 시 그 친구의 리더보드(`scores/{ownerUid}/{나}`)에
  * 최고점을 기록한다. 없으면(하단 '미니게임' 탭에서 바로 들어온 경우) 연습 모드로, 점수만 보여주고 저장하지 않는다.
- * 친구 트리 화면이 생기면 [forOwner]로 이 Activity를 띄우면 된다.
+ *
+ * 전에는 별도 Activity였는데, 하단 탭 전환이 아래→위로 올라오는 분리된 화면처럼 보이고 다른 탭들과
+ * 연결감이 없어서 다른 탭처럼 Fragment로 바꿨다(하단바 그대로 유지). 그래서 화면을 나가는 방법도
+ * '← 뒤로가기' 버튼 대신, 다른 하단 탭을 누르는 걸로 자연스럽게 바뀐다(= 그 버튼은 뺐다).
  */
-class GameActivity : AppCompatActivity(), BreakoutListener {
-    private lateinit var binding: ActivityGameBinding
-    private val app get() = application as MerryCriApp
-    private val ownerUid get() = intent.getStringExtra(EXTRA_OWNER_UID)
+class GameFragment : Fragment(), BreakoutListener {
+    private var _binding: FragmentGameBinding? = null
+    private val binding get() = requireNotNull(_binding)
+    private val app get() = requireActivity().application as MerryCriApp
+    private val ownerUid get() = arguments?.getString(ARG_OWNER_UID)
+    /** 순위 화면에 보여줄 트리 주인. 경쟁 모드면 그 친구, 연습 모드(하단 탭)면 내 트리. */
+    private val rankOwnerUid get() = ownerUid ?: FirebaseAuth.getInstance().currentUser?.uid
     private val scoreAdapter by lazy { ScoreAdapter(FirebaseAuth.getInstance().currentUser?.uid) }
 
     /**
@@ -42,21 +52,29 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
      */
     private var gameBgmPlayer: MediaPlayer? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityGameBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+    // 전에는 Manifest에서 이 화면(Activity)에만 밤하늘 테마를 줬는데, 이제는 다른 탭과 같은 Activity 안에
+    // 있어서 여기 있는 동안만 상태바·내비게이션바 색을 밤하늘로 바꿨다가 나갈 때 되돌린다. 담당: C
+    private var previousStatusBarColor: Int? = null
+    private var previousNavigationBarColor: Int? = null
+    private var previousLightStatusBars: Boolean? = null
+    private var previousLightNavigationBars: Boolean? = null
 
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        _binding = FragmentGameBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.breakoutView.listener = this
         binding.timeText.text = getString(R.string.game_time_format, GAME_DURATION_SEC)
         binding.timeProgress.progress = GAME_DURATION_SEC
         binding.livesText.text = heartsText(3)
         binding.scoreText.text = getString(R.string.game_score_format, 0)
 
-        binding.startOverlay.setOnClickListener {
-            binding.startOverlay.isVisible = false
-            startPlaying()
-        }
         binding.rankPlayButton.setOnClickListener {
             binding.rankOverlay.isVisible = false
             startPlaying()
@@ -78,19 +96,14 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
             showPreGameScreen()
         }
         binding.exitButton.setOnClickListener { onExitRequested() }
-        binding.rankBackButton.setOnClickListener { finish() }
     }
 
-    /** 친구 트리 모드면 1단계(순위) 화면, 연습 모드면 바로 2단계(설명) 화면을 보여준다. 둘 다 상단 바는 숨긴다. */
+    /** 들어가자마자 순위 화면(+'게임 시작하기')을 보여준다. 연습 모드면 내 트리 순위, 경쟁 모드면 그 친구 순위. */
     private fun showPreGameScreen() {
         binding.topBar.isVisible = false
         binding.timeIcon.isVisible = false
         binding.timeProgress.isVisible = false
-        if (ownerUid != null) {
-            binding.rankOverlay.isVisible = true
-        } else {
-            binding.startOverlay.isVisible = true
-        }
+        binding.rankOverlay.isVisible = true
     }
 
     /** 실제 플레이 시작. 이때만 상단 바(타이머·하트·점수·나가기)가 보인다. */
@@ -109,17 +122,23 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
         onComboChanged(0)
     }
 
-    /** 상단 나가기(✕) 버튼. 아직 시작 전/결과 화면이면 바로 닫고, 플레이 중이면 확인 후 닫는다. */
+    /**
+     * 상단 나가기(✕) 버튼. 아직 시작 전/결과 화면이면 바로 닫고, 플레이 중이면 확인 후 닫는다.
+     * 하단 탭에서 바로 들어온 경우엔 돌아갈 back stack이 없을 수 있어서, popBackStack 대신 트리 탭으로
+     * 보낸다(다른 탭을 눌러서 나가는 것과 같은 모양). 담당: C
+     */
     private fun onExitRequested() {
-        if (binding.rankOverlay.isVisible || binding.startOverlay.isVisible || binding.resultOverlay.isVisible) {
-            finish()
+        if (binding.rankOverlay.isVisible || binding.resultOverlay.isVisible) {
+            findNavController().navigate(R.id.navigation_tree)
             return
         }
         binding.breakoutView.pauseGame()
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(requireContext())
             .setTitle(R.string.game_exit_confirm_title)
             .setMessage(R.string.game_exit_confirm_message)
-            .setPositiveButton(R.string.game_exit_confirm_positive) { _, _ -> finish() }
+            .setPositiveButton(R.string.game_exit_confirm_positive) { _, _ ->
+                findNavController().navigate(R.id.navigation_tree)
+            }
             .setNegativeButton(R.string.game_exit_confirm_negative) { _, _ -> binding.breakoutView.resumeGame() }
             .setOnCancelListener { binding.breakoutView.resumeGame() }
             .show()
@@ -127,22 +146,49 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
 
     override fun onPause() {
         super.onPause()
-        binding.breakoutView.pauseGame()
+        _binding?.breakoutView?.pauseGame()
         pauseGameBgm()
+        restoreSystemBars()
     }
 
     override fun onResume() {
         super.onResume()
-        if (!binding.rankOverlay.isVisible && !binding.startOverlay.isVisible && !binding.resultOverlay.isVisible) {
-            binding.breakoutView.resumeGame()
+        applyNightSystemBars()
+        val b = _binding ?: return
+        if (!b.rankOverlay.isVisible && !b.resultOverlay.isVisible) {
+            b.breakoutView.resumeGame()
         }
         startGameBgm()
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
+    private fun applyNightSystemBars() {
+        val window = requireActivity().window
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (previousStatusBarColor == null) previousStatusBarColor = window.statusBarColor
+        if (previousNavigationBarColor == null) previousNavigationBarColor = window.navigationBarColor
+        if (previousLightStatusBars == null) previousLightStatusBars = controller.isAppearanceLightStatusBars
+        if (previousLightNavigationBars == null) previousLightNavigationBars = controller.isAppearanceLightNavigationBars
+        val night = ContextCompat.getColor(requireContext(), R.color.night)
+        window.statusBarColor = night
+        window.navigationBarColor = night
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
+    }
+
+    private fun restoreSystemBars() {
+        val window = requireActivity().window
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        previousStatusBarColor?.let { window.statusBarColor = it }
+        previousNavigationBarColor?.let { window.navigationBarColor = it }
+        previousLightStatusBars?.let { controller.isAppearanceLightStatusBars = it }
+        previousLightNavigationBars?.let { controller.isAppearanceLightNavigationBars = it }
+    }
+
+    override fun onDestroyView() {
         gameBgmPlayer?.release()
         gameBgmPlayer = null
+        _binding = null
+        super.onDestroyView()
     }
 
     /**
@@ -154,7 +200,7 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
             app.audio.resume()
             return
         }
-        val player = gameBgmPlayer ?: MediaPlayer.create(this, R.raw.bgm_03)?.apply {
+        val player = gameBgmPlayer ?: MediaPlayer.create(requireContext(), R.raw.bgm_03)?.apply {
             isLooping = true
             setVolume(GAME_BGM_VOLUME, GAME_BGM_VOLUME)
         }
@@ -195,7 +241,7 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
     }
 
     override fun onLevelUp(level: Int) {
-        Toast.makeText(this, getString(R.string.game_level_up_format, level), Toast.LENGTH_SHORT).show()
+        Toast.makeText(requireContext(), getString(R.string.game_level_up_format, level), Toast.LENGTH_SHORT).show()
     }
 
     /** 콤보 배율(x1~x3)에 따라 점수 글자 색·크기를 조금씩 키워서 연속 성공을 눈에 띄게 한다. */
@@ -205,7 +251,7 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
             multiplier == 2 -> R.color.white to 19f
             else -> R.color.gold to 17f
         }
-        binding.scoreText.setTextColor(getColor(colorRes))
+        binding.scoreText.setTextColor(ContextCompat.getColor(requireContext(), colorRes))
         binding.scoreText.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
     }
 
@@ -220,8 +266,8 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
 
         // 연습 모드(하단 '미니게임' 탭)에서도 내 최고 점수는 내 트리의 순위에 저장되어야
         // 친구들과 비교할 수 있다. owner가 없으면(practice) 내 uid를 owner로 쓴다.
-        val owner = ownerUid ?: FirebaseAuth.getInstance().currentUser?.uid ?: return
-        lifecycleScope.launch {
+        val owner = rankOwnerUid ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
             runCatching { app.repository.saveBestScore(owner, finalScore) }
                 .onSuccess { isNewBest ->
                     if (isNewBest) {
@@ -231,9 +277,9 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
                 }
                 .onFailure { error ->
                     // 순위에 점수가 안 보인다는 문의가 있어 원인을 바로 확인할 수 있도록 임시로 에러를 노출한다.
-                    android.util.Log.e("GameActivity", "saveBestScore 실패: owner=$owner", error)
+                    android.util.Log.e("GameFragment", "saveBestScore 실패: owner=$owner", error)
                     Toast.makeText(
-                        this@GameActivity,
+                        requireContext(),
                         "점수 저장 실패: ${error.message}",
                         Toast.LENGTH_LONG,
                     ).show()
@@ -241,14 +287,14 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
         }
     }
 
-    /** 친구 트리에서 들어온 경우(=owner 있음)만 [rank_overlay]의 순위 목록을 실시간으로 채운다. */
+    /** [rank_overlay]의 순위 목록을 실시간으로 채운다(연습 모드면 내 트리, 경쟁 모드면 그 친구 트리). */
     private fun setUpLeaderboardPreview() {
-        val owner = ownerUid ?: return
-        binding.rankScoreRecycler.layoutManager = LinearLayoutManager(this)
+        val owner = rankOwnerUid ?: return
+        binding.rankScoreRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.rankScoreRecycler.adapter = scoreAdapter
 
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.repository.observeScores(owner).collect { scores ->
                     scoreAdapter.submitList(scores)
                     binding.rankBoardEmptyText.isVisible = scores.isEmpty()
@@ -307,13 +353,6 @@ class GameActivity : AppCompatActivity(), BreakoutListener {
         private const val HEART_EMPTY_CHAR = "♡"
         private const val MAX_LIVES = 3
         private const val GAME_DURATION_SEC = 60
-        private const val EXTRA_OWNER_UID = "owner_uid"
-
-        /** 친구 트리 화면에서 미니게임을 시작할 때 쓴다. 결과가 그 친구의 리더보드에 반영된다. */
-        fun forOwner(context: Context, ownerUid: String): Intent =
-            Intent(context, GameActivity::class.java).putExtra(EXTRA_OWNER_UID, ownerUid)
-
-        /** 하단 '미니게임' 탭에서 바로 시작하는 연습 모드. 점수는 리더보드에 저장되지 않는다. */
-        fun practice(context: Context): Intent = Intent(context, GameActivity::class.java)
+        const val ARG_OWNER_UID = "owner_uid"
     }
 }
