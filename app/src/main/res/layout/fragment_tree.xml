@@ -112,6 +112,34 @@
             tools:text="2통 더 받으면 다음 단계" />
     </LinearLayout>
 
+    <!-- [A] 트리 양옆 화살표: ← 지난 단계 트리(그때 달린 편지 앨범) / → 다음 단계 트리(잠긴 미리보기).
+         세로 위치는 트리 가운데에 TreeFragment.alignToGround가 맞춘다 -->
+    <ImageButton
+        android:id="@+id/button_prev_stage"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tree_stage_prev_cd"
+        android:padding="4dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_stage_prev"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/button_next_stage"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tree_stage_next_cd"
+        android:padding="4dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_stage_next"
+        android:visibility="gone" />
+
     <!-- 트리 오른쪽 위 말풍선: 단계 한마디('조금 따뜻해졌어요'). 꼬리가 왼쪽 아래(트리)를 가리킨다.
          바탕은 SpeechBubbleDrawable, 위치는 TreeFragment.placeBubble (아래 여백 = 꼬리 높이 포함) -->
     <TextView

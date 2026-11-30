@@ -37,7 +37,7 @@ class TreeGrowWorker(
         val context = applicationContext
 
         // 1) 트리 단계 · 새 편지
-        val ornaments = read { app.repository.observeOrnaments(uid).first() }
+        val ornaments = read { app.repository.observeTreeOrnaments(uid).first() }
         if (ornaments != null) {
             val grew = TreeStageStore(context).markNotified(uid, TreeArt.stageOf(ornaments.size))
             val newLetter = app.settings.recordLetterArrivals(uid, ornaments.associate { it.writerUid to it.createdAt })

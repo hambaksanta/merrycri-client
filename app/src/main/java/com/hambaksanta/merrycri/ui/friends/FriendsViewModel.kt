@@ -86,14 +86,16 @@ class FriendsViewModel(
 
     /** 친구 한 명의 트리 정보 + 그 트리의 미니게임 1등 점수(담당: C)를 합쳐서 내보낸다. */
     private fun observeFriendItem(friend: FriendProfile): Flow<FriendListItem> =
-        repository.observeOrnaments(friend.uid).map { ornaments ->
+        // [A] 편지 한 통마다 장식 하나 (도착 순서). 트리 단계는 받은 편지 수로
+        repository.observeTreeOrnaments(friend.uid).map { ornaments ->
             val letterCount = ornaments.size
             val topScore = runCatching { repository.observeScores(friend.uid).first() }
                 .getOrNull()
                 ?.maxByOrNull(Score::best)
             // 편지 장식은 친구당 한 자리(같은 writerUid면 덮어씀)라, 그 createdAt이 곧 '내가 이 친구에게
             // 마지막으로 편지를 쓴 시각'이다. 하루 한 통 제한 여부(오늘 이미 썼는지)를 여기서 판단한다. 담당: C
-            val myOrnament = ornaments.find { it.writerUid == repository.uid }
+            // [A] 편지별로 여러 개가 있을 수 있어 가장 최근 것 (도착 순서로 정렬돼 있음)
+            val myOrnament = ornaments.lastOrNull { it.writerUid == repository.uid }
             FriendListItem(
                 uid = friend.uid,
                 nickname = friend.nickname,
@@ -119,13 +121,8 @@ class FriendsViewModel(
         else -> FriendsError.CONNECTION
     }
 
-    private fun treeStageOf(letterCount: Int): Int = when (letterCount) {
-        0 -> 1
-        in 1..2 -> 2
-        in 3..5 -> 3
-        in 6..9 -> 4
-        else -> 5
-    }
+    /** [A] 트리 단계 기준은 TreeArt 한 곳에서 (단계마다 3·5·8·12·15통) */
+    private fun treeStageOf(letterCount: Int): Int = com.hambaksanta.merrycri.ui.tree.TreeArt.stageOf(letterCount)
 
     companion object {
         private const val FRIEND_CODE_LENGTH = 6

@@ -209,6 +209,36 @@
     <string name="postcard_flip_hint">엽서를 누르면 빙글 뒤집혀요</string>
     <string name="tree_countdown_cd">크리스마스까지 남은 시간</string>
     <string name="tree_countdown_title">크리스마스까지</string>
+    <!-- [A] 첫 시작 튜토리얼 (트리 탭) -->
+    <string name="tutorial_skip">건너뛰기</string>
+    <string name="tutorial_next">다음</string>
+    <string name="tutorial_done">시작하기</string>
+    <string name="tutorial_counter">%1$d / %2$d</string>
+    <string name="tutorial_countdown_title">크리스마스까지 남은 시간</string>
+    <string name="tutorial_countdown_body">12월 25일 0시가 되면 친구들이 보낸 편지가 한꺼번에 열려요.</string>
+    <string name="tutorial_tree_title">내 트리</string>
+    <string name="tutorial_tree_body">친구가 편지를 보내면 한 통마다 장식이 하나씩 달려요. 트리가 장식으로 가득 차면 다음 단계로 자라요.</string>
+    <string name="tutorial_album_title">지난 트리 · 다음 트리</string>
+    <string name="tutorial_album_body">화살표로 넘겨 보세요. 지난 단계 트리에는 그때 받은 편지가 그대로 남아 있고, 다음 트리는 잠겨 있어요.</string>
+    <string name="tutorial_mailbox_title">우체통</string>
+    <string name="tutorial_mailbox_body">받은 엽서를 한곳에 모아 볼 수 있어요. 트리의 장식을 누르면 그 편지만 크게 볼 수 있어요.</string>
+    <string name="tutorial_inbox_title">알림</string>
+    <string name="tutorial_inbox_body">새 편지, 트리 성장, 새 친구 소식이 여기에 모여요.</string>
+    <string name="tutorial_ranking_title">내 트리 순위</string>
+    <string name="tutorial_ranking_body">친구들이 내 트리에서 벽돌깨기로 낸 최고 점수를 볼 수 있어요.</string>
+    <string name="tutorial_friends_title">친구</string>
+    <string name="tutorial_friends_body">친구 코드를 나눠 친구를 추가하고, 친구 트리에 하루 한 통 편지를 남겨 보세요.</string>
+    <string name="settings_tutorial">튜토리얼 다시 보기</string>
+    <string name="settings_tutorial_sub">트리 탭에서 처음 안내를 다시 보여줘요</string>
+
+    <!-- [A] 트리 단계 앨범 (← 지난 트리 / → 잠긴 다음 트리) -->
+    <string name="tree_stage_prev_cd">지난 단계 트리 보기</string>
+    <string name="tree_stage_next_cd">다음 단계 트리 보기</string>
+    <string name="tree_stage_next_locked_cd">잠긴 다음 단계 트리 미리 보기</string>
+    <string name="tree_album_past_progress">지난 트리 · 편지 %1$d통</string>
+    <string name="tree_album_past_bubble">편지 %1$d통이 달린 트리예요</string>
+    <string name="tree_album_locked_progress">🔒 편지 %1$d통 더 받으면 열려요</string>
+    <string name="tree_album_locked_bubble">아직 잠겨 있어요 🔒</string>
     <!-- [A] 트리 탭 왼쪽 위 알림함 -->
     <string name="inbox_cd">알림함</string>
     <string name="inbox_cd_unread">알림함, 새 알림 %1$d개</string>

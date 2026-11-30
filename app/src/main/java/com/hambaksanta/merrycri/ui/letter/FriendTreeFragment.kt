@@ -53,7 +53,7 @@ class FriendTreeFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                app.repository.observeOrnaments(ownerUid).collect { render(it) }
+                app.repository.observeTreeOrnaments(ownerUid).collect { render(it) }
             }
         }
     }
@@ -61,7 +61,8 @@ class FriendTreeFragment : Fragment() {
     private suspend fun render(ornaments: List<Ornament>) {
         val letterCount = ornaments.size
         val stage = TreeArt.stageOf(letterCount)
-        val sorted = ornaments.sortedBy(Ornament::slot)
+        // [A] 지금 단계 트리에 달린 편지만 (지난 단계 편지는 그 단계 트리에 남아 있음)
+        val sorted = TreeArt.albumOf(stage, ornaments.sortedBy(Ornament::slot))
         val myUid = app.repository.uid
         val nicknames = sorted.map { resolveNickname(it.writerUid) }
         val isNew = sorted.map { isToday(it.createdAt) }

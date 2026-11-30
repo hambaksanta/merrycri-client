@@ -117,7 +117,7 @@ class MainActivity : AppCompatActivity() {
                 app.repository.authState.collectLatest { state ->
                     if (state != AuthState.SignedIn) return@collectLatest
                     val uid = app.repository.uid ?: return@collectLatest
-                    app.repository.observeOrnaments(uid)
+                    app.repository.observeTreeOrnaments(uid)
                         .onEach { ornaments ->
                             val arrivals = ornaments.associate { it.writerUid to it.createdAt }
                             val newLetter = app.settings.recordLetterArrivals(uid, arrivals)

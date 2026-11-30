@@ -16,8 +16,30 @@ import com.hambaksanta.merrycri.R
  * 모든 그림은 320 x 380 기준이고, SLOTS는 그 안의 비율(0~1)이다.
  */
 object TreeArt {
-    /** 받은 편지 수 → 단계 시작 기준. 0 / 1~2 / 3~5 / 6~9 / 10 이상. 발표 때 바꾸려면 여기만 고친다. */
-    private val STAGE_STARTS = intArrayOf(0, 1, 3, 6, 10)
+    /**
+     * 단계마다 달리는 편지 수 (= 그 단계 트리의 장식 자리 수, [SLOTS]와 같아야 함).
+     * 편지 한 통마다 장식 하나. 지금 트리가 꽉 차면 다음 단계로 자라고, 새 편지는 새 트리에 달린다.
+     * 지난 단계 트리는 그때 달린 편지 그대로 앨범처럼 남는다 ([albumOf]). 발표 때 바꾸려면 여기와 SLOTS만 고친다.
+     */
+    val CAPACITY = intArrayOf(3, 5, 8, 12, 15)
+
+    /** 받은 편지 수 → 단계 시작 기준: 0 / 3 / 8 / 16 / 28 (Lv1 0~2통, Lv2 3~7, Lv3 8~15, Lv4 16~27, Lv5 28~) */
+    private val STAGE_STARTS = IntArray(CAPACITY.size) { i -> CAPACITY.take(i).sum() }
+
+    /** [stage] 단계가 열리려면 받아야 하는 편지 수 */
+    fun startOf(stage: Int): Int = STAGE_STARTS[(stage - 1).coerceIn(0, STAGE_STARTS.size - 1)]
+
+    /**
+     * [stage] 단계 트리에 달린 장식 (도착 순서로 정렬된 [byTime]에서 그 단계 몫만).
+     * Lv5는 마지막 단계라 넘치면 최근 15개만 보인다.
+     */
+    fun <T> albumOf(stage: Int, byTime: List<T>): List<T> {
+        val s = stage.coerceIn(1, CAPACITY.size)
+        val start = startOf(s)
+        if (byTime.size <= start) return emptyList()
+        val rest = byTime.subList(start, byTime.size)
+        return if (s == CAPACITY.size) rest.takeLast(CAPACITY[s - 1]) else rest.take(CAPACITY[s - 1])
+    }
 
     /** 받은 편지 수로 트리 단계(1~5)를 정한다. */
     fun stageOf(letterCount: Int): Int = STAGE_STARTS.indexOfLast { letterCount >= it } + 1
@@ -130,10 +152,19 @@ object TreeArt {
      * 자리 수 = 그 단계의 최대 편지 수(Lv2 2, Lv3 5, Lv4 9). Lv5는 15자리이고, 넘으면 slot % 15 자리에 겹쳐 그린다.
      */
     val SLOTS: Map<Int, List<PointF>> = mapOf(
-        1 to emptyList(),
+        // 앙상한 가지 끝에 하나씩
+        1 to listOf(
+            PointF(0.410f, 0.630f),
+            PointF(0.585f, 0.585f),
+            PointF(0.470f, 0.500f),
+        ),
+        // 솔잎 뭉치마다
         2 to listOf(
             PointF(0.347f, 0.703f),
             PointF(0.619f, 0.545f),
+            PointF(0.500f, 0.440f),
+            PointF(0.650f, 0.665f),
+            PointF(0.380f, 0.565f),
         ),
         3 to listOf(
             PointF(0.469f, 0.384f),
@@ -141,6 +172,9 @@ object TreeArt {
             PointF(0.512f, 0.647f),
             PointF(0.319f, 0.758f),
             PointF(0.675f, 0.763f),
+            PointF(0.565f, 0.470f),
+            PointF(0.330f, 0.640f),
+            PointF(0.700f, 0.655f),
         ),
         4 to listOf(
             PointF(0.500f, 0.305f),
@@ -152,6 +186,9 @@ object TreeArt {
             PointF(0.278f, 0.766f),
             PointF(0.500f, 0.776f),
             PointF(0.722f, 0.766f),
+            PointF(0.390f, 0.775f),
+            PointF(0.610f, 0.775f),
+            PointF(0.440f, 0.362f),
         ),
         5 to listOf(
             PointF(0.500f, 0.276f),
