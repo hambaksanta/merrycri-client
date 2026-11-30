@@ -63,14 +63,18 @@ internal class SettingsViewModel(
         }
     }
 
-    /** [A] 서버에서 내 트리를 지우고, 기기에 남은 내 정보(닉네임·친구 코드·트리 단계 기억)도 지운다 */
+    /**
+     * 서버에서 내 트리를 지우고, 기기에 남은 내 정보(닉네임·친구 코드·트리 단계 기억)도 지운다.
+     * [C] 여기서 완전히 새 uid를 발급받아 '새 사람'이 된다 — 그 전에 친구 트리에 남긴 내 장식·편지는
+     * 그대로 남고, 닉네임을 바꿔도 더 이상 그 편지들의 '나'와 연결되지 않는다.
+     */
     fun deleteTree() {
         if (_deleteState.value == DeleteTreeState.DELETING || _deleteState.value == DeleteTreeState.DONE) return
         _deleteState.value = DeleteTreeState.DELETING
         viewModelScope.launch {
             try {
                 val uid = repository.uid
-                repository.deleteMyTree()
+                repository.deleteAccountAndStartFresh()
                 if (uid != null) {
                     settings.clearUserProfile(uid)
                     treeStages.clear(uid)

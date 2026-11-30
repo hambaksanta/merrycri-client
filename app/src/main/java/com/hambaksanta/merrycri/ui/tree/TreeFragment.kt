@@ -74,6 +74,8 @@ class TreeFragment : Fragment() {
 
     /** 한 번 열어 본 편지 목록. 12/25 전이면 null (읽을 수 없음) */
     private var letters: List<Letter>? = null
+    /** [C] 닉네임 실시간 반영: 보낸 사람 uid -> 현재 닉네임 캐시 */
+    private val senderNicknameCache = mutableMapOf<String, String>()
     private var sheet: TreeLettersSheet? = null
     private var postcard: PostcardDialog? = null
     private val stageStore by lazy { TreeStageStore(requireContext()) }
@@ -436,7 +438,8 @@ class TreeFragment : Fragment() {
         val s = if (target == null) newSheet().also { it.showLoading(count) } else null
         viewLifecycleOwner.lifecycleScope.launch {
             runCatching { app.repository.getReceivedLetters() }
-                .onSuccess { list ->
+                .onSuccess { fetched ->
+                    val list = withCurrentSenderNicknames(fetched)
                     letters = list
                     render(ornaments)
                     if (s == null) showLetters(list, target) else if (sheet === s) s.showLetters(list)
@@ -446,6 +449,16 @@ class TreeFragment : Fragment() {
                     if (error.isPermissionDenied()) shown.showLocked(count, daysToChristmas(), target?.type) else shown.showError()
                 }
         }
+    }
+
+    /** [C] 닉네임 실시간 반영: 보낸 사람이 그 뒤 닉네임을 바꿨으면 저장된 값 대신 지금 닉네임으로 보여준다 */
+    private suspend fun withCurrentSenderNicknames(list: List<Letter>): List<Letter> = list.map { letter ->
+        val senderUid = letter.senderUid
+        if (senderUid.isBlank()) return@map letter
+        val nickname = senderNicknameCache[senderUid]
+            ?: runCatching { app.repository.getUser(senderUid)?.nickname }.getOrNull()
+                ?.also { senderNicknameCache[senderUid] = it }
+        if (nickname != null && nickname != letter.senderNickname) letter.copy(senderNickname = nickname) else letter
     }
 
     private fun showLetters(list: List<Letter>, target: Ornament?) {

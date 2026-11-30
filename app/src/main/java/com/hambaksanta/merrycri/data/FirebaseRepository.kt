@@ -113,6 +113,22 @@ class FirebaseRepository(context: Context) {
         root.updateChildren(paths).awaitResult()
     }
 
+    /**
+     * [C] 설정 화면 '계정 삭제'. deleteMyTree()와 같은 범위로 서버의 내 정보를 지우고,
+     * 추가로 인증 세션도 새로 발급받아 완전히 새 uid로 바꾼다 (같은 uid로는 '새 사람'이 될 수 없다).
+     * 내가 친구 트리에 남긴 장식·편지·점수는(그 데이터는 친구의 uid 아래 있으므로) 그대로 남는다.
+     */
+    suspend fun deleteAccountAndStartFresh() {
+        deleteMyTree()
+        val auth = FirebaseAuth.getInstance()
+        auth.signOut()
+        uid = null
+        _authState.value = AuthState.Loading
+        val result = auth.signInAnonymously().awaitResult()
+        uid = result.user?.uid
+        _authState.value = if (uid != null) AuthState.SignedIn else AuthState.Error
+    }
+
     /** 친구 코드를 트랜잭션으로 선점한 뒤 사용자 프로필을 생성한다. */
     suspend fun createUser(nickname: String): UserProfile {
         val cleanNickname = nickname.trim()
@@ -436,6 +452,8 @@ class FirebaseRepository(context: Context) {
             font = child("font").getValue(String::class.java).orEmpty(),
             postcard = child("postcard").getValue(String::class.java).orEmpty(),
             id = letterId,
+            // [C] 닉네임 실시간 반영: uid로 현재 닉네임을 다시 찾아 쓴다. 예전 편지는 빈 값일 수 있다.
+            senderUid = child("senderUid").getValue(String::class.java).orEmpty(),
             senderNickname = senderNickname,
             content = content,
             ornamentType = ornamentType,
