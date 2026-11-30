@@ -2,6 +2,9 @@
 package com.hambaksanta.merrycri.ui.tree
 
 import android.graphics.PointF
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.hambaksanta.merrycri.R
@@ -76,6 +79,28 @@ object TreeArt {
         4 -> R.drawable.bg_sky_lv4
         else -> R.drawable.bg_sky_lv5
     }
+
+    /** 단계별 하늘 그림(bg_sky_lvN) 맨 위 색 — 상태바·바탕색 (내 트리·친구 트리 같이 씀) */
+    fun skyTopColor(stage: Int): Int = SKY_TOP[stage.coerceIn(0, SKY_TOP.size - 1)]
+
+    private val SKY_TOP = intArrayOf(
+        0xFF86929F.toInt(),
+        0xFF86929F.toInt(),
+        0xFF9DB8D0.toInt(),
+        0xFF8C9FCC.toInt(),
+        0xFF3C3A72.toInt(),
+        0xFF0E1536.toInt(),
+    )
+
+    /** 하늘 그림 맨 아래 눈밭 색 → 하늘 그림을 올렸을 때 드러나는 아래·하단 탭 둘레 바탕 (Lv4·5는 가운데가 불빛에 물들어 있어 가로로 이어 칠함) */
+    fun groundFill(stage: Int): Drawable = when (stage) {
+        4 -> GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFFD8CCE2.toInt(), 0xFFE6CDC6.toInt(), 0xFFD8CCE2.toInt()))
+        5 -> GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFFBABDDD.toInt(), 0xFFD3C5BF.toInt(), 0xFFBABDDD.toInt()))
+        else -> ColorDrawable(GROUND_COLORS[stage.coerceIn(1, 3)])
+    }
+
+    /** 하늘 그림 맨 아래 눈밭 색 (Lv1~3) */
+    private val GROUND_COLORS = intArrayOf(0, 0xFFD3DAE2.toInt(), 0xFFD2DEE8.toInt(), 0xFFE2D8EA.toInt())
 
     /** 땅 위 소품(랜턴·선물·발자국 등). 트리 앞에 그린다. Lv1은 없음. */
     @DrawableRes

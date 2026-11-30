@@ -1,20 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- res/layout/fragment_friend_tree.xml · 친구 트리 구경 화면(친구 목록 카드를 탭하면 들어옴). 담당: C · 배치: A
-     위: 큰 '← 뒤로가기' / 가운데: 트리 그림 카드(화면 폭의 약 3/4) / 아래: '○○의 트리'(크게) · 트리 단계 -->
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     내 트리 탭처럼 하늘이 화면을 꽉 채우고, 트리 밑동이 하늘 그림의 땅에 닿게 놓는다(FriendTreeFragment.alignToGround).
+     위: 큰 '← 뒤로가기' / 가운데: 크게 키운 트리 + 양옆 ← → / 아래 눈밭: '○○의 트리'(크게) · 트리 단계
+     하늘 그림은 아래 글이 눈밭에 오도록 위로 올리고, 그 아래는 눈밭 색(friend_tree_ground)으로 채운다.
+     하단 탭 둘레도 눈밭 색으로 칠한다(MainActivity.setTreeBackdrop). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layout_friend_tree"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cream"
-    android:paddingHorizontal="@dimen/screen_padding">
+    android:background="@color/sky_lv1">
 
-    <!-- 게임/편지 쓰기 화면과 같은 '← 뒤로가기' 패턴. 누르면 친구 목록으로 돌아간다. -->
+    <ImageView
+        android:id="@+id/friend_tree_sky"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        tools:src="@drawable/bg_sky_lv3" />
+
+    <!-- 하늘 그림을 위로 올렸을 때 드러나는 아래쪽: 하늘 그림 맨 아래 눈밭 색 (높이는 코드에서) -->
+    <View
+        android:id="@+id/friend_tree_ground"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no" />
+
+    <com.hambaksanta.merrycri.ui.tree.AuroraView
+        android:id="@+id/friend_tree_aurora"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <com.hambaksanta.merrycri.ui.tree.WeatherView
+        android:id="@+id/friend_tree_weather"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- 트리·소품·우체통·장식. 하늘은 위에서 따로 깔고 여기서는 숨긴다 (크기·위치는 코드에서) -->
+    <com.hambaksanta.merrycri.ui.tree.TreeSceneView
+        android:id="@+id/friend_tree_scene"
+        android:layout_width="340dp"
+        android:layout_height="404dp"
+        android:layout_gravity="center" />
+
+    <!-- 아래 눈밭: 이름 · 단계 (위 여백은 코드에서) -->
+    <LinearLayout
+        android:id="@+id/layout_friend_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginTop="560dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/friend_tree_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.MerryCri.Title"
+            android:textColor="@color/ink"
+            android:textSize="32sp"
+            tools:text="onyu의 트리" />
+
+        <TextView
+            android:id="@+id/friend_tree_stage_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
+            android:textColor="@color/ink"
+            android:textSize="20sp"
+            tools:text="Lv3 겨울 트리" />
+    </LinearLayout>
+
+    <!-- [A] 트리 양옆 화살표: 그 친구 트리의 지난 단계(그때 달린 편지)와 지금 단계를 넘겨 본다.
+         세로 위치는 트리 가운데에 FriendTreeFragment.alignToGround가 맞춘다 -->
+    <ImageButton
+        android:id="@+id/button_prev_stage"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tree_stage_prev_cd"
+        android:padding="4dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_stage_prev"
+        android:visibility="invisible" />
+
+    <ImageButton
+        android:id="@+id/button_next_stage"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tree_stage_next_cd"
+        android:padding="4dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_stage_next"
+        android:visibility="invisible" />
+
+    <!-- 게임/편지 쓰기 화면과 같은 '← 뒤로가기' 패턴. 누르면 친구 목록으로 돌아간다. (위 여백은 상태바만큼 코드에서 더함) -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/back_button"
         style="@style/Widget.MerryCri.Button"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginTop="@dimen/tab_top_space"
         android:minHeight="0dp"
         android:minWidth="0dp"
@@ -22,61 +119,6 @@
         android:paddingVertical="10dp"
         android:text="@string/letter_write_back_button"
         android:textSize="18sp"
-        app:cornerRadius="999dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:cornerRadius="999dp" />
 
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/friend_tree_card"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_24"
-        app:cardCornerRadius="@dimen/radius_tree"
-        app:cardElevation="0dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/back_button"
-        app:layout_constraintWidth_max="460dp"
-        app:layout_constraintWidth_percent="0.74"
-        app:strokeWidth="0dp">
-
-        <com.hambaksanta.merrycri.ui.tree.TreeSceneView
-            android:id="@+id/friend_tree_scene"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-    </com.google.android.material.card.MaterialCardView>
-
-    <TextView
-        android:id="@+id/friend_tree_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_24"
-        android:textAppearance="@style/TextAppearance.MerryCri.Title"
-        android:textSize="32sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/friend_tree_card"
-        tools:text="onyu의 트리" />
-
-    <TextView
-        android:id="@+id/friend_tree_stage_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_8"
-        android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
-        android:textSize="20sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/friend_tree_title"
-        tools:text="Lv3 겨울 트리" />
-
-    <!-- 받은 편지 수: 바뀐 디자인에서는 보이지 않음 (코드에서 값은 계속 채움) -->
-    <TextView
-        android:id="@+id/friend_tree_letter_count_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/friend_tree_stage_text" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>
