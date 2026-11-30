@@ -204,6 +204,8 @@
         <item name="labelVisibilityMode">labeled</item>
         <item name="itemPaddingTop">9dp</item>
         <item name="itemPaddingBottom">9dp</item>
+        <!-- M3 기본 최소 높이(80dp)가 있으면 글자가 바닥에 붙어 아이콘과 글자 사이가 벌어진다. 내용 높이에 맞춘다 -->
+        <item name="android:minHeight">0dp</item>
         <item name="itemTextAppearanceActive">@style/TextAppearance.MerryCri.BottomNav.Active</item>
         <item name="itemTextAppearanceInactive">@style/TextAppearance.MerryCri.BottomNav</item>
         <item name="paddingBottomSystemWindowInsets">false</item>
