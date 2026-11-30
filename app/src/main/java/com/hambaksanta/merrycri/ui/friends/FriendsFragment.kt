@@ -107,8 +107,10 @@ class FriendsFragment : Fragment() {
     }
 
     private fun render(state: FriendsUiState) = with(binding) {
-        loadingIndicator.isVisible = state.isLoading
-        addFriendButton.isEnabled = !state.isAdding
+        // [A] 처음 불러올 때, 친구를 추가하는 중, 추가한 뒤 목록을 새로 불러오는 동안 로딩을 띄운다
+        loadingIndicator.isVisible = state.isLoading || state.isAdding || state.isRefreshing
+        textRefreshing.isVisible = !state.isLoading && (state.isAdding || state.isRefreshing)
+        addFriendButton.isEnabled = !state.isAdding && !state.isRefreshing
         friendCodeInput.isEnabled = !state.isAdding
         friendList.isVisible = !state.isLoading && state.friends.isNotEmpty()
         emptyText.isVisible = !state.isLoading && state.friends.isEmpty() && state.error == null

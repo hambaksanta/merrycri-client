@@ -11,6 +11,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,8 +40,18 @@ class FriendsViewModel(
     private val _events = MutableSharedFlow<FriendsEvent>()
     val events: SharedFlow<FriendsEvent> = _events.asSharedFlow()
 
+    private var listJob: Job? = null
+    /** [A] 방금 추가한 친구. 목록에 나타날 때까지 '불러오는 중'을 띄운다 */
+    private var pendingFriendUid: String? = null
+
     init {
-        viewModelScope.launch {
+        startObserving()
+    }
+
+    /** 친구 목록을 (다시) 구독한다. 친구를 추가한 뒤에는 새로 구독해서 바로 반영되게 한다 */
+    private fun startObserving() {
+        listJob?.cancel()
+        listJob = viewModelScope.launch {
             observeFriendItems()
                 .catch {
                     _uiState.value = _uiState.value.copy(
@@ -48,12 +60,29 @@ class FriendsViewModel(
                     )
                 }
                 .collect { friends ->
+                    val waiting = pendingFriendUid?.let { uid -> friends.none { it.uid == uid } } == true
+                    if (!waiting) pendingFriendUid = null
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
+                        isRefreshing = waiting,
                         friends = friends,
                         error = null,
                     )
                 }
+        }
+    }
+
+    /** [A] 친구를 추가한 직후: 로딩을 띄우고 목록을 새로 불러온다. 너무 오래 걸리면 로딩만 내린다 */
+    private fun refreshAfterAdd(friendUid: String) {
+        pendingFriendUid = friendUid
+        _uiState.value = _uiState.value.copy(isRefreshing = true, error = null)
+        startObserving()
+        viewModelScope.launch {
+            delay(REFRESH_TIMEOUT_MS)
+            if (pendingFriendUid == friendUid) {
+                pendingFriendUid = null
+                _uiState.value = _uiState.value.copy(isRefreshing = false)
+            }
         }
     }
 
@@ -71,7 +100,10 @@ class FriendsViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isAdding = true)
             runCatching { repository.addFriendByCode(code) }
-                .onSuccess { _events.emit(FriendsEvent.Added(it.nickname)) }
+                .onSuccess {
+                    refreshAfterAdd(it.uid)
+                    _events.emit(FriendsEvent.Added(it.nickname))
+                }
                 .onFailure { error -> _events.emit(FriendsEvent.Error(error.toFriendsError())) }
             _uiState.value = _uiState.value.copy(isAdding = false)
         }
@@ -126,6 +158,7 @@ class FriendsViewModel(
 
     companion object {
         private const val FRIEND_CODE_LENGTH = 6
+        private const val REFRESH_TIMEOUT_MS = 8000L
 
         fun factory(repository: FirebaseRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
@@ -139,6 +172,8 @@ class FriendsViewModel(
 data class FriendsUiState(
     val isLoading: Boolean = true,
     val isAdding: Boolean = false,
+    /** [A] 친구를 추가하고 목록을 새로 불러오는 중 */
+    val isRefreshing: Boolean = false,
     val friends: List<FriendListItem> = emptyList(),
     val error: FriendsError? = null,
 )

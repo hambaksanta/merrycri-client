@@ -389,6 +389,39 @@ class FirebaseRepository(context: Context) {
         }
     }
 
+    /**
+     * [A] 서버(Realtime Database)와 지금 연결돼 있는지. Firebase가 알려 주는 .info/connected 값을 그대로 흘려보낸다.
+     * 앱을 켠 직후에는 잠깐 false였다가 연결되면 true가 된다. Firebase를 못 쓰면 false 한 번.
+     */
+    fun observeConnected(): Flow<Boolean> = callbackFlow {
+        if (!isAvailable) {
+            trySend(false)
+            awaitClose { }
+            return@callbackFlow
+        }
+        val ref = FirebaseDatabase.getInstance().getReference(".info/connected")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                trySend(snapshot.getValue(Boolean::class.java) == true)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                trySend(false)
+            }
+        }
+        ref.addValueEventListener(listener)
+        awaitClose { ref.removeEventListener(listener) }
+    }
+
+    /** [A] 연결이 끊겼을 때 [다시 시도]: 연결을 한 번 끊었다 다시 붙이고, 로그인이 안 됐으면 다시 로그인한다 */
+    fun reconnect() {
+        if (!isAvailable) return
+        val database = FirebaseDatabase.getInstance()
+        database.goOffline()
+        database.goOnline()
+        if (_authState.value != AuthState.SignedIn) signIn()
+    }
+
     /** 로그인 사용자가 해당 트리에 이미 편지를 썼는지 확인한다. */
     suspend fun hasWrittenLetter(ownerUid: String): Boolean = requireDatabase()
         .child(ORNAMENTS).child(ownerUid).child(requireUid()).get().awaitResult().exists()

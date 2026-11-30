@@ -134,7 +134,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:layout_marginTop="92dp"
+        android:layout_marginTop="140dp"
         android:alpha="0"
         android:gravity="center_horizontal"
         android:orientation="vertical"
@@ -149,17 +149,19 @@
             android:src="@drawable/title_merrycri"
             app:tint="@color/white" />
 
+        <!-- [A] 타이틀 아래 한 줄 소개 (예전 D-day 자리) -->
         <TextView
-            android:id="@+id/text_dday"
+            android:id="@+id/text_tagline"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_intro_dday"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="5dp"
-            android:textAppearance="@style/TextAppearance.MerryCri.Label"
-            android:textColor="@color/ink"
-            tools:text="크리스마스까지 D-31" />
+            android:layout_marginTop="12dp"
+            android:shadowColor="#66000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="@string/intro_tagline"
+            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
+            android:textColor="@color/white"
+            android:textSize="19sp" />
 
         <TextView
             android:id="@+id/text_stage"

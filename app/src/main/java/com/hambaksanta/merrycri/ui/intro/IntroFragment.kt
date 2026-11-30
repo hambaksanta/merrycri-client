@@ -39,9 +39,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -148,7 +145,6 @@ class IntroFragment : Fragment() {
         binding.layoutIntro.setOnClickListener { onTap() }
         binding.buttonStart.setOnClickListener { goHome(handoffStorm = false) }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { onTap() }
-        binding.textDday.text = ddayText()
         listOf(binding.sceneA, binding.sceneB).forEach { it.setBackgroundVisible(false) }
         if (growMode) {
             // 성장 연출은 봉투 없이 처음부터 눈보라로 덮고 시작 (내 트리를 불러오는 동안)
@@ -171,11 +167,16 @@ class IntroFragment : Fragment() {
             val b = _binding ?: return@launch
             b.layoutIntro.doOnLayout {
                 if (_binding == null) return@doOnLayout
-                prepare()
-                when {
-                    growMode -> startGrow(skipAnimation)
-                    skipAnimation -> showLaunchEnd()
-                    else -> playDemo()
+                // [A] 트리를 트리 탭만큼 크게: 크기를 먼저 정하고, 다시 배치된 뒤에 연출 준비
+                sizeScenes()
+                b.layoutIntro.doOnLayout {
+                    if (_binding == null) return@doOnLayout
+                    prepare()
+                    when {
+                        growMode -> startGrow(skipAnimation)
+                        skipAnimation -> showLaunchEnd()
+                        else -> playDemo()
+                    }
                 }
             }
         }
@@ -211,6 +212,29 @@ class IntroFragment : Fragment() {
     private fun Mine.allOrnaments(): List<String> = ornamentsAt(to)
 
     // ---------------------------------------------------------------- 준비
+
+    /**
+     * [A] 트리 크기: 트리 탭처럼 타이틀 글 아래부터 땅까지 꽉 차게 (너무 넓으면 화면 폭의 1.12배까지, 최소 300dp).
+     * 글과 트리 꼭대기 사이는 조금만 띄운다
+     */
+    private fun sizeScenes() = with(binding) {
+        if (layoutSkies.width == 0 || layoutHeader.height == 0) return@with
+        val scale = max(layoutSkies.width / ART_W, layoutSkies.height / ART_H)
+        val ground = (layoutSkies.height - ART_H * scale) / 2f + GROUND_Y * scale
+        val headerBottom = layoutHeader.bottom + SCENE_GAP_DP * dp
+        val maxH = (ground - headerBottom) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
+        val w = kotlin.math.min(maxH * ART_W / ART_H, layoutIntro.width * 1.12f).coerceAtLeast(MIN_SCENE_DP * dp)
+        val sceneW = w.toInt()
+        val sceneH = (w * ART_H / ART_W).toInt()
+        listOf(sceneA, sceneB).forEach { scene ->
+            if (scene.layoutParams.width != sceneW || scene.layoutParams.height != sceneH) {
+                scene.layoutParams = scene.layoutParams.apply {
+                    width = sceneW
+                    height = sceneH
+                }
+            }
+        }
+    }
 
     private fun prepare() = with(binding) {
         // 트리 밑동이 하늘 그림의 땅(y=334/380)에 닿게 (하늘은 화면을 꽉 채우도록 centerCrop)
@@ -775,11 +799,6 @@ class IntroFragment : Fragment() {
         }
     }
 
-    private fun ddayText(): String {
-        val today = LocalDate.now(ZoneId.of("Asia/Seoul"))
-        val days = ChronoUnit.DAYS.between(today, LocalDate.of(today.year, 12, 25))
-        return if (days > 0) getString(R.string.intro_dday, days.toInt()) else getString(R.string.intro_christmas)
-    }
 
     override fun onDestroyView() {
         hintPulse?.cancel(); hintPulse = null
@@ -808,6 +827,10 @@ class IntroFragment : Fragment() {
         private const val LETTER_START = 2150L
         private const val DEMO_GAP = 720L
         private const val FLY = 340L
+        /** [A] 트리 크기: 꼭대기(별 끝)가 그림 위에서 이만큼, 글과의 틈, 최소 폭 */
+        private const val TREE_TOP_FRACTION = 36f / 380f
+        private const val SCENE_GAP_DP = 14
+        private const val MIN_SCENE_DP = 300
         private const val HOLD_GROW_MS = 1600L
         private const val MINE_TIMEOUT_MS = 9000L
         // 눈보라: 몰아침 → 덮인 채 잠깐 → 걷힘
