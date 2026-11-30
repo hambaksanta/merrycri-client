@@ -46,6 +46,37 @@
             android:layout_height="wrap_content" />
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- [A] 카드 양옆 화살표: 그 친구 트리의 지난 단계(그때 달린 편지)와 지금 단계를 넘겨 본다 -->
+    <ImageButton
+        android:id="@+id/button_prev_stage"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tree_stage_prev_cd"
+        android:padding="2dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_stage_prev"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/friend_tree_card"
+        app:layout_constraintEnd_toStartOf="@id/friend_tree_card"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/friend_tree_card" />
+
+    <ImageButton
+        android:id="@+id/button_next_stage"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/tree_stage_next_cd"
+        android:padding="2dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_stage_next"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/friend_tree_card"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/friend_tree_card"
+        app:layout_constraintTop_toTopOf="@id/friend_tree_card" />
+
     <TextView
         android:id="@+id/friend_tree_title"
         android:layout_width="wrap_content"
@@ -70,13 +101,19 @@
         app:layout_constraintTop_toBottomOf="@id/friend_tree_title"
         tools:text="Lv3 겨울 트리" />
 
-    <!-- 받은 편지 수: 바뀐 디자인에서는 보이지 않음 (코드에서 값은 계속 채움) -->
+    <!-- [A] 지난 단계를 볼 때만: '지난 트리 · 편지 N통' (지금 트리에서는 숨김) -->
     <TextView
         android:id="@+id/friend_tree_letter_count_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        android:textSize="15sp"
         android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/friend_tree_stage_text" />
+        app:layout_constraintTop_toBottomOf="@id/friend_tree_stage_text"
+        tools:text="지난 트리 · 편지 5통"
+        tools:visibility="visible" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
