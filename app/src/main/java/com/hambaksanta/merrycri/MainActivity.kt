@@ -29,6 +29,7 @@ import com.hambaksanta.merrycri.databinding.ActivityMainBinding
 import com.hambaksanta.merrycri.notify.DebugMenu
 import com.hambaksanta.merrycri.notify.GiftOpenWorker
 import com.hambaksanta.merrycri.notify.NotificationHelper
+import com.hambaksanta.merrycri.ui.common.ConnectionMonitor
 import com.hambaksanta.merrycri.notify.DdayWorker
 import com.hambaksanta.merrycri.notify.TreeGrowWorker
 import com.hambaksanta.merrycri.notify.TreeWatch
@@ -63,6 +64,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         observeNewLetters()
         TreeWatch.startInApp(this) // [A] 친구·순위 알림
+        ConnectionMonitor(this, app.repository).start() // [A] 서버 연결이 끊기면 팝업
         // [A] 떠 있는 하단 탭: 시스템 내비게이션 바 높이만큼 더 띄운다
         val barMargin = resources.getDimensionPixelSize(R.dimen.bottom_bar_margin)
         ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNavigation) { bar, insets ->
