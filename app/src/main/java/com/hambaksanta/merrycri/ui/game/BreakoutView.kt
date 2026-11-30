@@ -28,12 +28,15 @@ interface BreakoutListener {
     fun onLevelUp(level: Int)
     /** 연속으로 벽돌을 깰 때의 콤보 배율(x1~x3)이 바뀔 때마다 호출. */
     fun onComboChanged(multiplier: Int)
+    /** 남은 시간이 점수 부스터 구간(마지막 10초)에 들어가거나 나올 때 호출. */
+    fun onTimeBoostChanged(active: Boolean)
 }
 
 /**
  * 크리스마스 테마 벽돌깨기(선물 상자 깨기) 게임 뷰.
  * 60초 제한시간 · 목숨 3개 · 일반 상자 10점 · 황금 상자 30점.
- * 공 3개가 동시에 움직여 스릴을 높이고, 모든 벽돌을 깨면 보너스 점수와 함께
+ * 공 2개가 가운데 쪽으로 좁게 퍼지며 동시에 움직이고, 둘 중 하나라도 바닥에 떨어지면
+ * 그 즉시 목숨이 깎이고 공 2개로 다시 시작한다. 모든 벽돌을 깨면 보너스 점수와 함께
  * 새 보드가 생성되고 공 속도가 올라간다.
  */
 class BreakoutView @JvmOverloads constructor(
@@ -46,15 +49,18 @@ class BreakoutView @JvmOverloads constructor(
     // ===== 게임 상수 =====
     private val totalMillis = GAME_DURATION_MS
     private val maxLives = 3
-    private val rows = 7
+    private val rows = 13
     private val cols = 7
     private val goldenChance = 0.12
-    private val baseSpeedPxPerSec = 680f
+    private val baseSpeedPxPerSec = 860f
     private val speedStepUp = 1.12f
     private val maxSpeedSteps = 3
     private val clearBonusScore = 50
     private val normalBrickScore = 10
     private val goldenBrickScore = 30
+    /** 남은 시간이 이 초 이하면 점수 부스터가 켜진다. */
+    private val timeBoostThresholdSec = 10
+    private val timeBoostMultiplier = 2
     private val ballCount = 2
     private val brickAreaTopRatio = 0.07f
     private val brickAreaBottomRatio = 0.62f
@@ -68,6 +74,7 @@ class BreakoutView @JvmOverloads constructor(
     private var speedSteps = 0
     private var level = 1
     private var combo = 0
+    private var timeBoostActive = false
     private var running = false
     private var started = false
     private var gameOver = false
@@ -156,15 +163,15 @@ class BreakoutView @JvmOverloads constructor(
         val speed = baseSpeedPxPerSec * speedMultiplier()
         val newBalls = mutableListOf<Ball>()
         for (i in 0 until ballCount) {
-            // 패들 위에서 서로 다른 각도로 출발해 바로 퍼지도록 함
-            val spread = (i - (ballCount - 1) / 2f) * 0.35f
+            // 패들 위에서 서로 다른 각도로 출발하되, 가운데를 보도록 좁게 퍼지게 함
+            val spread = (i - (ballCount - 1) / 2f) * 0.15f
             val startX = (paddleRect.centerX() + spread * paddleWidth * 0.3f)
                 .coerceIn(ballRadius, w - ballRadius)
             newBalls.add(
                 Ball(
                     x = startX,
                     y = paddleRect.top - ballRadius - 4f,
-                    dx = speed * (spread.coerceIn(-1f, 1f)).let { if (it == 0f) (if (Random.nextBoolean()) 0.3f else -0.3f) else it },
+                    dx = speed * (spread.coerceIn(-1f, 1f)).let { if (it == 0f) (if (Random.nextBoolean()) 0.15f else -0.15f) else it },
                     dy = -speed,
                 ),
             )
@@ -224,10 +231,11 @@ class BreakoutView @JvmOverloads constructor(
 
     /**
      * 레벨(=깬 보드 수)에 따라 벽돌 배치 모양을 바꿔서 매번 같은 네모 그리드가 반복되지 않게 한다.
-     * 0: 꽉 찬 그리드, 1: 가운데가 넓은 트리(다이아몬드) 모양, 2: 체크무늬(구멍 뚫린 패턴). 3개를 순환.
+     * 0: 꽉 찬 네모 그리드 한가운데에 작은 반짝이(별) 모양만 벽돌 없이 비워 둠,
+     * 1: 가운데가 넓은 트리(다이아몬드) 모양, 2: 체크무늬(구멍 뚫린 패턴). 3개를 순환.
      */
     private fun isCellFilled(row: Int, col: Int, pattern: Int): Boolean = when (pattern) {
-        0 -> true
+        0 -> !isCenterSparkleCell(row, col)
         1 -> {
             val midRow = (rows - 1) / 2f
             val maxDist = midRow.coerceAtLeast(1f)
@@ -236,6 +244,23 @@ class BreakoutView @JvmOverloads constructor(
             col >= remove && col < cols - remove
         }
         else -> (row + col) % 2 == 0
+    }
+
+    /** 그리드 한가운데 5x5 자리에 작은 반짝이(별) 모양을 그려서 그 자리만 벽돌을 비운다. */
+    private fun isCenterSparkleCell(row: Int, col: Int): Boolean {
+        val pattern = listOf(
+            "..#..",
+            ".#.#.",
+            "#.#.#",
+            ".#.#.",
+            "..#..",
+        )
+        val r0 = (rows - pattern.size) / 2
+        val c0 = (cols - pattern[0].length) / 2
+        val lr = row - r0
+        val lc = col - c0
+        if (lr < 0 || lr >= pattern.size || lc < 0 || lc >= pattern[0].length) return false
+        return pattern[lr][lc] == '#'
     }
 
     /** 처음 탭하면 호출. */
@@ -272,6 +297,7 @@ class BreakoutView @JvmOverloads constructor(
         speedSteps = 0
         level = 1
         combo = 0
+        timeBoostActive = false
         started = false
         gameOver = false
         running = false
@@ -294,6 +320,14 @@ class BreakoutView @JvmOverloads constructor(
         if (secLeft != lastSecondReported) {
             lastSecondReported = secLeft
             listener?.onTimeChanged(secLeft)
+        }
+        // secLeft는 남은 밀리초를 1000으로 나눠 버린 값이라, 마지막 1초(999ms~0ms) 구간은
+        // secLeft == 0으로 찍힌다. 여기서 1..timeBoostThresholdSec만 넣으면 끝나기 직전
+        // 그 마지막 1초 동안 깜빡임이 먼저 꺼져버려서, 0도 포함해 게임이 끝날 때까지 깜빡이게 한다.
+        val boosted = secLeft in 0..timeBoostThresholdSec
+        if (boosted != timeBoostActive) {
+            timeBoostActive = boosted
+            listener?.onTimeBoostChanged(timeBoostActive)
         }
 
         val dtSec = dtMs / 1000f
@@ -332,7 +366,7 @@ class BreakoutView @JvmOverloads constructor(
                 ball.dy = -kotlin.math.sqrt((speed * speed - ball.dx * ball.dx).coerceAtLeast(1f))
             }
 
-            // 바닥으로 떨어짐 -> 이 공은 제거 (목숨은 공이 모두 사라졌을 때만 차감)
+            // 바닥으로 떨어짐 -> 하나라도 떨어지면 아래에서 바로 목숨을 깎는다
             if (ball.y - ballRadius > height) {
                 fallenBalls.add(ball)
                 continue
@@ -353,9 +387,11 @@ class BreakoutView @JvmOverloads constructor(
                     val multiplier = combo.coerceAtMost(maxComboMultiplier)
                     listener?.onComboChanged(multiplier)
                     val base = if (brick.golden) goldenBrickScore else normalBrickScore
-                    score += base * multiplier
+                    val boost = if (timeBoostActive) timeBoostMultiplier else 1
+                    val gained = base * multiplier * boost
+                    score += gained
                     listener?.onScoreChanged(score)
-                    listener?.onBrickHit(brick.golden, base * multiplier)
+                    listener?.onBrickHit(brick.golden, gained)
                     val hitFromSide = ball.x < brick.rect.left || ball.x > brick.rect.right
                     if (hitFromSide) ball.dx = -ball.dx else ball.dy = -ball.dy
                     break
@@ -363,11 +399,8 @@ class BreakoutView @JvmOverloads constructor(
             }
         }
 
+        // 공이 하나라도 바닥에 떨어지면 남은 공과 상관없이 바로 목숨이 깎이고 공 2개로 다시 시작한다
         if (fallenBalls.isNotEmpty()) {
-            balls.removeAll(fallenBalls)
-        }
-
-        if (balls.isEmpty()) {
             lives -= 1
             listener?.onLivesChanged(lives)
             listener?.onLifeLost()
@@ -398,6 +431,10 @@ class BreakoutView @JvmOverloads constructor(
         running = false
         gameOver = true
         handler.removeCallbacks(frameRunnable)
+        if (timeBoostActive) {
+            timeBoostActive = false
+            listener?.onTimeBoostChanged(false)
+        }
         listener?.onGameOver(score)
     }
 

@@ -393,14 +393,21 @@ class FirebaseRepository(context: Context) {
     suspend fun hasWrittenLetter(ownerUid: String): Boolean = requireDatabase()
         .child(ORNAMENTS).child(ownerUid).child(requireUid()).get().awaitResult().exists()
 
-    /** 편지를 쓴 트리의 최고점을 기존 점수보다 높을 때만 저장한다. */
+    /**
+     * 편지를 쓴 트리의 최고점을 기존 점수보다 높을 때만 올린다(트랜잭션 로직은 원래대로).
+     * 다만 최고점을 못 깨서 트랜잭션이 abort돼도, 닉네임이 바뀌었으면 "nickname" 필드만
+     * 따로 최신화한다. "best"/"updatedAt"은 전혀 건드리지 않아서 서버의 최고점 검증 규칙과
+     * 부딪힐 일이 없다. (처음엔 트랜잭션 안에서 매번 best까지 다시 써서 닉네임을 갱신하려
+     * 했는데, 그러면 점수가 안 올랐을 때도 서버에 "같은 값으로 best를 다시 쓰는" 요청이
+     * 가서 점수 저장 실패가 났다. nickname만 따로 건드리는 걸로 되돌림.)
+     */
     suspend fun saveBestScore(ownerUid: String, score: Int): Boolean {
         require(score >= 0) { "score must not be negative" }
         val writerUid = requireUid()
         val nickname = getCurrentUser()?.nickname
             ?: throw IllegalStateException("user profile not found")
         val scoreRef = requireDatabase().child(SCORES).child(ownerUid).child(writerUid)
-        return suspendCancellableCoroutine { continuation ->
+        val isNewBest = suspendCancellableCoroutine<Boolean> { continuation ->
             scoreRef.runTransaction(
                 object : Transaction.Handler {
                     override fun doTransaction(currentData: MutableData): Transaction.Result {
@@ -426,6 +433,12 @@ class FirebaseRepository(context: Context) {
                 },
             )
         }
+        if (!isNewBest) {
+            // best를 못 깼어도 닉네임은 최신으로. 실패해도(네트워크 등) 점수 저장 자체를
+            // 막을 이유는 없으니 조용히 무시한다.
+            runCatching { scoreRef.child("nickname").setValue(nickname).awaitResult() }
+        }
+        return isNewBest
     }
 
     /** 해당 트리의 리더보드를 점수 높은 순서로 실시간 전달한다. */

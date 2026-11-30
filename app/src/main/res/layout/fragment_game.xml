@@ -126,6 +126,43 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/time_progress" />
 
+    <!-- 마지막 10초 점수 부스터(보너스 타임) 구간: 화면 전체가 노란색으로 밝았다 줄었다
+         깜빡이면서 '보너스 타임~!' 배너가 뜬다. 떨어지는 반짝이는 공과 헷갈린다는 피드백을
+         받아 뺐고, 처음 흰색 중심 방사형 그라데이션은 뿌옇다는 피드백을 받아 단색으로 바꿨다.
+         터치를 가로채지 않아 패들 조작은 그대로 BreakoutView로 간다. 담당: C -->
+    <View
+        android:id="@+id/bonus_sparkle_bg"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/bg_bonus_sparkle"
+        android:alpha="0"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/time_progress"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
+        android:id="@+id/bonus_banner_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_24"
+        android:background="@drawable/bg_bonus_badge"
+        android:paddingHorizontal="@dimen/space_16"
+        android:paddingVertical="@dimen/space_8"
+        android:text="@string/game_time_boost_banner"
+        android:textColor="@color/berry"
+        android:textAppearance="@style/TextAppearance.MerryCri.Title"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        tools:visibility="visible"
+        app:layout_constraintTop_toBottomOf="@id/time_progress"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- 1단계: 흰(크림) 화면 — 친구 트리 전체 순위 + 하단 '게임 시작하기'. 게임이 끝나고 돌아오는 화면이기도 하다.
          하단 탭이 그대로 보이는 화면이라 '← 뒤로가기'는 따로 안 둔다(다른 탭을 누르면 됨). 담당: C -->
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -265,13 +302,15 @@
 
     </LinearLayout>
 
+    <!-- 게임 종료 화면: 튜토리얼 화면처럼 반투명 곤색이라 뒤에 멈춘 게임판이 비쳐 보인다.
+         바로 크림색으로 확 바뀌던 걸 이걸로 바꿔서 전환이 덜 갑작스럽게 했다. 담당: C -->
     <LinearLayout
         android:id="@+id/result_overlay"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:orientation="vertical"
         android:gravity="center"
-        android:background="@color/cream"
+        android:background="#E614213D"
         android:padding="@dimen/space_24"
         android:visibility="gone"
         app:layout_constraintTop_toBottomOf="@id/top_bar"
@@ -284,7 +323,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/game_over_title"
-            android:textColor="@color/ink"
+            android:textColor="@color/white"
             android:textAppearance="@style/TextAppearance.MerryCri.Title" />
 
         <TextView
@@ -292,7 +331,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_12"
-            android:textColor="@color/pine"
+            android:textColor="@color/gold"
             android:textAppearance="@style/TextAppearance.MerryCri.Display"
             tools:text="130점" />
 
@@ -301,7 +340,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:textColor="@color/ink_muted"
+            android:textColor="@color/night_text_muted"
             android:textAppearance="@style/TextAppearance.MerryCri.Body"
             android:visibility="gone"
             tools:text="@string/game_new_best" />
@@ -320,7 +359,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_12"
-            android:textColor="@color/ink"
             android:text="@string/game_close" />
 
     </LinearLayout>

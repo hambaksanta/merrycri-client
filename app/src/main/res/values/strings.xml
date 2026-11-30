@@ -72,6 +72,7 @@
     <string name="game_time_icon">⏳</string>
     <string name="game_score_format">%1$d점</string>
     <string name="game_level_up_format">🎄 레벨 %1$d!</string>
+    <string name="game_time_boost_banner">✨ 보너스 타임~! 점수 2배! ✨</string>
     <string name="game_score_popup_format">+%1$d</string>
     <string name="game_over_title">게임 종료!</string>
     <string name="game_new_best">새 최고기록이에요!</string>
