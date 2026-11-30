@@ -312,7 +312,9 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.topBar.isVisible = false
         binding.timeIcon.isVisible = false
         binding.timeProgress.isVisible = false
-        bottomNav()?.isVisible = true
+        // 튜토리얼 화면처럼 꽉 찬 곤색 화면으로 보이게 하단 탭도 같이 숨긴다.
+        // (다시하기/닫기를 누르면 startPlaying()/showPreGameScreen()에서 다시 보여준다)
+        bottomNav()?.isVisible = false
         binding.resultScore.text = getString(R.string.game_score_format, finalScore)
         binding.resultNote.isVisible = false
         binding.resultOverlay.isVisible = true
