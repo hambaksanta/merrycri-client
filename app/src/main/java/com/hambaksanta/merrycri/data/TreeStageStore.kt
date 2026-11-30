@@ -36,6 +36,14 @@ class TreeStageStore(context: Context) {
         return grew
     }
 
+    /** 트리를 삭제했을 때: 새 트리는 처음부터 다시 기억한다 */
+    suspend fun clear(uid: String) {
+        store.edit {
+            it.remove(seenKey(uid))
+            it.remove(notifiedKey(uid))
+        }
+    }
+
     private fun seenKey(uid: String) = intPreferencesKey("seen_$uid")
     private fun notifiedKey(uid: String) = intPreferencesKey("notified_$uid")
 }

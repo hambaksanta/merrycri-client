@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/item_postcard_grid.xml · 우체통 엽서 모음의 작은 엽서 앞면 · 담당: A
+     바탕은 코드에서 우표 종이(StampDrawable) + 엽서 색. 누르면 그 엽서가 팝업으로 크게 뜬다 (PostcardDialog) -->
+<com.hambaksanta.merrycri.ui.tree.PostcardLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card_mini"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="6dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="8dp">
+
+    <FrameLayout
+        android:id="@+id/panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="8dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:text="@string/postcard_price"
+            android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/text_new"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:background="@drawable/bg_postcard_new"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="1dp"
+            android:text="@string/tree_letter_new"
+            android:textAppearance="@style/TextAppearance.MerryCri.Label"
+            android:textColor="@color/white"
+            android:textSize="10sp" />
+
+        <ImageView
+            android:id="@+id/image_ornament"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="center"
+            android:layout_marginBottom="6dp"
+            android:importantForAccessibility="no"
+            tools:src="@drawable/orn_bauble" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="@string/postcard_from"
+                android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/text_sender"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxWidth="96dp"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
+                android:textSize="14sp"
+                tools:text="눈송이" />
+        </LinearLayout>
+    </FrameLayout>
+</com.hambaksanta.merrycri.ui.tree.PostcardLayout>

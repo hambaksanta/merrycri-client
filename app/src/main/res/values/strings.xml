@@ -13,6 +13,21 @@
     <string name="settings_bgm_label">배경음악</string>
     <string name="settings_bgm_on_label">배경음악 켜기</string>
     <string name="settings_bgm_volume_label">배경음악 크기</string>
+    <!-- [A] 설정 화면 정리 · 효과음 · 트리 삭제 -->
+    <string name="settings_title">설정</string>
+    <string name="settings_sound_title">음악</string>
+    <string name="settings_sfx_on_label">효과음 켜기</string>
+    <string name="settings_sfx_volume_label">효과음 크기</string>
+    <string name="settings_delete_tree">트리 삭제하기</string>
+    <string name="settings_delete_tree_sub">내 트리와 받은 편지, 친구 목록이 모두 사라져요</string>
+    <string name="settings_delete_confirm_title">트리를 삭제할까요?</string>
+    <string name="settings_delete_confirm_message">삭제한 트리는 되돌릴 수 없어요. 친구 코드도 사라지고, 처음부터 새 트리를 만들게 돼요.</string>
+    <string name="settings_delete_letters_message">트리에 편지가 남아있어요... 정말 삭제하시겠습니까?</string>
+    <string name="settings_delete_letters_count">받은 편지 %1$d통도 함께 사라져요.</string>
+    <string name="settings_delete_action">삭제하기</string>
+    <string name="settings_delete_cancel">취소</string>
+    <string name="settings_deleting">트리를 지우는 중이에요…</string>
+    <string name="settings_delete_failed">트리를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.</string>
 
     <string name="placeholder_tree">내 트리 화면</string>
     <string name="placeholder_friends">친구 목록 화면</string>
@@ -181,7 +196,9 @@
     <string name="tree_letters_button">📬 받은 편지 %1$d통</string>
     <string name="tree_letters_button_empty">📭 아직 받은 편지가 없어요</string>
     <string name="tree_letters_title">받은 편지 %1$d통</string>
-    <string name="tree_letters_sub_open">엽서를 누르면 빙글 뒤집어서 읽을 수 있어요</string>
+    <string name="tree_letters_sub_open">엽서를 누르면 크게 펼쳐서 뒤집어 읽을 수 있어요</string>
+    <string name="postcard_flip_hint">엽서를 누르면 빙글 뒤집혀요</string>
+    <string name="tree_countdown_cd">크리스마스까지 남은 시간</string>
     <string name="tree_letters_sub_locked">편지는 크리스마스에 열려요</string>
     <string name="tree_letters_locked_title">크리스마스에 열려요 · D-%1$d</string>
     <string name="tree_letters_locked_title_soon">곧 열려요!</string>

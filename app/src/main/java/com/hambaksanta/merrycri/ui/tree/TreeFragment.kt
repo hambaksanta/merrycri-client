@@ -13,6 +13,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import androidx.activity.addCallback
 import androidx.core.animation.doOnEnd
 import androidx.fragment.app.Fragment
@@ -72,6 +74,7 @@ class TreeFragment : Fragment() {
     /** 한 번 열어 본 편지 목록. 12/25 전이면 null (읽을 수 없음) */
     private var letters: List<Letter>? = null
     private var sheet: TreeLettersSheet? = null
+    private var postcard: PostcardDialog? = null
     private val stageStore by lazy { TreeStageStore(requireContext()) }
     private var growCheckRunning = false
     /** 엽서 뒷면 'Dear. ○○'에 쓸 내 닉네임 */
@@ -91,7 +94,6 @@ class TreeFragment : Fragment() {
         stage = 0
         letters = null
         binding.treeScene.setBackgroundVisible(false)
-        binding.textDday.text = ddayText()
         binding.buttonLetters.setOnClickListener { openLetters(null) }
         binding.treeScene.setOnMailboxClick { openLetters(null) }
         binding.treeScene.setOnLongClickListener { openLetters(null, bypassLock = true); true }
@@ -111,10 +113,13 @@ class TreeFragment : Fragment() {
             val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
             binding.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop + top }
             binding.buttonRanking.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
-            binding.textDday.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
+            binding.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
+            navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             insets
         }
         binding.layoutTree.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
+        // 떠 있는 하단 탭 높이가 정해지면 하늘·버튼 자리를 다시 잡는다
+        bottomNav()?.addOnLayoutChangeListener(barLayoutListener)
 
         render(emptyList())
         if (IntroHandoff.takeStorm()) coverWithStorm()
@@ -205,6 +210,8 @@ class TreeFragment : Fragment() {
         val sub = ContextCompat.getColor(requireContext(), if (onDark) R.color.night_text_muted else R.color.ink_muted)
         textOwner.setTextColor(text)
         textStage.setTextColor(text)
+        flipCountdown.setOnDark(onDark)
+        viewGround.background = groundFill(s)
         // 진행바 바탕: 밝은 하늘에는 진한 반투명, 밤하늘에는 흰 반투명
         progressStage.trackColor = if (onDark) 0x40FFFFFF else 0x331E2A28
         textMessage.setTextColor(sub)
@@ -225,10 +232,59 @@ class TreeFragment : Fragment() {
         val b = _binding ?: return
         val sky = b.imageSky
         val scene = b.treeScene
-        if (sky.width == 0 || scene.height == 0) return
+        val root = b.layoutTree
+        if (root.width == 0 || root.height == 0) return
+        val density = resources.displayMetrics.density
+
+        // 1) 하단 탭 뒤: 하늘은 탭 위에서 끝나고, 그 아래는 같은 눈밭 색으로 채운다. 받은 편지 버튼은 탭 위로
+        val bar = barSpace()
+        if (sky.marginBottom() != bar) {
+            sky.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = bar }
+            b.viewGround.updateLayoutParams<ViewGroup.MarginLayoutParams> { height = bar }
+            b.buttonLetters.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = bar + (14 * density).toInt() }
+            return // 다시 그려진 뒤 이어서
+        }
+        if (sky.width == 0 || sky.height == 0) return
+
+        // 2) 하늘 그림의 땅(y=334/380) 위치 (하늘은 화면을 꽉 채우도록 centerCrop)
         val scale = max(sky.width / ART_W, sky.height / ART_H)
         val groundY = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
+
+        // 3) 트리를 크게: 이름·단계 글 아래부터 땅까지 꽉 차게. 너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
+        val headerBottom = b.layoutHeader.bottom + 10 * density
+        val maxH = (groundY - headerBottom) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
+        val w = min(maxH * ART_W / ART_H, root.width * 1.12f).coerceAtLeast(MIN_SCENE_DP * density)
+        val sceneW = w.toInt()
+        val sceneH = (w * ART_H / ART_W).toInt()
+        val lp = scene.layoutParams
+        if (lp.width != sceneW || lp.height != sceneH) {
+            scene.updateLayoutParams<ViewGroup.LayoutParams> {
+                width = sceneW
+                height = sceneH
+            }
+            return // 크기가 바뀐 뒤 다시 불린다
+        }
+        if (scene.height == 0) return
         scene.translationY = groundY - (scene.top + scene.height * TreeArt.TREE_BASE_Y)
+    }
+
+    private val barLayoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
+
+    /** 맨 아래 하단 탭이 덮는 높이. 아직 못 재었으면 대략 (바 72dp + 여백 20dp + 시스템 내비게이션 바) */
+    private fun barSpace(): Int {
+        val measured = (activity as? com.hambaksanta.merrycri.MainActivity)?.bottomBarSpace() ?: 0
+        return if (measured > 0) measured else ((BAR_FALLBACK_DP * resources.displayMetrics.density).toInt() + navBarInset)
+    }
+
+    private var navBarInset = 0
+
+    private fun View.marginBottom(): Int = (layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+
+    /** 하늘 그림 맨 아래 눈밭 색 (Lv4·5는 가운데가 불빛에 물들어 있어 가로로 이어 칠함) */
+    private fun groundFill(stage: Int): android.graphics.drawable.Drawable = when (stage) {
+        4 -> GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFFD8CCE2.toInt(), 0xFFE6CDC6.toInt(), 0xFFD8CCE2.toInt()))
+        5 -> GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFFBABDDD.toInt(), 0xFFD3C5BF.toInt(), 0xFFBABDDD.toInt()))
+        else -> ColorDrawable(GROUND_COLORS[stage.coerceIn(1, 3)])
     }
 
     // ---------------------------------------------------------------- 첫 화면에서 이어받은 눈보라
@@ -306,7 +362,7 @@ class TreeFragment : Fragment() {
     }
 
     private fun stormContent(): List<View> = with(binding) {
-        listOf(treeScene, layoutHeader, textDday, buttonRanking, buttonLetters)
+        listOf(treeScene, layoutHeader, flipCountdown, buttonRanking, buttonLetters)
     }
 
     // ---------------------------------------------------------------- 성장 연출
@@ -332,7 +388,7 @@ class TreeFragment : Fragment() {
 
     /** 트리 탭이 맨 앞이고 편지 시트·순위 팝업이 닫혀 있을 때만 (알림으로 이미 성장 연출이 떠 있으면 건너뜀) */
     private fun canOpenGrowIntro(): Boolean =
-        _binding != null && sheet?.isShowing != true && rankingDialog?.isShowing != true &&
+        _binding != null && sheet?.isShowing != true && postcard?.isShowing != true && rankingDialog?.isShowing != true &&
             findNavController().currentDestination?.id == R.id.navigation_tree
 
     private fun openGrowIntro(from: Int, to: Int) {
@@ -355,47 +411,67 @@ class TreeFragment : Fragment() {
     // ---------------------------------------------------------------- 편지
 
     /**
-     * 받은 편지 시트를 연다. [target]이 있으면(장식을 누름) 그 장식의 편지를 펼쳐 보여준다
+     * 받은 편지를 연다.
+     * - 장식을 누름([target] 있음): 그 장식의 엽서 한 장만 팝업 (PostcardDialog)
+     * - 우체통·[받은 편지]([target] 없음): 엽서 모음 시트 (두 줄 격자, 도착한 순서)
+     * 편지가 없거나 12/25 전이면 시트에 안내를 띄운다.
      * [bypassLock]: 트리를 길게 눌렀을 때(시연용)만 true. 12/25 전이어도 서버에 실제로 물어본다.
      *   (서버 config/openAt 값 자체가 시연 중에만 당겨져 있는 걸 전제로 함. 담당: C, 시연 임시 기능)
      */
     private fun openLetters(target: Ornament?, bypassLock: Boolean = false) {
-        if (sheet?.isShowing == true) return
+        if (sheet?.isShowing == true || postcard?.isShowing == true) return
         val count = ornaments.size
-        val s = TreeLettersSheet(
-            context = requireContext(),
-            ownerName = ownerName,
-            onOpenLetter = ::markOpened,
-        ).also { sheet = it }
-        s.setOnDismissListener { if (sheet === s) sheet = null }
-        s.show()
-
         if (count == 0) {
-            s.showEmpty()
+            newSheet().showEmpty()
             return
         }
         // 길게 누른 게 아니면 서버에 물어보지도 않고 바로 잠금 안내 (짧게 누르는 기존 동작은 그대로 유지)
         if (!bypassLock && daysToChristmas() > 0) {
-            s.showLocked(count, daysToChristmas(), target?.type)
+            newSheet().showLocked(count, daysToChristmas(), target?.type)
             return
         }
         letters?.let { cached ->
-            s.showLetters(cached, findLetter(cached, target))
+            showLetters(cached, target)
             return
         }
-        s.showLoading(count)
+        val s = if (target == null) newSheet().also { it.showLoading(count) } else null
         viewLifecycleOwner.lifecycleScope.launch {
             runCatching { app.repository.getReceivedLetters() }
                 .onSuccess { list ->
                     letters = list
-                    if (sheet === s) s.showLetters(list, findLetter(list, target))
                     render(ornaments)
+                    if (s == null) showLetters(list, target) else if (sheet === s) s.showLetters(list)
                 }
                 .onFailure { error ->
-                    if (sheet !== s) return@onFailure
-                    if (error.isPermissionDenied()) s.showLocked(count, daysToChristmas(), target?.type) else s.showError()
+                    val shown = s?.takeIf { sheet === it } ?: newSheet()
+                    if (error.isPermissionDenied()) shown.showLocked(count, daysToChristmas(), target?.type) else shown.showError()
                 }
         }
+    }
+
+    private fun showLetters(list: List<Letter>, target: Ornament?) {
+        val one = findLetter(list, target)
+        if (target != null && one != null) showPostcard(one) else newSheet().showLetters(list)
+    }
+
+    private fun newSheet(): TreeLettersSheet {
+        sheet?.dismiss()
+        val s = TreeLettersSheet(
+            context = requireContext(),
+            ownerName = ownerName,
+            onOpenLetter = ::markOpened,
+        )
+        sheet = s
+        s.setOnDismissListener { if (sheet === s) sheet = null }
+        s.show()
+        return s
+    }
+
+    private fun showPostcard(letter: Letter) {
+        val dialog = PostcardDialog(requireContext(), letter, ownerName, ::markOpened)
+        postcard = dialog
+        dialog.setOnDismissListener { if (postcard === dialog) postcard = null }
+        dialog.show()
     }
 
     // ---------------------------------------------------------------- 순위 (#50)
@@ -448,17 +524,15 @@ class TreeFragment : Fragment() {
         return ChronoUnit.DAYS.between(today, LocalDate.of(today.year, 12, 25))
     }
 
-    private fun ddayText(): String {
-        val days = daysToChristmas()
-        return if (days > 0) getString(R.string.intro_dday, days.toInt()) else getString(R.string.intro_christmas)
-    }
-
     override fun onDestroyView() {
+        bottomNav()?.removeOnLayoutChangeListener(barLayoutListener)
         stormAnimator?.removeAllListeners(); stormAnimator?.cancel(); stormAnimator = null
         if (stormCovered) endStorm() // 하단 탭이 숨은 채로 남지 않게
         backBlocker = null
         sheet?.dismiss()
         sheet = null
+        postcard?.dismiss()
+        postcard = null
         rankingDialog = null
         _binding = null
         super.onDestroyView()
@@ -468,8 +542,14 @@ class TreeFragment : Fragment() {
         const val ART_W = 320f
         const val ART_H = 380f
         const val GROUND_Y = 334f
-        const val HEADER_TOP_DP = 76 // fragment_tree.xml의 layout_header marginTop과 같게
-        const val RANKING_TOP_DP = 12 // button_ranking·text_dday marginTop과 같게
+        const val HEADER_TOP_DP = 120 // fragment_tree.xml의 layout_header marginTop과 같게 (넘김 시계 아래)
+        const val RANKING_TOP_DP = 10 // button_ranking·flip_countdown marginTop과 같게
+        /** 트리 그림에서 가장 높은 곳(별 끝)이 대략 위에서 이만큼 — 트리 크기를 정할 때 씀 */
+        const val TREE_TOP_FRACTION = 36f / 380f
+        const val MIN_SCENE_DP = 300
+        const val BAR_FALLBACK_DP = 92
+        /** 하늘 그림 맨 아래 눈밭 색 (Lv1~3) */
+        val GROUND_COLORS = intArrayOf(0, 0xFFD3DAE2.toInt(), 0xFFD2DEE8.toInt(), 0xFFE2D8EA.toInt())
         const val STORM_LOADING_HINT_MS = 350L
         const val STORM_CLEAR_MS = 1100L
         const val STORM_MAX_MS = 6000L

@@ -90,6 +90,29 @@ class FirebaseRepository(context: Context) {
         return cleaned
     }
 
+    /**
+     * [A] 설정 화면 '트리 삭제하기'. 내 트리(장식·편지·점수), 친구 관계(양쪽), 프로필·친구 코드를 한 번에 지운다.
+     * 친구 트리에 남긴 내 장식·편지·점수는 그대로 둔다.
+     * 서버 규칙: 같은 업데이트에서 users/{내 uid}도 지울 때만 나머지 삭제가 허용된다 (merrycri-server feat/delete-tree).
+     */
+    suspend fun deleteMyTree() {
+        val userId = requireUid()
+        val root = requireDatabase()
+        val friendCode = root.child(USERS).child(userId).child("friendCode").get().awaitResult()
+            .getValue(String::class.java)
+        val friendIds = root.child(FRIENDS).child(userId).get().awaitResult().children.mapNotNull { it.key }
+        val paths = mutableMapOf<String, Any?>(
+            "$USERS/$userId" to null,
+            "$ORNAMENTS/$userId" to null,
+            "$LETTERS/$userId" to null,
+            "$SCORES/$userId" to null,
+            "$FRIENDS/$userId" to null,
+        )
+        if (friendCode != null) paths["$FRIEND_CODES/$friendCode"] = null
+        friendIds.forEach { friendId -> paths["$FRIENDS/$friendId/$userId"] = null }
+        root.updateChildren(paths).awaitResult()
+    }
+
     /** 친구 코드를 트랜잭션으로 선점한 뒤 사용자 프로필을 생성한다. */
     suspend fun createUser(nickname: String): UserProfile {
         val cleanNickname = nickname.trim()

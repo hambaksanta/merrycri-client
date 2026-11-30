@@ -12,13 +12,15 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:defaultNavHost="true"
-        app:layout_constraintBottom_toTopOf="@id/bottom_navigation"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:navGraph="@navigation/nav_graph" />
 
-    <!-- 하단 탭: 좌우·아래를 띄운 둥근 바 (스타일은 Widget.MerryCri.BottomNav) -->
+    <!-- 하단 탭: 좌우·아래를 띄운 둥근 바 (스타일은 Widget.MerryCri.BottomNav)
+         화면(nav_host)은 맨 아래까지 깔리고, 트리 탭이 아니면 MainActivity가 하단 탭만큼 아래 여백을 준다.
+         트리 탭은 하늘이 바 뒤까지 이어지고 둥근 바만 떠 보인다 -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
         android:layout_width="0dp"

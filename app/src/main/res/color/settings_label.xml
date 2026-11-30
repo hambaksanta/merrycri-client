@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/color/settings_label.xml · 설정 화면 글자: 사용할 수 없을 때(음악 끔) 회색 · 담당: A -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#FFC4B9AC" android:state_enabled="false" />
+    <item android:color="@color/ink" />
+</selector>

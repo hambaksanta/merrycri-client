@@ -33,6 +33,10 @@ interface AudioManager {
     fun pause()
     fun resume()
     fun setBgmEnabled(enabled: Boolean)
+    /** [A] 설정 화면 '효과음 켜기'. 끄면 효과음·벽난로 소리가 나지 않는다 */
+    fun setSfxEnabled(enabled: Boolean)
+    /** [A] 설정 화면 '효과음 크기'(0~1) */
+    fun setSfxVolume(volume: Float)
 }
 
 /**
@@ -54,6 +58,11 @@ class MerryAudioManager(context: Context) : AudioManager {
         .build()
     private val sfxIds = mutableMapOf<Sfx, Int>()
     private var bgmEnabled = true
+    // [A] 설정 화면에서 고른 크기. duck/unduck은 이 크기를 기준으로 줄였다 되돌린다
+    private var bgmVolume = 1f
+    private var duckFactor = 1f
+    private var sfxEnabled = true
+    private var sfxVolume = 1f
     private var volumeAnimator: ValueAnimator? = null
     private var crackleRequested = false
     private var crackleStreamId = 0
@@ -82,13 +91,15 @@ class MerryAudioManager(context: Context) : AudioManager {
 
     override fun playSfx(sfx: Sfx) {
         mainHandler.post {
-            sfxIds[sfx]?.let { soundPool.play(it, 1f, 1f, 1, 0, 1f) }
+            if (!sfxEnabled || sfxVolume <= 0f) return@post
+            sfxIds[sfx]?.let { soundPool.play(it, sfxVolume, sfxVolume, 1, 0, 1f) }
         }
     }
 
     override fun duck(volume: Float) {
         mainHandler.post {
-            fadeBgmTo(volume.coerceIn(0f, 1f))
+            duckFactor = volume.coerceIn(0f, 1f)
+            fadeBgmTo(bgmVolume * duckFactor)
             crackleRequested = true
             startCrackleLoop()
         }
@@ -96,15 +107,35 @@ class MerryAudioManager(context: Context) : AudioManager {
 
     override fun unduck() {
         mainHandler.post {
-            fadeBgmTo(1f)
+            duckFactor = 1f
+            fadeBgmTo(bgmVolume)
             crackleRequested = false
-            if (crackleStreamId != 0) soundPool.stop(crackleStreamId)
-            crackleStreamId = 0
+            stopCrackleLoop()
         }
     }
 
     override fun setBgmVolume(volume: Float) {
-        mainHandler.post { player.volume = volume.coerceIn(0f, 1f) }
+        mainHandler.post {
+            bgmVolume = volume.coerceIn(0f, 1f)
+            volumeAnimator?.cancel()
+            player.volume = bgmVolume * duckFactor
+        }
+    }
+
+    override fun setSfxEnabled(enabled: Boolean) {
+        mainHandler.post {
+            sfxEnabled = enabled
+            if (enabled) startCrackleLoop() else stopCrackleLoop()
+        }
+    }
+
+    override fun setSfxVolume(volume: Float) {
+        mainHandler.post {
+            sfxVolume = volume.coerceIn(0f, 1f)
+            if (crackleStreamId != 0) {
+                soundPool.setVolume(crackleStreamId, CRACKLE_VOLUME * sfxVolume, CRACKLE_VOLUME * sfxVolume)
+            }
+        }
     }
 
     override fun pause() {
@@ -138,16 +169,21 @@ class MerryAudioManager(context: Context) : AudioManager {
     }
 
     private fun startCrackleLoop() {
-        if (!crackleRequested || crackleStreamId != 0) return
+        if (!crackleRequested || !sfxEnabled || crackleStreamId != 0) return
         val sampleId = sfxIds[Sfx.CRACKLE] ?: return
         crackleStreamId = soundPool.play(
             sampleId,
-            CRACKLE_VOLUME,
-            CRACKLE_VOLUME,
+            CRACKLE_VOLUME * sfxVolume,
+            CRACKLE_VOLUME * sfxVolume,
             CRACKLE_PRIORITY,
             CRACKLE_LOOP_FOREVER,
             NORMAL_RATE,
         )
+    }
+
+    private fun stopCrackleLoop() {
+        if (crackleStreamId != 0) soundPool.stop(crackleStreamId)
+        crackleStreamId = 0
     }
 
     private companion object {

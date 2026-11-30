@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -47,6 +48,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val app get() = application as MerryCriApp
     private val treeStages by lazy { TreeStageStore(this) }
+    /** [A] 떠 있는 하단 탭이 차지하는 높이(바 + 위아래 여백). 트리 탭은 이만큼 버튼을 올려 놓는다 */
+    private var barSpace = 0
     private val requestNotificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -69,6 +72,14 @@ class MainActivity : AppCompatActivity() {
             val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             bar.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = barMargin + bottom }
             insets
+        }
+        binding.bottomNavigation.addOnLayoutChangeListener { bar, _, _, _, _, _, _, _, _ ->
+            val lp = bar.layoutParams as ViewGroup.MarginLayoutParams
+            val space = bar.height + lp.topMargin + lp.bottomMargin
+            if (space != barSpace) {
+                barSpace = space
+                applyNavHostPadding()
+            }
         }
 
         val navHost = supportFragmentManager
@@ -97,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         // 첫 화면·온보딩에서는 하단 탭을 숨긴다
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.bottomNavigation.isVisible = destination.id !in FULL_SCREEN_DESTINATIONS
+            applyNavHostPadding(destination.id)
             if (destination.id == R.id.navigation_tree) {
                 binding.root.post {
                     if (!isFinishing && !isDestroyed && navController.currentDestination?.id == R.id.navigation_tree) {
@@ -187,6 +199,16 @@ class MainActivity : AppCompatActivity() {
         (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.navController
 
     private fun currentDestinationId(): Int? = navController()?.currentDestination?.id
+
+    /** [A] 트리 탭·전체 화면은 바 뒤까지, 나머지 탭은 하단 탭 위에서 끝나게 */
+    private fun applyNavHostPadding(destinationId: Int? = currentDestinationId()) {
+        val underBar = destinationId != null &&
+            (destinationId == R.id.navigation_tree || destinationId in FULL_SCREEN_DESTINATIONS)
+        binding.navHostFragment.updatePadding(bottom = if (underBar) 0 else barSpace)
+    }
+
+    /** [A] 하단 탭이 차지하는 높이. 아직 재지 못했으면 0 */
+    fun bottomBarSpace(): Int = barSpace
 
     private fun requestLetterNotificationsOnce() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

@@ -3,35 +3,25 @@ package com.hambaksanta.merrycri.ui.tree
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.DecelerateInterpolator
 import androidx.core.content.ContextCompat
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
-import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.data.model.Letter
-import com.hambaksanta.merrycri.databinding.ItemTreeLetterBinding
+import com.hambaksanta.merrycri.databinding.ItemPostcardGridBinding
 import com.hambaksanta.merrycri.databinding.SheetTreeLettersBinding
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 /**
  * 트리 탭의 '받은 편지' 아래 시트. 담당: A
  * 상태는 넷 중 하나: 불러오는 중 / 아직 편지 없음 / 12/25 전 잠금 / 편지 목록
- * 편지 목록: 시트 바탕이 벽돌빨강으로 바뀌고 편지가 우표 모양 엽서로 늘어선다.
- *   누르면 엽서가 빙글 돌아 앞면(장식·from 닉네임) ↔ 뒷면(편지 내용). 처음 뒷면을 볼 때 읽음 처리
+ * 편지 목록(우체통·[받은 편지]): 시트 바탕이 빨강으로 바뀌고 작은 우표 엽서가 도착한 순서대로 두 줄씩 늘어선다.
+ *   엽서를 누르면 그 엽서가 팝업(PostcardDialog)으로 크게 뜨고, 거기서 빙글 뒤집어 읽는다 (처음 뒷면을 볼 때 읽음 처리)
  *   앞면 엽서 색과 뒷면 글씨체는 쓴 친구가 편지 쓰기에서 고른 그대로 (예전 편지는 장식에 어울리는 엽서 + 영롱체)
  * [ownerName]: 엽서 뒷면 'Dear. ○○'에 쓸 내 닉네임
  */
@@ -43,20 +33,12 @@ class TreeLettersSheet(
 
     private val binding = SheetTreeLettersBinding.inflate(LayoutInflater.from(context))
     private val adapter = LetterAdapter()
-    private val app = context.applicationContext as MerryCriApp
-
-    /** 편지를 처음 펼칠 때 나는 효과음(종이 + 리본). 담당: C가 효과음만 추가 */
-    private fun playOpenLetterSfx() {
-        app.audio.playSfx(Sfx.PAPER)
-        app.audio.playSfx(Sfx.RIBBON)
-    }
-
+    private var postcard: PostcardDialog? = null
     private val density = context.resources.displayMetrics.density
-    private val fonts = mutableMapOf<Int, Typeface?>()
 
     init {
         setContentView(binding.root)
-        binding.listLetters.layoutManager = LinearLayoutManager(context)
+        binding.listLetters.layoutManager = GridLayoutManager(context, 2)
         binding.listLetters.adapter = adapter
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
         behavior.skipCollapsed = true
@@ -101,22 +83,30 @@ class TreeLettersSheet(
         display(error = true)
     }
 
-    /** 편지 목록. [focus]가 있으면 그 편지를 펼치고 그 자리로 스크롤한다 */
-    fun showLetters(letters: List<Letter>, focus: Letter?) = with(binding) {
+    /** 편지 목록: 작은 엽서를 도착한 순서대로 */
+    fun showLetters(letters: List<Letter>) = with(binding) {
         textSheetTitle.text = context.getString(R.string.tree_letters_title, letters.size)
         textSheetSub.setText(R.string.tree_letters_sub_open)
         textSheetSub.isVisible = true
-        adapter.submit(letters, focus?.id)
+        adapter.submit(letters.sortedBy { it.createdAt })
         display(list = true)
         usePostcardSheet()
-        if (focus != null) {
-            val index = letters.indexOfFirst { it.id == focus.id }
-            if (index >= 0) {
-                listLetters.scrollToPosition(index)
-                playOpenLetterSfx()
-                onOpenLetter(focus)
-            }
-        }
+    }
+
+    /** 엽서 하나를 팝업으로. 읽으면 모음의 '새 편지' 표시도 지운다 */
+    private fun openPostcard(letter: Letter) {
+        if (postcard?.isShowing == true) return
+        postcard = PostcardDialog(context, letter, ownerName) { opened ->
+            onOpenLetter(opened)
+            adapter.markRead(opened.id)
+        }.also { it.show() }
+    }
+
+    /** 시트가 닫힐 때(트리 탭을 떠날 때 등) 위에 뜬 엽서 팝업도 같이 닫는다 */
+    override fun dismiss() {
+        postcard?.dismiss()
+        postcard = null
+        super.dismiss()
     }
 
     private fun display(progress: Boolean = false, locked: Boolean = false, error: Boolean = false, list: Boolean = false) =
@@ -136,46 +126,33 @@ class TreeLettersSheet(
         textSheetSub.setTextColor(ContextCompat.getColor(context, R.color.postcard_peach))
     }
 
-    /** 쓴 친구가 고른 글씨체 (한 번 불러온 글꼴은 다시 쓴다) */
-    private fun letterTypeface(font: String): Typeface? {
-        val res = Postcard.fontRes(font)
-        return fonts.getOrPut(res) { ResourcesCompat.getFont(context, res) }
-    }
-
     private inner class LetterAdapter : RecyclerView.Adapter<LetterAdapter.Holder>() {
         private var items: List<Letter> = emptyList()
-        /** 뒷면을 보고 있는 엽서 */
-        private val flipped = mutableSetOf<String>()
         private val read = mutableSetOf<String>()
-        private val dateFormat = SimpleDateFormat("yyyy.MM.dd", Locale.KOREA).apply {
-            timeZone = TimeZone.getTimeZone("Asia/Seoul")
-        }
 
-        fun submit(list: List<Letter>, focusId: String?) {
+        fun submit(list: List<Letter>) {
             items = list
-            flipped.clear()
-            focusId?.let { flipped += it; read += it }
             @Suppress("NotifyDataSetChanged")
             notifyDataSetChanged()
+        }
+
+        fun markRead(id: String) {
+            if (!read.add(id)) return
+            val index = items.indexOfFirst { it.id == id }
+            if (index >= 0) notifyItemChanged(index)
         }
 
         override fun getItemCount() = items.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val binding = ItemTreeLetterBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-            val paper = ContextCompat.getColor(context, R.color.postcard_paper)
-            binding.cardLetter.background = StampDrawable(paper, 6.5f * density, 17f * density)
-            binding.cardLetter.cameraDistance = 9000 * density
-            binding.layoutMiniStamp.background =
-                StampDrawable(ContextCompat.getColor(context, R.color.postcard_butter), 3f * density, 8f * density)
-            binding.textContent.setLineColor(ContextCompat.getColor(context, R.color.postcard_line))
+            val binding = ItemPostcardGridBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            binding.cardMini.background = StampDrawable(ContextCompat.getColor(context, R.color.postcard_paper), 4f * density, 11f * density)
             return Holder(binding)
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) = with(holder.binding) {
             val letter = items[position]
-            // 앞면: 쓴 친구가 고른 엽서 색
-            faceFront.background = PostcardPanelDrawable(
+            panel.background = PostcardPanelDrawable(
                 ContextCompat.getColor(context, Postcard.colorRes(Postcard.styleOf(letter.postcard, letter.ornamentType))),
                 seed = letter.id.hashCode(),
                 density = density,
@@ -183,54 +160,12 @@ class TreeLettersSheet(
             imageOrnament.setImageResource(TreeArt.ornamentRes(letter.ornamentType))
             textSender.text = letter.senderNickname
             textNew.isVisible = !letter.opened && letter.id !in read
-            // 뒷면
-            imageMiniOrnament.setImageResource(TreeArt.ornamentRes(letter.ornamentType))
-            textTo.text = ownerName
-            textFrom.text = letter.senderNickname
-            textDate.text = dateFormat.format(Date(letter.createdAt))
-            textContent.text = letter.content
-            val face = letterTypeface(letter.font)
-            listOf(textContent, textTo, textFrom).forEach { it.typeface = face }
-
-            cardLetter.animate().cancel()
-            cardLetter.rotationY = 0f
-            showFace(holder, letter.id in flipped)
-            cardLetter.setOnClickListener {
+            cardMini.setOnClickListener {
                 val pos = holder.bindingAdapterPosition
-                if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
-                flip(holder, items[pos])
+                if (pos != RecyclerView.NO_POSITION) openPostcard(items[pos])
             }
         }
 
-        private fun showFace(holder: Holder, back: Boolean) = with(holder.binding) {
-            faceFront.visibility = if (back) View.INVISIBLE else View.VISIBLE
-            faceBack.visibility = if (back) View.VISIBLE else View.INVISIBLE
-        }
-
-        /** 빙글: 옆으로 90° 돌아 얇아졌을 때 면을 바꾸고, 반대쪽에서 다시 돌아 나온다 */
-        private fun flip(holder: Holder, letter: Letter) {
-            val card = holder.binding.cardLetter
-            if (card.rotationY != 0f) return // 아직 도는 중
-            val toBack = letter.id !in flipped
-            if (toBack) flipped += letter.id else flipped -= letter.id
-            if (toBack && read.add(letter.id)) {
-                playOpenLetterSfx()
-                onOpenLetter(letter)
-                holder.binding.textNew.isVisible = false
-            }
-            card.animate().rotationY(90f).setDuration(FLIP_HALF_MS).setInterpolator(AccelerateInterpolator())
-                .withEndAction {
-                    showFace(holder, toBack)
-                    card.rotationY = -90f
-                    card.animate().rotationY(0f).setDuration(FLIP_HALF_MS + 60).setInterpolator(DecelerateInterpolator()).start()
-                }
-                .start()
-        }
-
-        inner class Holder(val binding: ItemTreeLetterBinding) : RecyclerView.ViewHolder(binding.root)
-    }
-
-    private companion object {
-        const val FLIP_HALF_MS = 170L
+        inner class Holder(val binding: ItemPostcardGridBinding) : RecyclerView.ViewHolder(binding.root)
     }
 }

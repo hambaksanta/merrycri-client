@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.FirebaseRepository
 import com.hambaksanta.merrycri.data.SettingsStore
+import com.hambaksanta.merrycri.data.TreeStageStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,9 +16,14 @@ import kotlinx.coroutines.launch
 internal class SettingsViewModel(
     private val repository: FirebaseRepository,
     private val settings: SettingsStore,
+    private val treeStages: TreeStageStore,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SettingsState())
     val state = _state.asStateFlow()
+
+    // [A] 트리 삭제 진행 상태. 화면을 돌려도 이어지도록 ViewModel이 가진다
+    private val _deleteState = MutableStateFlow(DeleteTreeState.IDLE)
+    val deleteState = _deleteState.asStateFlow()
 
     init {
         loadNickname()
@@ -57,6 +63,27 @@ internal class SettingsViewModel(
         }
     }
 
+    /** [A] 서버에서 내 트리를 지우고, 기기에 남은 내 정보(닉네임·친구 코드·트리 단계 기억)도 지운다 */
+    fun deleteTree() {
+        if (_deleteState.value == DeleteTreeState.DELETING || _deleteState.value == DeleteTreeState.DONE) return
+        _deleteState.value = DeleteTreeState.DELETING
+        viewModelScope.launch {
+            try {
+                val uid = repository.uid
+                repository.deleteMyTree()
+                if (uid != null) {
+                    settings.clearUserProfile(uid)
+                    treeStages.clear(uid)
+                }
+                _deleteState.value = DeleteTreeState.DONE
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _deleteState.value = DeleteTreeState.FAILED
+            }
+        }
+    }
+
     private fun loadNickname() {
         _state.value = SettingsState(busy = true)
         viewModelScope.launch {
@@ -81,3 +108,6 @@ internal data class SettingsState(
     val canSubmit: Boolean
         get() = !busy && (original == null || (draft.length <= 12 && draft.isNotBlank() && draft.trim() != original))
 }
+
+/** [A] 트리 삭제: 대기 → 지우는 중 → 끝(온보딩으로) / 실패(다시 누를 수 있음) */
+internal enum class DeleteTreeState { IDLE, DELETING, DONE, FAILED }

@@ -19,6 +19,7 @@ class SettingsStore(private val context: Context) {
     private val bgmKey = booleanPreferencesKey("bgm_on")
     private val bgmVolumeKey = floatPreferencesKey("bgm_volume")
     private val sfxKey = booleanPreferencesKey("sfx_on")
+    private val sfxVolumeKey = floatPreferencesKey("sfx_volume") // [A] 설정 화면 효과음 크기
     private val nicknameKey = stringPreferencesKey("nickname")
     private val friendCodeKey = stringPreferencesKey("friend_code")
 
@@ -28,6 +29,8 @@ class SettingsStore(private val context: Context) {
     /** 배경음악 크기(0~1). 기본값 1(최대) */
     val bgmVolume: Flow<Float> = context.dataStore.data.map { it[bgmVolumeKey] ?: 1f }
     val sfxOn: Flow<Boolean> = context.dataStore.data.map { it[sfxKey] ?: true }
+    /** [A] 효과음 크기(0~1). 기본값 1(최대) */
+    val sfxVolume: Flow<Float> = context.dataStore.data.map { it[sfxVolumeKey] ?: 1f }
     val nickname: Flow<String?> = context.dataStore.data.map { it[nicknameKey] }
     val friendCode: Flow<String?> = context.dataStore.data.map { it[friendCodeKey] }
 
@@ -35,6 +38,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setBgmOn(on: Boolean) = context.dataStore.edit { it[bgmKey] = on }
     suspend fun setBgmVolume(volume: Float) = context.dataStore.edit { it[bgmVolumeKey] = volume.coerceIn(0f, 1f) }
     suspend fun setSfxOn(on: Boolean) = context.dataStore.edit { it[sfxKey] = on }
+    suspend fun setSfxVolume(volume: Float) = context.dataStore.edit { it[sfxVolumeKey] = volume.coerceIn(0f, 1f) }
     suspend fun setNickname(nickname: String) {
         context.dataStore.edit { it[nicknameKey] = nickname }
     }
@@ -43,6 +47,15 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit {
             it[nicknameKey] = nickname
             it[friendCodeKey] = friendCode
+        }
+    }
+
+    /** [A] 트리 삭제 후: 기기에 남은 내 닉네임·친구 코드·받은 편지 기록을 지운다 (소리·데모 설정은 그대로) */
+    suspend fun clearUserProfile(uid: String) {
+        context.dataStore.edit {
+            it.remove(nicknameKey)
+            it.remove(friendCodeKey)
+            it.remove(stringSetPreferencesKey("letter_arrivals_$uid"))
         }
     }
 
