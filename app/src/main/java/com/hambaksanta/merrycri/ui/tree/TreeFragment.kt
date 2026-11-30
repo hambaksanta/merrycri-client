@@ -176,7 +176,11 @@ class TreeFragment : Fragment() {
             stage = newStage
             applyStage(newStage)
         }
-        treeScene.setOrnaments(ornaments.map { it.type }) { index -> openLetters(ornaments.getOrNull(index)) }
+        treeScene.setOrnaments(
+            ornaments.map { it.type },
+            onClick = { index -> openLetters(ornaments.getOrNull(index)) },
+            onLongClick = { index -> openLetters(ornaments.getOrNull(index), bypassLock = true) },
+        )
         treeScene.setMailboxFull(count > 0 && letters?.any { !it.opened } != false)
 
         textStage.setText(TreeArt.nameRes(newStage))
