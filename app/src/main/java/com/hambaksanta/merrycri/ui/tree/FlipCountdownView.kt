@@ -96,15 +96,15 @@ class FlipCountdownView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        // 'D-' 카드 + 숫자 카드 8장 + 간격이 들어가게, 카드는 최대 32dp
-        val w = min(MAX_CARD_DP * density, width / UNITS)
+        // 'D-' 카드 + 숫자 카드 8장 + 간격이 폭의 [FILL]만 쓰게 (양옆에 숨 쉴 틈), 카드는 최대 32dp
+        val w = cardWidthFor(width)
         val h = titleHeight(w) + labelRowHeight(w) + w * 1.38f
         setMeasuredDimension(width, resolveSize(h.toInt(), heightMeasureSpec))
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        cardW = min(MAX_CARD_DP * density, w / UNITS)
+        cardW = cardWidthFor(w)
         cardH = cardW * 1.38f
         innerGap = cardW * 0.12f
         groupGap = cardW * 0.45f
@@ -185,6 +185,8 @@ class FlipCountdownView @JvmOverloads constructor(
         if (flipping) postInvalidateOnAnimation()
     }
 
+    private fun cardWidthFor(width: Int): Float = min(MAX_CARD_DP * density, width * FILL / UNITS)
+
     /** '크리스마스까지' 글자 크기: 카드 폭의 0.8 (태블릿 약 26dp) */
     private fun titleSize(card: Float): Float = max(14 * density, card * 0.8f)
 
@@ -249,6 +251,8 @@ class FlipCountdownView @JvmOverloads constructor(
         const val DIGITS = 8
         const val PREFIX = "D-"
         const val MAX_CARD_DP = 32f
+        /** 시계가 자기 폭에서 쓰는 비율. 나머지는 양옆 [알림]·[순위] 아이콘과의 틈 */
+        const val FILL = 0.9f
         /** 'D-' 카드 폭(숫자 카드 몇 장 분)과 그 뒤 간격 */
         const val PREFIX_UNITS = 1.35f
         const val PREFIX_GAP_UNITS = 0.3f
