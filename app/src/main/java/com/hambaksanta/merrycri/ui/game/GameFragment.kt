@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
@@ -44,6 +45,9 @@ class GameFragment : Fragment(), BreakoutListener {
     /** 순위 화면에 보여줄 트리 주인. 경쟁 모드면 그 친구, 연습 모드(하단 탭)면 내 트리. */
     private val rankOwnerUid get() = ownerUid ?: FirebaseAuth.getInstance().currentUser?.uid
     private val scoreAdapter by lazy { ScoreAdapter(FirebaseAuth.getInstance().currentUser?.uid) }
+
+    /** 하단 탭 바. 실제로 공이 움직이는 동안(플레이 중)에는 숨긴다. 담당: C */
+    private fun bottomNav(): BottomNavigationView? = activity?.findViewById(R.id.bottom_navigation)
 
     /**
      * 연습 모드(게임 탭)에서는 공용 BGM(app.audio)을 그대로 이어서 재생한다.
@@ -77,6 +81,11 @@ class GameFragment : Fragment(), BreakoutListener {
 
         binding.rankPlayButton.setOnClickListener {
             binding.rankOverlay.isVisible = false
+            binding.tutorialOverlay.isVisible = true
+            bottomNav()?.isVisible = false
+        }
+        binding.tutorialOverlay.setOnClickListener {
+            binding.tutorialOverlay.isVisible = false
             startPlaying()
         }
         setUpLeaderboardPreview()
@@ -98,19 +107,25 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.exitButton.setOnClickListener { onExitRequested() }
     }
 
-    /** 들어가자마자 순위 화면(+'게임 시작하기')을 보여준다. 연습 모드면 내 트리 순위, 경쟁 모드면 그 친구 순위. */
+    /**
+     * 들어가자마자 순위 화면(+'게임 시작하기')을 보여준다. 연습 모드면 내 트리 순위, 경쟁 모드면 그 친구 순위.
+     * '게임 시작하기'를 눌러도 바로 시작하지 않고, 튜토리얼(tutorial_overlay)을 한 번 보여준 뒤
+     * 거기서 다시 '게임 시작하기'를 눌러야 실제로 시작한다. 담당: C
+     */
     private fun showPreGameScreen() {
         binding.topBar.isVisible = false
         binding.timeIcon.isVisible = false
         binding.timeProgress.isVisible = false
         binding.rankOverlay.isVisible = true
+        bottomNav()?.isVisible = true
     }
 
-    /** 실제 플레이 시작. 이때만 상단 바(타이머·하트·점수·나가기)가 보인다. */
+    /** 실제 플레이 시작. 이때만 상단 바(타이머·하트·점수·나가기)가 보이고, 하단 탭은 숨긴다. */
     private fun startPlaying() {
         binding.topBar.isVisible = true
         binding.timeIcon.isVisible = true
         binding.timeProgress.isVisible = true
+        bottomNav()?.isVisible = false
         binding.breakoutView.start()
     }
 
@@ -128,7 +143,7 @@ class GameFragment : Fragment(), BreakoutListener {
      * 보낸다(다른 탭을 눌러서 나가는 것과 같은 모양). 담당: C
      */
     private fun onExitRequested() {
-        if (binding.rankOverlay.isVisible || binding.resultOverlay.isVisible) {
+        if (binding.rankOverlay.isVisible || binding.tutorialOverlay.isVisible || binding.resultOverlay.isVisible) {
             findNavController().navigate(R.id.navigation_tree)
             return
         }
@@ -155,7 +170,7 @@ class GameFragment : Fragment(), BreakoutListener {
         super.onResume()
         applyNightSystemBars()
         val b = _binding ?: return
-        if (!b.rankOverlay.isVisible && !b.resultOverlay.isVisible) {
+        if (!b.rankOverlay.isVisible && !b.tutorialOverlay.isVisible && !b.resultOverlay.isVisible) {
             b.breakoutView.resumeGame()
         }
         startGameBgm()
@@ -260,6 +275,7 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.topBar.isVisible = false
         binding.timeIcon.isVisible = false
         binding.timeProgress.isVisible = false
+        bottomNav()?.isVisible = true
         binding.resultScore.text = getString(R.string.game_score_format, finalScore)
         binding.resultNote.isVisible = false
         binding.resultOverlay.isVisible = true
