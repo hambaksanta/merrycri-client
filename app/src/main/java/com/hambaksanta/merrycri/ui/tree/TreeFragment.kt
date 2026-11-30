@@ -32,6 +32,7 @@ import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.AuthState
 import com.hambaksanta.merrycri.data.TreeStageStore
+import com.hambaksanta.merrycri.notify.NotificationInbox
 import com.hambaksanta.merrycri.data.model.Letter
 import com.hambaksanta.merrycri.data.model.Ornament
 import com.hambaksanta.merrycri.databinding.DialogTreeRankingBinding
@@ -97,6 +98,14 @@ class TreeFragment : Fragment() {
         binding.treeScene.setOnMailboxClick { openLetters(null) }
         binding.treeScene.setOnLongClickListener { openLetters(null, bypassLock = true); true }
         binding.buttonRanking.setOnClickListener { openRanking() }
+        binding.buttonInbox.setOnClickListener { openInbox() }
+        // 알림함 종 위 숫자: 알림이 새로 쌓이거나 알림함을 열면 바로 바뀐다
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                NotificationInbox.refresh(requireContext())
+                NotificationInbox.unread.collect(::showInboxBadge)
+            }
+        }
         if (BuildConfig.DEBUG) {
             // 시연용: 단계 이름을 길게 누르면 한 단계 아래에서 지금 단계로 자라는 연출을 미리 본다
             binding.textStage.setOnLongClickListener {
@@ -112,6 +121,7 @@ class TreeFragment : Fragment() {
             topBarY = tabTop + insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
             binding.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = topBarY }
             binding.buttonRanking.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = topBarY }
+            binding.layoutBell.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = topBarY }
             insets
         }
         binding.layoutTree.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
@@ -272,8 +282,8 @@ class TreeFragment : Fragment() {
     private var topBarY = 0
 
     /**
-     * 넘김 시계 양옆을 [순위] 트로피 폭만큼 비워 가운데 둔다. 화면이 좁아 시계가 너무 작아지면
-     * 시계는 화면 폭을 다 쓰고 트로피는 시계 바로 아래 오른쪽으로 내린다. 레이아웃을 바꿨으면 true.
+     * 넘김 시계 양옆을 왼쪽 [알림] 종·오른쪽 [순위] 트로피 폭만큼 비워 가운데 둔다. 화면이 좁아 시계가 너무 작아지면
+     * 시계는 화면 폭을 다 쓰고 종·트로피는 시계 바로 아래 양쪽으로 내린다. 레이아웃을 바꿨으면 true.
      */
     private fun placeTopBar(rootWidth: Int, density: Float): Boolean {
         val b = _binding ?: return false
@@ -287,10 +297,12 @@ class TreeFragment : Fragment() {
             b.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { leftMargin = side; rightMargin = side }
             changed = true
         }
-        val trophyLp = b.buttonRanking.layoutParams as ViewGroup.MarginLayoutParams
-        if (trophyTop > 0 && trophyLp.topMargin != trophyTop) {
-            b.buttonRanking.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = trophyTop }
-            changed = true
+        for (corner in listOf(b.buttonRanking, b.layoutBell)) {
+            val lp = corner.layoutParams as ViewGroup.MarginLayoutParams
+            if (trophyTop > 0 && lp.topMargin != trophyTop) {
+                corner.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = trophyTop }
+                changed = true
+            }
         }
         return changed
     }
@@ -377,7 +389,7 @@ class TreeFragment : Fragment() {
     }
 
     private fun stormContent(): List<View> = with(binding) {
-        listOf(treeScene, layoutHeader, flipCountdown, buttonRanking)
+        listOf(treeScene, layoutHeader, flipCountdown, buttonRanking, layoutBell)
     }
 
     // ---------------------------------------------------------------- 성장 연출
@@ -403,7 +415,7 @@ class TreeFragment : Fragment() {
 
     /** 트리 탭이 맨 앞이고 편지 시트·순위 팝업이 닫혀 있을 때만 (알림으로 이미 성장 연출이 떠 있으면 건너뜀) */
     private fun canOpenGrowIntro(): Boolean =
-        _binding != null && sheet?.isShowing != true && postcard?.isShowing != true && rankingDialog?.isShowing != true &&
+        _binding != null && sheet?.isShowing != true && postcard?.isShowing != true && inboxDialog?.isShowing != true && rankingDialog?.isShowing != true &&
             findNavController().currentDestination?.id == R.id.navigation_tree
 
     private fun openGrowIntro(from: Int, to: Int) {
@@ -489,6 +501,27 @@ class TreeFragment : Fragment() {
         dialog.show()
     }
 
+    // ---------------------------------------------------------------- 알림함 (A)
+
+    private var inboxDialog: NotificationsDialog? = null
+
+    /** 푸시로 보낸 알림을 모아 본다. 열면 전부 확인함 + 휴대폰 알림창·앱 아이콘 뱃지 지움 */
+    private fun openInbox() {
+        if (inboxDialog?.isShowing == true) return
+        val dialog = NotificationsDialog(requireContext())
+        inboxDialog = dialog
+        dialog.setOnDismissListener { if (inboxDialog === dialog) inboxDialog = null }
+        dialog.show()
+    }
+
+    private fun showInboxBadge(count: Int) {
+        val b = _binding ?: return
+        b.textInboxBadge.isVisible = count > 0
+        b.textInboxBadge.text = if (count > 99) "99+" else count.toString()
+        b.buttonInbox.contentDescription =
+            if (count > 0) getString(R.string.inbox_cd_unread, count) else getString(R.string.inbox_cd)
+    }
+
     // ---------------------------------------------------------------- 순위 (#50)
 
     /** 내 트리 미니게임 순위 팝업. 열려 있는 동안 점수가 바뀌면 바로 반영하고, [닫기]로 닫는다 */
@@ -547,6 +580,8 @@ class TreeFragment : Fragment() {
         sheet = null
         postcard?.dismiss()
         postcard = null
+        inboxDialog?.dismiss()
+        inboxDialog = null
         rankingDialog = null
         _binding = null
         super.onDestroyView()

@@ -209,6 +209,14 @@
     <string name="postcard_flip_hint">엽서를 누르면 빙글 뒤집혀요</string>
     <string name="tree_countdown_cd">크리스마스까지 남은 시간</string>
     <string name="tree_countdown_title">크리스마스까지</string>
+    <!-- [A] 트리 탭 왼쪽 위 알림함 -->
+    <string name="inbox_cd">알림함</string>
+    <string name="inbox_cd_unread">알림함, 새 알림 %1$d개</string>
+    <string name="inbox_title">알림</string>
+    <string name="inbox_new">NEW</string>
+    <string name="inbox_sub_new">새 알림 %1$d개</string>
+    <string name="inbox_sub_none">모두 확인했어요</string>
+    <string name="inbox_empty">아직 받은 알림이 없어요.\n친구가 편지를 남기거나 트리가 자라면 여기에 모여요.</string>
     <string name="tree_letters_sub_locked">편지는 크리스마스에 열려요</string>
     <string name="tree_letters_locked_title">크리스마스에 열려요</string>
     <string name="tree_letters_locked_dday">D-%1$d</string>
