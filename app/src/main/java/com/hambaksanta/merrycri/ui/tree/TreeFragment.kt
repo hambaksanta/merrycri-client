@@ -345,7 +345,9 @@ class TreeFragment : Fragment() {
         val b = _binding ?: return false
         val icon = (rootWidth * ICON_FRACTION).coerceIn(MIN_ICON_DP * density, MAX_ICON_DP * density).toInt()
         val edge = (6 * density).toInt()
-        val side = edge + icon + (8 * density).toInt()
+        // 아이콘과 시계 사이 틈도 화면 폭에 비례 (좁은 폰에서도 붙어 보이지 않게)
+        val gap = max(12 * density, rootWidth * ICON_GAP_FRACTION).toInt()
+        val side = edge + icon + gap
         var changed = false
         val clockLp = b.flipCountdown.layoutParams as ViewGroup.MarginLayoutParams
         if (clockLp.leftMargin != side || clockLp.rightMargin != side) {
@@ -663,9 +665,11 @@ class TreeFragment : Fragment() {
         const val ART_W = 320f
         const val ART_H = 380f
         const val GROUND_Y = 334f
-        /** 맨 위 종·트로피 크기 = 화면 폭 × 이 비율 (태블릿 600dp → 93dp) */
-        const val ICON_FRACTION = 0.155f
-        const val MIN_ICON_DP = 52f
+        /** 맨 위 종·트로피 크기 = 화면 폭 × 이 비율 (태블릿 600dp → 90dp, 폰 390dp → 약 58dp) */
+        const val ICON_FRACTION = 0.15f
+        /** 아이콘과 넘김 시계 사이 틈 = 화면 폭 × 이 비율 (최소 12dp) */
+        const val ICON_GAP_FRACTION = 0.035f
+        const val MIN_ICON_DP = 46f
         const val MAX_ICON_DP = 93f
         /** 아래 이름·단계 글: 화면 아래(하단 탭 위)에서 띄우는 거리, 땅(트리 밑동)과의 거리 */
         const val BOTTOM_PAD_DP = 44
