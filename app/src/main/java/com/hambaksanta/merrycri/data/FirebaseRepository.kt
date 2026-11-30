@@ -337,23 +337,35 @@ class FirebaseRepository(context: Context) {
     suspend fun hasWrittenLetter(ownerUid: String): Boolean = requireDatabase()
         .child(ORNAMENTS).child(ownerUid).child(requireUid()).get().awaitResult().exists()
 
-    /** 편지를 쓴 트리의 최고점을 기존 점수보다 높을 때만 저장한다. */
+    /**
+     * 편지를 쓴 트리의 최고점을 기존 점수보다 높을 때만 올리고, 닉네임은 최고점 경신 여부와
+     * 상관없이 항상 지금 닉네임으로 맞춰 둔다. 예전에는 점수를 못 깨면 트랜잭션 자체가
+     * abort되어 닉네임도 같이 안 바뀌는 바람에, 닉네임을 바꿔도 리더보드엔 예전 이름이
+     * 그대로 남는 문제가 있었다.
+     */
     suspend fun saveBestScore(ownerUid: String, score: Int): Boolean {
         require(score >= 0) { "score must not be negative" }
         val writerUid = requireUid()
         val nickname = getCurrentUser()?.nickname
             ?: throw IllegalStateException("user profile not found")
         val scoreRef = requireDatabase().child(SCORES).child(ownerUid).child(writerUid)
+        var isNewBest = false
         return suspendCancellableCoroutine { continuation ->
             scoreRef.runTransaction(
                 object : Transaction.Handler {
                     override fun doTransaction(currentData: MutableData): Transaction.Result {
-                        val oldBest = currentData.child("best").getValue(Long::class.java)?.toInt() ?: -1
-                        if (score <= oldBest) return Transaction.abort()
+                        val oldBest = currentData.child("best").getValue(Long::class.java)?.toInt()
+                        isNewBest = oldBest == null || score > oldBest
+                        val best = if (isNewBest) score else oldBest
+                        val updatedAt = if (isNewBest) {
+                            ServerValue.TIMESTAMP
+                        } else {
+                            currentData.child("updatedAt").getValue(Long::class.java) ?: ServerValue.TIMESTAMP
+                        }
                         currentData.value = mapOf(
                             "nickname" to nickname,
-                            "best" to score,
-                            "updatedAt" to ServerValue.TIMESTAMP,
+                            "best" to best,
+                            "updatedAt" to updatedAt,
                         )
                         return Transaction.success(currentData)
                     }
@@ -365,7 +377,7 @@ class FirebaseRepository(context: Context) {
                     ) {
                         if (!continuation.isActive) return
                         if (error != null) continuation.resumeWithException(error.toException())
-                        else continuation.resume(committed)
+                        else continuation.resume(committed && isNewBest)
                     }
                 },
             )
