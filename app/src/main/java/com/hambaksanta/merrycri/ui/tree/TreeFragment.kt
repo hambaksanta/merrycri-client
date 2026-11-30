@@ -104,6 +104,8 @@ class TreeFragment : Fragment() {
         binding.treeScene.setOnLongClickListener { openLetters(null, bypassLock = true); true }
         binding.buttonRanking.setOnClickListener { openRanking() }
         binding.buttonInbox.setOnClickListener { openInbox() }
+        binding.textMessage.background =
+            SpeechBubbleDrawable(ContextCompat.getColor(requireContext(), R.color.white), resources.displayMetrics.density)
         // 알림함 종 위 숫자: 알림이 새로 쌓이거나 알림함을 열면 바로 바뀐다
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -234,17 +236,16 @@ class TreeFragment : Fragment() {
         weather.setStage(s)
         treeScene.setStage(s)
 
+        // 위 넘김 시계 글자는 밤하늘(Lv4·5)에서 흰색. 이름·단계 글은 늘 밝은 눈밭 위라 진한 글자, 말풍선은 흰 바탕에 진한 글자
         val onDark = s >= 4
-        val text = ContextCompat.getColor(requireContext(), if (onDark) R.color.white else R.color.ink)
-        val sub = ContextCompat.getColor(requireContext(), if (onDark) R.color.night_text_muted else R.color.ink_muted)
-        textOwner.setTextColor(text)
-        textStage.setTextColor(text)
+        val ink = ContextCompat.getColor(requireContext(), R.color.ink)
+        textOwner.setTextColor(ink)
+        textStage.setTextColor(ink)
         flipCountdown.setOnDark(onDark)
         (activity as? com.hambaksanta.merrycri.MainActivity)?.setTreeBackdrop(groundFill(s))
-        // 진행바 바탕: 밝은 하늘에는 진한 반투명, 밤하늘에는 흰 반투명
-        progressStage.trackColor = if (onDark) 0x40FFFFFF else 0x331E2A28
-        textMessage.setTextColor(sub)
-        textProgress.setTextColor(text)
+        viewGround.background = groundFill(s)
+        progressStage.trackColor = 0x331E2A28
+        textProgress.setTextColor(ink)
         if (isResumed) applySystemBars()
     }
 
@@ -256,7 +257,13 @@ class TreeFragment : Fragment() {
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = stage <= 3
     }
 
-    /** 트리 밑동이 하늘 그림의 땅(y=334/380)에 닿게 (하늘은 화면을 꽉 채우도록 centerCrop) */
+    /**
+     * 화면 배치 (모두 화면 크기에 비례 → 폰·태블릿이 같은 비율로 보인다)
+     * 1) 맨 위 줄: [알림] 종 · 넘김 시계 · [순위] 트로피 (placeTopBar)
+     * 2) 아래 눈밭: 이름·단계·진행바. 이 글이 눈밭 위에 오도록 하늘 그림을 위로 올리고, 드러난 아래는 눈밭 색으로
+     * 3) 트리: 시계 아래부터 땅까지 꽉 차게, 밑동은 하늘 그림의 땅(y=334/380)에
+     * 4) 말풍선: 트리 오른쪽 위 (placeBubble)
+     */
     private fun alignToGround() {
         val b = _binding ?: return
         val sky = b.imageSky
@@ -266,20 +273,31 @@ class TreeFragment : Fragment() {
         val density = resources.displayMetrics.density
         if (sky.width == 0 || sky.height == 0) return
 
-        // 1) 하늘 그림의 땅(y=334/380) 위치 (하늘은 화면을 꽉 채우도록 centerCrop)
-        val scale = max(sky.width / ART_W, sky.height / ART_H)
-        val groundY = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
-
-        // 2) 맨 위 줄: 넘김 시계와 [순위] 트로피가 겹치지 않게
+        // 1) 맨 위 줄
         if (placeTopBar(root.width, density)) return
         val clockBottom = b.flipCountdown.bottom.toFloat()
         val headerH = b.layoutHeader.height.toFloat()
         if (headerH <= 0f) return
 
-        // 3) 트리를 크게: 넘김 시계 아래에 이름·단계 글이 들어갈 자리를 남기고 땅까지 꽉 차게.
-        //    너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
-        val gap = HEADER_GAP_DP * density
-        val maxH = (groundY - clockBottom - headerH - 2 * gap) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
+        // 2) 아래 눈밭의 이름·단계 글과 땅 높이. 하늘 그림(centerCrop)의 땅이 그보다 아래면 그만큼 그림을 올린다
+        val scale = max(sky.width / ART_W, sky.height / ART_H)
+        val naturalGround = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
+        val headerTop = root.height - BOTTOM_PAD_DP * density - headerH
+        val groundY = min(naturalGround, headerTop - GROUND_GAP_DP * density)
+        val shift = naturalGround - groundY
+        sky.translationY = -shift
+        val groundH = if (shift > 0f) shift.toInt() + (2 * density).toInt() else 0
+        if (b.viewGround.layoutParams.height != groundH) {
+            b.viewGround.updateLayoutParams<ViewGroup.LayoutParams> { height = groundH }
+        }
+        val headerLp = b.layoutHeader.layoutParams as ViewGroup.MarginLayoutParams
+        if (kotlin.math.abs(headerLp.topMargin - headerTop.toInt()) > 1) {
+            b.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop.toInt() }
+            return // 다시 그려진 뒤 이어서
+        }
+
+        // 3) 트리를 크게: 넘김 시계 아래부터 땅까지 꽉 차게. 너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
+        val maxH = (groundY - clockBottom - TREE_TOP_GAP_DP * density) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
         val w = min(maxH * ART_W / ART_H, root.width * 1.12f).coerceAtLeast(MIN_SCENE_DP * density)
         val sceneW = w.toInt()
         val sceneH = (w * ART_H / ART_W).toInt()
@@ -294,38 +312,56 @@ class TreeFragment : Fragment() {
         if (scene.height == 0) return
         scene.translationY = groundY - (scene.top + scene.height * TreeArt.TREE_BASE_Y)
 
-        // 4) 이름·단계 글: 넘김 시계와 트리 꼭대기 사이 한가운데
+        // 4) 말풍선
         val treeTop = groundY - sceneH * (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
-        val headerTop = (clockBottom + (treeTop - clockBottom - headerH) / 2f).toInt().coerceAtLeast((clockBottom + gap).toInt())
-        val headerLp = b.layoutHeader.layoutParams as ViewGroup.MarginLayoutParams
-        if (kotlin.math.abs(headerLp.topMargin - headerTop) > 1) {
-            b.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop }
-        }
+        placeBubble(root.width, (scene.left + scene.right) / 2f, sceneW, treeTop, groundY, clockBottom, density)
+    }
+
+    /**
+     * 트리 오른쪽 위에 말풍선. 꼬리(왼쪽 아래)가 트리 쪽을 향하고, 화면 오른쪽 끝·넘김 시계와는 겹치지 않게.
+     * 위치는 translation으로만 옮긴다 (다시 배치하지 않음)
+     */
+    private fun placeBubble(rootW: Int, treeCenterX: Float, sceneW: Int, treeTop: Float, groundY: Float, clockBottom: Float, density: Float) {
+        val bubble = _binding?.textMessage ?: return
+        if (bubble.width == 0) return
+        val edge = 14 * density
+        val x = (treeCenterX + sceneW * BUBBLE_X_FRACTION).coerceAtMost(rootW - edge - bubble.width).coerceAtLeast(edge)
+        val bottom = treeTop + (groundY - treeTop) * BUBBLE_Y_FRACTION
+        val y = (bottom - bubble.height).coerceAtLeast(clockBottom + 8 * density)
+        bubble.translationX = x
+        bubble.translationY = y
+        bubble.visibility = View.VISIBLE // 자리를 잡은 뒤에 보인다 (처음 왼쪽 위에 잠깐 보이지 않게)
     }
 
     /** 상태바 아래 맨 위 줄의 높이 (insets를 받으면 정해짐) */
     private var topBarY = 0
 
     /**
-     * 넘김 시계 양옆을 왼쪽 [알림] 종·오른쪽 [순위] 트로피 폭만큼 비워 가운데 둔다. 화면이 좁아 시계가 너무 작아지면
-     * 시계는 화면 폭을 다 쓰고 종·트로피는 시계 바로 아래 양쪽으로 내린다. 레이아웃을 바꿨으면 true.
+     * 맨 위 줄: 왼쪽 [알림] 종 · 가운데 넘김 시계 · 오른쪽 [순위] 트로피.
+     * 종·트로피 크기는 화면 폭에 비례(태블릿 93dp, 폰은 그만큼 작게), 시계는 둘 사이 폭에 맞춰 카드 크기가 정해진다.
+     * 종·트로피는 시계 높이의 가운데에 맞춘다. 레이아웃을 바꿨으면 true.
      */
     private fun placeTopBar(rootWidth: Int, density: Float): Boolean {
         val b = _binding ?: return false
-        val trophy = resources.getDimensionPixelSize(R.dimen.tree_ranking_size) + (10 * density).toInt()
-        val wide = rootWidth - 2 * trophy >= MIN_CLOCK_DP * density
-        val side = if (wide) trophy else (12 * density).toInt()
-        val trophyTop = if (wide) topBarY else b.flipCountdown.bottom
+        val icon = (rootWidth * ICON_FRACTION).coerceIn(MIN_ICON_DP * density, MAX_ICON_DP * density).toInt()
+        val edge = (6 * density).toInt()
+        val side = edge + icon + (8 * density).toInt()
         var changed = false
         val clockLp = b.flipCountdown.layoutParams as ViewGroup.MarginLayoutParams
         if (clockLp.leftMargin != side || clockLp.rightMargin != side) {
             b.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { leftMargin = side; rightMargin = side }
             changed = true
         }
-        for (corner in listOf(b.buttonRanking, b.layoutBell)) {
+        val clockH = b.flipCountdown.height
+        val iconTop = topBarY + if (clockH > icon) (clockH - icon) / 2 else 0
+        for (corner in listOf(b.layoutBell, b.buttonRanking)) {
             val lp = corner.layoutParams as ViewGroup.MarginLayoutParams
-            if (trophyTop > 0 && lp.topMargin != trophyTop) {
-                corner.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = trophyTop }
+            if (lp.width != icon || lp.height != icon || lp.topMargin != iconTop) {
+                corner.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    width = icon
+                    height = icon
+                    topMargin = iconTop
+                }
                 changed = true
             }
         }
@@ -414,7 +450,7 @@ class TreeFragment : Fragment() {
     }
 
     private fun stormContent(): List<View> = with(binding) {
-        listOf(treeScene, layoutHeader, flipCountdown, buttonRanking, layoutBell)
+        listOf(treeScene, layoutHeader, textMessage, flipCountdown, buttonRanking, layoutBell)
     }
 
     // ---------------------------------------------------------------- 성장 연출
@@ -627,13 +663,21 @@ class TreeFragment : Fragment() {
         const val ART_W = 320f
         const val ART_H = 380f
         const val GROUND_Y = 334f
-        /** 이름·단계 글 위아래 최소 여백 */
-        const val HEADER_GAP_DP = 16
-        /** 이보다 좁아지면 넘김 시계를 화면 폭에 맞추고 트로피를 아래로 내린다 */
-        const val MIN_CLOCK_DP = 300
+        /** 맨 위 종·트로피 크기 = 화면 폭 × 이 비율 (태블릿 600dp → 93dp) */
+        const val ICON_FRACTION = 0.155f
+        const val MIN_ICON_DP = 52f
+        const val MAX_ICON_DP = 93f
+        /** 아래 이름·단계 글: 화면 아래(하단 탭 위)에서 띄우는 거리, 땅(트리 밑동)과의 거리 */
+        const val BOTTOM_PAD_DP = 44
+        const val GROUND_GAP_DP = 60
+        /** 넘김 시계와 트리 꼭대기 사이 */
+        const val TREE_TOP_GAP_DP = 24
+        /** 말풍선: 트리 가운데에서 오른쪽으로 트리 폭의 이만큼, 아래 끝은 트리 꼭대기~땅의 이만큼 */
+        const val BUBBLE_X_FRACTION = 0.16f
+        const val BUBBLE_Y_FRACTION = 0.3f
         /** 트리 그림에서 가장 높은 곳(별 끝)이 대략 위에서 이만큼 — 트리 크기를 정할 때 씀 */
         const val TREE_TOP_FRACTION = 36f / 380f
-        const val MIN_SCENE_DP = 300
+        const val MIN_SCENE_DP = 240
         /** 하늘 그림 맨 아래 눈밭 색 (Lv1~3) */
         val GROUND_COLORS = intArrayOf(0, 0xFFD3DAE2.toInt(), 0xFFD2DEE8.toInt(), 0xFFE2D8EA.toInt())
         const val STORM_LOADING_HINT_MS = 350L
