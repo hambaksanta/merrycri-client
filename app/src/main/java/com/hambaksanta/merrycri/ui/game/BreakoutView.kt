@@ -231,11 +231,12 @@ class BreakoutView @JvmOverloads constructor(
 
     /**
      * 레벨(=깬 보드 수)에 따라 벽돌 배치 모양을 바꿔서 매번 같은 네모 그리드가 반복되지 않게 한다.
-     * 0: 꽉 찬 네모 그리드에서 하트 모양 자리만 벽돌 없이 비워 둠(빈칸이 하트를 그림),
+     * 0: 꽉 찬 네모 그리드에서 하트를 그리는 선(테두리)만 벽돌을 비워 둠 — 하트 안쪽과 바깥쪽은
+     * 그대로 다 채워져 있고, 하트 모양 윤곽선 자리만 빈칸이 됨.
      * 1: 가운데가 넓은 트리(다이아몬드) 모양, 2: 체크무늬(구멍 뚫린 패턴). 3개를 순환.
      */
     private fun isCellFilled(row: Int, col: Int, pattern: Int): Boolean = when (pattern) {
-        0 -> !isHeartCell(row, col)
+        0 -> !isHeartLine(row, col)
         1 -> {
             val midRow = (rows - 1) / 2f
             val maxDist = midRow.coerceAtLeast(1f)
@@ -247,11 +248,11 @@ class BreakoutView @JvmOverloads constructor(
     }
 
     /**
-     * rows(13)행 기준 하트 자리: 맨 윗줄은 두 봉우리(가운데가 파인 노치), 그 아래는 점점
-     * 좁아지며 맨 아랫줄에서 뾰족한 한 칸으로 끝난다. 이 자리는 벽돌을 비워 하트를 그린다.
-     * rows가 13이 아니면 비율로 맞춰 계산한다.
+     * rows(13)행 기준 하트 윤곽선: 각 줄에서 하트 곡선이 지나는 좌우 두 칸만 표시한다(= 그
+     * 줄의 하트 너비 양 끝). 맨 윗줄은 두 봉우리(가운데가 파인 노치) 자리, 맨 아랫줄은 뾰족한
+     * 한 칸(하트 끝점)이 된다. rows가 13이 아니면 비율로 맞춰 계산한다.
      */
-    private fun isHeartCell(row: Int, col: Int): Boolean {
+    private fun isHeartLine(row: Int, col: Int): Boolean {
         val t = row / (rows - 1).coerceAtLeast(1).toFloat()
         if (t < 0.08f) {
             val quarter = cols / 4f
@@ -264,7 +265,7 @@ class BreakoutView @JvmOverloads constructor(
             else -> 1
         }
         val margin = ((cols - width) / 2f).toInt()
-        return col >= margin && col < cols - margin
+        return col == margin || col == cols - 1 - margin
     }
 
     /** 처음 탭하면 호출. */
