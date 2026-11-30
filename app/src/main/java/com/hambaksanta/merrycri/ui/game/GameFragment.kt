@@ -233,10 +233,9 @@ class GameFragment : Fragment(), BreakoutListener {
     }
 
     private fun pauseGameBgm() {
-        if (ownerUid == null) {
-            app.audio.pause()
-            return
-        }
+        // [A] 연습 모드(게임 탭)에서는 공용 BGM을 멈추지 않는다. 여기서 멈추면 다른 탭으로 옮길 때 음악이 꺼진 채로 남았다.
+        //     앱을 내려 둘 때는 MainActivity.onStop이 따로 멈춘다.
+        if (ownerUid == null) return
         gameBgmPlayer?.takeIf { it.isPlaying }?.pause()
     }
 

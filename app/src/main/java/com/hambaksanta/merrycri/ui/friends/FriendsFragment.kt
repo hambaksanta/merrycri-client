@@ -22,6 +22,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.databinding.FragmentFriendsBinding
+import com.hambaksanta.merrycri.ui.common.InputBoxAlign
 import com.hambaksanta.merrycri.ui.game.GameFragment
 import com.hambaksanta.merrycri.ui.letter.FriendTreeFragment
 import com.hambaksanta.merrycri.ui.letter.WriteFragment
@@ -61,6 +62,7 @@ class FriendsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.friendList.adapter = friendAdapter
+        InputBoxAlign.match(binding.addFriendButton, binding.friendCodeInputLayout) // [A] [추가]를 입력 상자와 위·아래 딱 맞게
         binding.addFriendButton.setOnClickListener {
             binding.friendCodeInputLayout.error = null
             viewModel.addFriend(binding.friendCodeInput.text?.toString().orEmpty())

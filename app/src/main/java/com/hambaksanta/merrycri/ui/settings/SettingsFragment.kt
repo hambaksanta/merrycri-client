@@ -24,6 +24,7 @@ import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.TreeStageStore
 import com.hambaksanta.merrycri.databinding.FragmentSettingsBinding
 import com.hambaksanta.merrycri.notify.NotificationInbox
+import com.hambaksanta.merrycri.ui.common.InputBoxAlign
 import com.hambaksanta.merrycri.ui.tree.TreeTutorial
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -48,6 +49,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.nicknameInput.isSaveEnabled = false
         binding.nicknameInput.doAfterTextChanged { viewModel.editNickname(it?.toString().orEmpty()) }
         binding.saveButton.setOnClickListener { viewModel.submit() }
+        InputBoxAlign.match(binding.saveButton, binding.nicknameInputLayout) // [A] [저장]을 입력 상자와 위·아래 딱 맞게
         bindSound(binding)
         binding.buttonDeleteTree.setOnClickListener { confirmDeleteTree() }
         // [A] 튜토리얼 다시 보기: 본 기록을 지우고 트리 탭으로 (트리 탭이 안내를 띄움)

@@ -48,7 +48,8 @@
                 android:paddingTop="@dimen/space_12"
                 android:paddingBottom="@dimen/space_8">
 
-                <!-- 칸 위쪽(떠 있는 '닉네임' 글자 자리)과 아래 글자 수 자리를 피해서, [저장]을 입력 상자와 같은 높이에 맞춘다 -->
+                <!-- [저장]은 SettingsFragment에서 입력 상자 테두리와 위·아래를 딱 맞춘다 (InputBoxAlign).
+                     칸 위쪽 떠 있는 '닉네임' 글자 자리와 아래 글자 수 자리는 피해서 상자에만 맞춤 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -56,6 +57,7 @@
                     android:orientation="horizontal">
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/nickname_input_layout"
                         style="@style/Widget.MerryCri.TextInput"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -78,7 +80,6 @@
                         android:layout_width="wrap_content"
                         android:layout_height="52dp"
                         android:layout_marginStart="@dimen/space_12"
-                        android:layout_marginTop="6dp"
                         android:minWidth="76dp"
                         android:minHeight="0dp"
                         android:text="@string/settings_nickname_save" />

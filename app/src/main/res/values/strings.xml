@@ -46,7 +46,7 @@
 
     <!-- 친구 목록 줄에 같이 보여주는 그 친구 트리의 미니게임 1등 점수. 담당: C (리더보드 연동) -->
     <string name="friends_top_score_format">🏆 %1$s님 %2$d점</string>
-    <string name="friends_no_score_yet">아직 플레이한 사람이 없어요 · 내가 1등 도전!</string>
+    <string name="friends_no_score_yet">🏆 첫 1등에 도전!</string> <!-- [A] 친구 카드 말풍선에 들어가게 짧게 -->
     <string name="friends_loading_score">점수 불러오는 중…</string>
 
     <!-- 리더보드(친구 트리) 화면. 담당: C -->
@@ -221,6 +221,9 @@
     <string name="tree_letters_button">📬 받은 편지 %1$d통</string>
     <string name="tree_letters_button_empty">📭 아직 받은 편지가 없어요</string>
     <string name="tree_letters_title">받은 편지 %1$d통</string>
+    <!-- [A] 트리의 장식을 눌렀을 때 팝업 제목: 그 장식을 단 친구 -->
+    <string name="tree_letters_from_title">%1$s님에게서 온 편지</string>
+    <string name="tree_letters_from_title_unknown">친구에게서 온 편지</string>
     <string name="tree_letters_sub_open">엽서를 누르면 크게 펼쳐서 뒤집어 읽을 수 있어요</string>
     <string name="postcard_flip_hint">엽서를 누르면 빙글 뒤집혀요</string>
     <string name="tree_countdown_cd">크리스마스까지 남은 시간</string>

@@ -137,13 +137,14 @@
             android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- [A] 높이·위치는 FriendsFragment에서 입력 상자 테두리에 딱 맞춘다 (InputBoxAlign) -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/add_friend_button"
         style="@style/Widget.MerryCri.Button"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
         android:minWidth="88dp"
+        android:minHeight="0dp"
         android:text="@string/friends_add"
         app:layout_constraintBottom_toBottomOf="@id/friend_code_input_layout"
         app:layout_constraintEnd_toEndOf="parent"
