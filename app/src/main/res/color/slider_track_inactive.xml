@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/color/slider_track_inactive.xml · 소리 크기 막대(빈 쪽) · 담당: A -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#FFEEEAE4" android:state_enabled="false" />
+    <item android:color="@color/line" />
+</selector>

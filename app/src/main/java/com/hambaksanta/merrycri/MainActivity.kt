@@ -4,6 +4,7 @@ package com.hambaksanta.merrycri
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -44,6 +45,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val app get() = application as MerryCriApp
     private val treeStages by lazy { TreeStageStore(this) }
+    /** [A] 트리 탭일 때 하단 탭 둘레 바탕 (하늘 그림 맨 아래 눈밭 색). 다른 탭은 크림색 */
+    private var treeBackdrop: Drawable? = null
     private val requestNotificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -82,6 +85,7 @@ class MainActivity : AppCompatActivity() {
         // 첫 화면·온보딩에서는 하단 탭을 숨긴다
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.bottomNavigation.isVisible = destination.id !in FULL_SCREEN_DESTINATIONS
+            applyBackdrop(destination.id)
             if (destination.id == R.id.navigation_tree) {
                 binding.root.post {
                     if (!isFinishing && !isDestroyed && navController.currentDestination?.id == R.id.navigation_tree) {
@@ -172,6 +176,21 @@ class MainActivity : AppCompatActivity() {
         (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.navController
 
     private fun currentDestinationId(): Int? = navController()?.currentDestination?.id
+
+    /** [A] 트리 탭: 하단 탭 둘레(바 위·옆·아래)를 하늘의 눈밭 색으로 칠해 바 뒤 띠가 안 보이게. 단계가 바뀔 때 TreeFragment가 부른다 */
+    fun setTreeBackdrop(drawable: Drawable) {
+        treeBackdrop = drawable
+        applyBackdrop()
+    }
+
+    private fun applyBackdrop(destinationId: Int? = currentDestinationId()) {
+        val backdrop = treeBackdrop
+        if (destinationId == R.id.navigation_tree && backdrop != null) {
+            binding.root.background = backdrop
+        } else {
+            binding.root.setBackgroundColor(ContextCompat.getColor(this, R.color.cream))
+        }
+    }
 
     private fun requestLetterNotificationsOnce() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

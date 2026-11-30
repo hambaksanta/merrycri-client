@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- res/layout/fragment_settings.xml -->
+<!-- res/layout/fragment_settings.xml
+     [A] 설정 화면: 제목 '설정' → 닉네임 변경 → 음악(배경음악·효과음 켜기, 크기) → 트리 삭제하기
+     켜기를 끄면 아래 크기 막대와 글자가 회색으로 바뀌고 움직일 수 없다 (SettingsFragment.bindSound) -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -17,96 +19,237 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/settings_nickname_title"
-            android:textAppearance="@style/TextAppearance.MerryCri.Title" />
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/settings_title"
+            android:textAppearance="@style/TextAppearance.MerryCri.Title"
+            android:textSize="26sp" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MerryCri.TextInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            android:hint="@string/onboarding_nickname_hint"
-            app:counterEnabled="true"
-            app:counterMaxLength="12">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/nickname_input"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textPersonName"
-                android:singleLine="true" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/save_button"
-            style="@style/Widget.MerryCri.Button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            android:text="@string/settings_nickname_save" />
-
-        <ProgressBar
-            android:id="@+id/progress"
-            style="?android:attr/progressBarStyleSmall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/space_12" />
-
-        <TextView
-            android:id="@+id/status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
-            android:accessibilityLiveRegion="polite"
-            android:visibility="gone" />
-
-        <!-- 배경음악 (담당: C) -->
+        <!-- 닉네임 변경 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_24"
-            android:text="@string/settings_bgm_label"
-            android:textAppearance="@style/TextAppearance.MerryCri.Title" />
+            android:layout_marginStart="@dimen/space_4"
+            android:text="@string/settings_nickname_title"
+            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
 
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_marginTop="@dimen/space_8">
 
-            <TextView
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/settings_bgm_on_label"
-                android:textAppearance="@style/TextAppearance.MerryCri.Body" />
+                android:orientation="vertical"
+                android:padding="@dimen/space_16">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switch_bgm_on"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.MerryCri.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/onboarding_nickname_hint"
+                    app:counterEnabled="true"
+                    app:counterMaxLength="12">
 
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/nickname_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textPersonName"
+                        android:singleLine="true" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/save_button"
+                    style="@style/Widget.MerryCri.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:text="@string/settings_nickname_save" />
+
+                <ProgressBar
+                    android:id="@+id/progress"
+                    style="?android:attr/progressBarStyleSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/space_12" />
+
+                <TextView
+                    android:id="@+id/status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 음악 (배경음악 담당: C · 효과음·화면 정리: A) -->
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            android:text="@string/settings_bgm_volume_label"
-            android:textAppearance="@style/TextAppearance.MerryCri.Body" />
-
-        <com.google.android.material.slider.Slider
-            android:id="@+id/slider_bgm_volume"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:stepSize="1"
-            android:valueFrom="0"
-            android:valueTo="100"
-            app:thumbColor="@color/pine"
-            app:trackColorActive="@color/pine"
-            app:trackColorInactive="@color/line"
-            tools:value="70" />
+            android:layout_marginTop="@dimen/space_24"
+            android:layout_marginStart="@dimen/space_4"
+            android:text="@string/settings_sound_title"
+            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/space_16"
+                android:paddingVertical="@dimen/space_8">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="52dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:labelFor="@id/switch_bgm_on"
+                        android:text="@string/settings_bgm_on_label"
+                        android:textAppearance="@style/TextAppearance.MerryCri.Body"
+                        android:textSize="16sp" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_bgm_on"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="52dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:labelFor="@id/switch_sfx_on"
+                        android:text="@string/settings_sfx_on_label"
+                        android:textAppearance="@style/TextAppearance.MerryCri.Body"
+                        android:textSize="16sp" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_sfx_on"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="@dimen/space_8"
+                    android:background="@color/line" />
+
+                <TextView
+                    android:id="@+id/label_bgm_volume"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:text="@string/settings_bgm_volume_label"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Body"
+                    android:textColor="@color/settings_label"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_bgm_volume"
+                    style="@style/Widget.MerryCri.Slider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/settings_bgm_volume_label"
+                    android:valueFrom="0"
+                    android:valueTo="100"
+                    tools:value="70" />
+
+                <TextView
+                    android:id="@+id/label_sfx_volume"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:text="@string/settings_sfx_volume_label"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Body"
+                    android:textColor="@color/settings_label"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_sfx_volume"
+                    style="@style/Widget.MerryCri.Slider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/settings_sfx_volume_label"
+                    android:valueFrom="0"
+                    android:valueTo="100"
+                    tools:value="100" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 트리 삭제하기 (A) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/button_delete_tree"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="64dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/space_16"
+                android:paddingVertical="@dimen/space_12">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/text_delete_tree"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_delete_tree"
+                        android:textAppearance="@style/TextAppearance.MerryCri.Body"
+                        android:textColor="@color/berry"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/text_delete_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:text="@string/settings_delete_tree_sub"
+                        android:textAppearance="@style/TextAppearance.MerryCri.Caption" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/progress_delete"
+                    style="?android:attr/progressBarStyleSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>

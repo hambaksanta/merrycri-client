@@ -104,7 +104,7 @@
         <item name="android:textColor">@color/ink</item>
     </style>
     <style name="TextAppearance.MerryCri.Letter" parent="TextAppearance.MerryCri.Body">
-        <item name="android:textSize">17sp</item>
+        <item name="android:textSize">20sp</item>
         <item name="android:lineSpacingMultiplier">1.0</item>
     </style>
 
@@ -148,6 +148,23 @@
         <item name="android:textAppearance">@style/TextAppearance.MerryCri.Button</item>
     </style>
 
+    <!-- ===== 소리 크기 막대 (설정 화면) =====
+         눈금·숫자 말풍선 없이 얇은 막대 + 흰 동그라미 손잡이. 사용할 수 없을 때(켜기 끔)는 전부 연한 회색 -->
+    <style name="Widget.MerryCri.Slider" parent="Widget.Material3.Slider">
+        <item name="trackHeight">6dp</item>
+        <item name="thumbRadius">10dp</item>
+        <item name="thumbElevation">1dp</item>
+        <item name="thumbColor">@color/white</item>
+        <item name="thumbStrokeColor">@color/slider_thumb_stroke</item>
+        <item name="thumbStrokeWidth">2dp</item>
+        <item name="haloRadius">16dp</item>
+        <item name="haloColor">#1F4F6340</item>
+        <item name="trackColorActive">@color/slider_track_active</item>
+        <item name="trackColorInactive">@color/slider_track_inactive</item>
+        <item name="tickVisible">false</item>
+        <item name="labelBehavior">gone</item>
+    </style>
+
     <!-- ===== 카드 · 입력칸 · 하단 탭 ===== -->
     <style name="Widget.MerryCri.Card" parent="Widget.Material3.CardView.Outlined">
         <item name="cardBackgroundColor">@color/card</item>
@@ -180,14 +197,24 @@
         <item name="itemIconTint">@color/nav_item</item>
         <item name="itemTextColor">@color/nav_item</item>
         <item name="itemIconSize">26dp</item>
-        <item name="itemActiveIndicatorStyle">@null</item>
+        <!-- 선택 알약은 투명하게 두고 높이만 아이콘에 맞춰, 아이콘과 글자 사이를 좁힌다 -->
+        <item name="itemActiveIndicatorStyle">@style/Widget.MerryCri.BottomNav.Indicator</item>
+        <item name="activeIndicatorLabelPadding">1dp</item>
         <item name="itemRippleColor">@android:color/transparent</item>
         <item name="labelVisibilityMode">labeled</item>
-        <item name="itemPaddingTop">10dp</item>
-        <item name="itemPaddingBottom">10dp</item>
+        <!-- 바 높이는 M3 기본 최소 높이(80dp) 그대로. 아이콘은 위에서 itemPaddingTop, 글자는 바닥에서
+             itemPaddingBottom 만큼 떨어지므로, 위아래 여백을 늘려 남는 공간을 바깥으로 보내 아이콘과 글자 사이를 좁힌다
+             (80 - 17 - 아이콘 26 - 글자 약 16 - 17 = 사이 약 4dp) -->
+        <item name="itemPaddingTop">17dp</item>
+        <item name="itemPaddingBottom">17dp</item>
         <item name="itemTextAppearanceActive">@style/TextAppearance.MerryCri.BottomNav.Active</item>
         <item name="itemTextAppearanceInactive">@style/TextAppearance.MerryCri.BottomNav</item>
         <item name="paddingBottomSystemWindowInsets">false</item>
+    </style>
+    <style name="Widget.MerryCri.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@android:color/transparent</item>
+        <item name="android:width">48dp</item>
+        <item name="android:height">26dp</item>
     </style>
     <style name="TextAppearance.MerryCri.BottomNav" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:textSize">13sp</item>

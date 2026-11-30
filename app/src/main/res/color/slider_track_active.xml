@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/color/slider_track_active.xml · 설정 화면 소리 크기 막대(채워진 쪽) · 담당: A
+     켜기를 끄면(슬라이더 사용 안 함) 연한 회색 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#FFD9D2C8" android:state_enabled="false" />
+    <item android:color="@color/pine" />
+</selector>

@@ -44,13 +44,14 @@ class StampDrawable(
         val holes = Path()
         val l = bounds.left.toFloat(); val t = bounds.top.toFloat()
         val r = bounds.right.toFloat(); val b = bounds.bottom.toFloat()
-        // 가로·세로 변마다 모서리에서 조금 떨어진 곳부터 같은 간격으로
+        // 가로·세로 변마다 같은 간격으로 뚫되, 네 모서리에도 구멍이 오게 한다
+        // (모서리를 남기면 엽서끼리 붙었을 때 하얀 종이 귀퉁이가 튀어나와 보인다)
         fun along(start: Float, end: Float, place: (Float) -> Unit) {
-            val length = end - start - step
+            val length = end - start
             if (length <= 0f) return
             val n = (length / step).toInt().coerceAtLeast(1)
             val gap = length / n
-            for (i in 0..n) place(start + step / 2 + i * gap)
+            for (i in 0..n) place(start + i * gap)
         }
         along(l, r) { x -> holes.addCircle(x, t, holeRadius, Path.Direction.CW); holes.addCircle(x, b, holeRadius, Path.Direction.CW) }
         along(t, b) { y -> holes.addCircle(l, y, holeRadius, Path.Direction.CW); holes.addCircle(r, y, holeRadius, Path.Direction.CW) }
