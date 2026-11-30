@@ -6,7 +6,11 @@ import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -16,7 +20,9 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.ImageView.ScaleType
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.hambaksanta.merrycri.R
 import kotlin.random.Random
 
@@ -69,6 +75,8 @@ class TreeSceneView @JvmOverloads constructor(
     private var onOrnamentLongClick: ((Int) -> Unit)? = null
     /** 이 장식 둘레에 불빛을 둘지(장식 인덱스와 같은 순서, 예: 내가 쓴 편지만 true). 담당: C */
     private var ornamentHighlighted: List<Boolean> = emptyList()
+    /** 장식 모양을 그대로 따라 그린 글로우 비트맵 캐시 (type+size별로 한 번만 만든다). 담당: C */
+    private val outlineGlowCache = mutableMapOf<String, Bitmap>()
     /** 이 장식을 쓴 사람의 닉네임(장식과 같은 순서). 빈 문자열이면 라벨을 안 그린다. 담당: C */
     private var ornamentNicknames: List<String> = emptyList()
     /** 오늘 달린 장식인지(장식과 같은 순서). true면 위에 '새 편지' 뱃지. 담당: C */
@@ -232,20 +240,21 @@ class TreeSceneView @JvmOverloads constructor(
         val sceneW = width.toFloat()
         val sceneH = height.toFloat()
         val size = (sceneW * ORNAMENT_SIZE / ART_W).toInt()
-        val glowSize = (size * GLOW_SCALE).toInt()
         val labelWidth = dp(LABEL_WIDTH_DP).toInt()
         ornamentTypes.forEachIndexed { index, type ->
             val slot = slots[index % slots.size]
             val centerX = slot.x * sceneW
             val centerY = slot.y * sceneH
             if (ornamentHighlighted.getOrNull(index) == true) {
+                val glowBitmap = outlineGlowBitmap(type, size)
                 val glow = ImageView(context).apply {
-                    setImageResource(R.drawable.glow_ornament)
+                    scaleType = ScaleType.FIT_CENTER
+                    setImageBitmap(glowBitmap)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    translationX = centerX - glowSize / 2f
-                    translationY = centerY - glowSize / 2f
+                    translationX = centerX - glowBitmap.width / 2f
+                    translationY = centerY - glowBitmap.height / 2f
                 }
-                glowLayer.addView(glow, LayoutParams(glowSize, glowSize))
+                glowLayer.addView(glow, LayoutParams(glowBitmap.width, glowBitmap.height))
             }
             val view = ImageView(context).apply {
                 setImageResource(TreeArt.ornamentRes(type))
@@ -371,11 +380,55 @@ class TreeSceneView @JvmOverloads constructor(
     /** dp -> px. 닉네임 라벨·새 편지 뱃지 크기 계산용. 담당: C */
     private fun dp(value: Float): Float = value * resources.displayMetrics.density
 
+    /**
+     * '내가 쓴 장식' 둘레에 두는 불빛을 장식 모양 그대로 윤곽선을 따라 그린다 (얇은 선 + 은은한 바깥 후광).
+     * 장식 그림(실제 실루엣)에서 알파만 뽑아 금색으로 칠한 뒤, BlurMaskFilter(OUTER)로 테두리에만 번지게 한다.
+     * type+size가 같으면 다시 안 그리고 캐시에서 꺼낸다. 담당: C
+     */
+    private fun outlineGlowBitmap(type: String, ornamentSize: Int): Bitmap {
+        val key = "$type-$ornamentSize"
+        outlineGlowCache[key]?.let { return it }
+        val outerBlur = ornamentSize * OUTER_BLUR_RATIO
+        val innerBlur = ornamentSize * INNER_BLUR_RATIO
+        val pad = (outerBlur * 2.5f).toInt().coerceAtLeast(1)
+        val canvasSize = ornamentSize + pad * 2
+        val silhouette = silhouetteAlpha(type, ornamentSize)
+        val result = Bitmap.createBitmap(canvasSize, canvasSize, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val outerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = GLOW_COLOR
+            alpha = (255 * 0.5f).toInt()
+            maskFilter = BlurMaskFilter(outerBlur, BlurMaskFilter.Blur.OUTER)
+        }
+        val innerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = GLOW_COLOR
+            maskFilter = BlurMaskFilter(innerBlur, BlurMaskFilter.Blur.OUTER)
+        }
+        canvas.drawBitmap(silhouette, pad.toFloat(), pad.toFloat(), outerPaint)
+        canvas.drawBitmap(silhouette, pad.toFloat(), pad.toFloat(), innerPaint)
+        outlineGlowCache[key] = result
+        return result
+    }
+
+    /** 장식 그림을 그린 뒤 알파 채널만 남긴 실루엣. 글로우 모양의 바탕이 된다. 담당: C */
+    private fun silhouetteAlpha(type: String, size: Int): Bitmap {
+        val drawable = ContextCompat.getDrawable(context, TreeArt.ornamentRes(type))?.mutate()
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable?.setBounds(0, 0, size, size)
+        drawable?.draw(canvas)
+        return bitmap.extractAlpha()
+    }
+
     private companion object {
         const val ART_W = 320f
         const val ART_H = 380f
         const val ORNAMENT_SIZE = 26f
-        const val GLOW_SCALE = 2f
+        /** 글로우 안쪽 얇은 선의 번짐 정도(장식 크기 대비). 담당: C */
+        const val INNER_BLUR_RATIO = 0.10f
+        /** 글로우 바깥 후광의 번짐 정도(장식 크기 대비). 담당: C */
+        const val OUTER_BLUR_RATIO = 0.32f
+        val GLOW_COLOR = Color.parseColor("#FAC775")
         const val NICKNAME_TEXT_SP = 8f
         const val NEW_BADGE_TEXT_SP = 7f
         const val LABEL_WIDTH_DP = 56f
