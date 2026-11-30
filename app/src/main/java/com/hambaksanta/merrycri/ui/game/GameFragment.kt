@@ -41,6 +41,8 @@ class GameFragment : Fragment(), BreakoutListener {
     private val binding get() = requireNotNull(_binding)
     private val app get() = requireActivity().application as MerryCriApp
     private val ownerUid get() = arguments?.getString(ARG_OWNER_UID)
+    /** 순위 화면에 보여줄 트리 주인. 경쟁 모드면 그 친구, 연습 모드(하단 탭)면 내 트리. */
+    private val rankOwnerUid get() = ownerUid ?: FirebaseAuth.getInstance().currentUser?.uid
     private val scoreAdapter by lazy { ScoreAdapter(FirebaseAuth.getInstance().currentUser?.uid) }
 
     /**
@@ -73,10 +75,6 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.livesText.text = heartsText(3)
         binding.scoreText.text = getString(R.string.game_score_format, 0)
 
-        binding.startPlayButton.setOnClickListener {
-            binding.startOverlay.isVisible = false
-            startPlaying()
-        }
         binding.rankPlayButton.setOnClickListener {
             binding.rankOverlay.isVisible = false
             startPlaying()
@@ -100,16 +98,12 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.exitButton.setOnClickListener { onExitRequested() }
     }
 
-    /** 친구 트리 모드면 1단계(순위) 화면, 연습 모드면 바로 2단계(설명) 화면을 보여준다. 둘 다 상단 바는 숨긴다. */
+    /** 들어가자마자 순위 화면(+'게임 시작하기')을 보여준다. 연습 모드면 내 트리 순위, 경쟁 모드면 그 친구 순위. */
     private fun showPreGameScreen() {
         binding.topBar.isVisible = false
         binding.timeIcon.isVisible = false
         binding.timeProgress.isVisible = false
-        if (ownerUid != null) {
-            binding.rankOverlay.isVisible = true
-        } else {
-            binding.startOverlay.isVisible = true
-        }
+        binding.rankOverlay.isVisible = true
     }
 
     /** 실제 플레이 시작. 이때만 상단 바(타이머·하트·점수·나가기)가 보인다. */
@@ -134,7 +128,7 @@ class GameFragment : Fragment(), BreakoutListener {
      * 보낸다(다른 탭을 눌러서 나가는 것과 같은 모양). 담당: C
      */
     private fun onExitRequested() {
-        if (binding.rankOverlay.isVisible || binding.startOverlay.isVisible || binding.resultOverlay.isVisible) {
+        if (binding.rankOverlay.isVisible || binding.resultOverlay.isVisible) {
             findNavController().navigate(R.id.navigation_tree)
             return
         }
@@ -161,7 +155,7 @@ class GameFragment : Fragment(), BreakoutListener {
         super.onResume()
         applyNightSystemBars()
         val b = _binding ?: return
-        if (!b.rankOverlay.isVisible && !b.startOverlay.isVisible && !b.resultOverlay.isVisible) {
+        if (!b.rankOverlay.isVisible && !b.resultOverlay.isVisible) {
             b.breakoutView.resumeGame()
         }
         startGameBgm()
@@ -272,7 +266,7 @@ class GameFragment : Fragment(), BreakoutListener {
 
         // 연습 모드(하단 '미니게임' 탭)에서도 내 최고 점수는 내 트리의 순위에 저장되어야
         // 친구들과 비교할 수 있다. owner가 없으면(practice) 내 uid를 owner로 쓴다.
-        val owner = ownerUid ?: FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val owner = rankOwnerUid ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             runCatching { app.repository.saveBestScore(owner, finalScore) }
                 .onSuccess { isNewBest ->
@@ -293,9 +287,9 @@ class GameFragment : Fragment(), BreakoutListener {
         }
     }
 
-    /** 친구 트리에서 들어온 경우(=owner 있음)만 [rank_overlay]의 순위 목록을 실시간으로 채운다. */
+    /** [rank_overlay]의 순위 목록을 실시간으로 채운다(연습 모드면 내 트리, 경쟁 모드면 그 친구 트리). */
     private fun setUpLeaderboardPreview() {
-        val owner = ownerUid ?: return
+        val owner = rankOwnerUid ?: return
         binding.rankScoreRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.rankScoreRecycler.adapter = scoreAdapter
 

@@ -208,49 +208,6 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- 2단계: 게임 설명 화면. rank_overlay에서 '게임 시작하기'를 누르면 여기로 오고,
-         '게임 시작하기' 버튼을 누르면 실제로 공이 움직이기 시작한다. owner가 없는 연습 모드는 처음부터 바로 여기. 담당: C -->
-    <LinearLayout
-        android:id="@+id/start_overlay"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:background="#E614213D"
-        android:padding="@dimen/space_24"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/top_bar"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/game_title"
-            android:textColor="@color/white"
-            android:textAppearance="@style/TextAppearance.MerryCri.Title" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
-            android:gravity="center"
-            android:text="@string/game_rules"
-            android:textColor="@color/night_text_muted"
-            android:textAppearance="@style/TextAppearance.MerryCri.Body" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/start_play_button"
-            style="@style/Widget.MerryCri.Button.Accent"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_24"
-            android:minWidth="200dp"
-            android:text="@string/game_start_button" />
-
-    </LinearLayout>
-
     <LinearLayout
         android:id="@+id/result_overlay"
         android:layout_width="0dp"
