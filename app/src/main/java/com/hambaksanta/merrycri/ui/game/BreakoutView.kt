@@ -321,7 +321,10 @@ class BreakoutView @JvmOverloads constructor(
             lastSecondReported = secLeft
             listener?.onTimeChanged(secLeft)
         }
-        val boosted = secLeft in 1..timeBoostThresholdSec
+        // secLeft는 남은 밀리초를 1000으로 나눠 버린 값이라, 마지막 1초(999ms~0ms) 구간은
+        // secLeft == 0으로 찍힌다. 여기서 1..timeBoostThresholdSec만 넣으면 끝나기 직전
+        // 그 마지막 1초 동안 깜빡임이 먼저 꺼져버려서, 0도 포함해 게임이 끝날 때까지 깜빡이게 한다.
+        val boosted = secLeft in 0..timeBoostThresholdSec
         if (boosted != timeBoostActive) {
             timeBoostActive = boosted
             listener?.onTimeBoostChanged(timeBoostActive)
