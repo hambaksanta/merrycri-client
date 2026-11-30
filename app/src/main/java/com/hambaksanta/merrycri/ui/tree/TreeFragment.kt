@@ -41,6 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -76,6 +77,8 @@ class TreeFragment : Fragment() {
     private var growCheckRunning = false
     /** 엽서 뒷면 'Dear. ○○'에 쓸 내 닉네임 */
     private var ownerName = ""
+    /** uid -> 닉네임. 장식 아래 작게 보여줄 닉네임 캐시 (한 번 찾으면 다시 안 물어봄). 담당: C */
+    private val nicknameCache = mutableMapOf<String, String>()
     private var rankingDialog: androidx.appcompat.app.AlertDialog? = null
     private var stormCovered = false
     private var stormAnimator: ValueAnimator? = null
@@ -116,7 +119,7 @@ class TreeFragment : Fragment() {
         }
         binding.layoutTree.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
 
-        render(emptyList())
+        viewLifecycleOwner.lifecycleScope.launch { render(emptyList()) }
         if (IntroHandoff.takeStorm()) coverWithStorm()
         // 덮여 있는 동안 뒤로 가기도 막는다 (그 밖에는 평소처럼)
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, stormCovered) { }
@@ -168,7 +171,7 @@ class TreeFragment : Fragment() {
 
     // ---------------------------------------------------------------- 화면 그리기
 
-    private fun render(list: List<Ornament>) = with(binding) {
+    private suspend fun render(list: List<Ornament>) = with(binding) {
         ornaments = list.sortedBy { it.slot }
         val count = ornaments.size
         val newStage = TreeArt.stageOf(count)
@@ -176,10 +179,14 @@ class TreeFragment : Fragment() {
             stage = newStage
             applyStage(newStage)
         }
+        val nicknames = ornaments.map { resolveNickname(it.writerUid) }
+        val isNew = ornaments.map { isToday(it.createdAt) }
         treeScene.setOrnaments(
             ornaments.map { it.type },
             onClick = { index -> openLetters(ornaments.getOrNull(index)) },
             onLongClick = { index -> openLetters(ornaments.getOrNull(index), bypassLock = true) },
+            nicknames = nicknames,
+            isNew = isNew,
         )
         treeScene.setMailboxFull(count > 0 && letters?.any { !it.opened } != false)
 
@@ -190,6 +197,22 @@ class TreeFragment : Fragment() {
         progressStage.setProgressCompat((TreeArt.progressInStage(count) * 100).toInt(), true)
         textProgress.text = if (toNext > 0) getString(R.string.tree_letters_to_next, toNext) else getString(R.string.tree_max_stage)
         buttonLetters.text = if (count > 0) getString(R.string.tree_letters_button, count) else getString(R.string.tree_letters_button_empty)
+    }
+
+    /** uid로 닉네임을 찾는다. 실패하면(오프라인 등) 빈 문자열 — 그러면 라벨을 안 그린다. 담당: C */
+    private suspend fun resolveNickname(uid: String): String {
+        nicknameCache[uid]?.let { return it }
+        val nickname = runCatching { app.repository.getUser(uid)?.nickname }.getOrNull().orEmpty()
+        if (nickname.isNotBlank()) nicknameCache[uid] = nickname
+        return nickname
+    }
+
+    /** 한국 시간 기준 오늘 달린 장식인지. 담당: C */
+    private fun isToday(createdAt: Long): Boolean {
+        if (createdAt <= 0L) return false
+        val zone = ZoneId.of("Asia/Seoul")
+        val day = Instant.ofEpochMilli(createdAt).atZone(zone).toLocalDate()
+        return day == LocalDate.now(zone)
     }
 
     /** 단계에 따라 하늘·날씨·글자색·상태바를 바꾼다 */
@@ -433,8 +456,8 @@ class TreeFragment : Fragment() {
     private fun markOpened(letter: Letter) {
         if (letter.opened) return
         letters = letters?.map { if (it.id == letter.id) it.copy(opened = true) else it }
-        render(ornaments)
         viewLifecycleOwner.lifecycleScope.launch {
+            render(ornaments)
             runCatching { app.repository.markLetterOpened(letter.id) }
         }
     }
