@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/ic_stage_next.xml · 트리 탭 오른쪽 화살표 (지난/다음 단계 트리 넘겨 보기). 반투명 흰 동그라미 + 진한 갈색 꺾쇠 · 담당: A -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#14000000"
+        android:pathData="M12,12.6 m-10.4,0 a10.4,10.4 0,1 1,20.8 0 a10.4,10.4 0,1 1,-20.8 0" />
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M12,12 m-10.4,0 a10.4,10.4 0,1 1,20.8 0 a10.4,10.4 0,1 1,-20.8 0" />
+    <path
+        android:pathData="M9.8,7.6 L14.2,12 L9.8,16.4"
+        android:strokeColor="#FF4A3322"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.2" />
+</vector>

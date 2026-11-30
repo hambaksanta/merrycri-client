@@ -24,6 +24,7 @@ import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.TreeStageStore
 import com.hambaksanta.merrycri.databinding.FragmentSettingsBinding
 import com.hambaksanta.merrycri.notify.NotificationInbox
+import com.hambaksanta.merrycri.ui.tree.TreeTutorial
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -49,6 +50,12 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.saveButton.setOnClickListener { viewModel.submit() }
         bindSound(binding)
         binding.buttonDeleteTree.setOnClickListener { confirmDeleteTree() }
+        // [A] 튜토리얼 다시 보기: 본 기록을 지우고 트리 탭으로 (트리 탭이 안내를 띄움)
+        binding.buttonTutorial.setOnClickListener {
+            TreeTutorial.reset(requireContext())
+            requireActivity().findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottom_navigation)
+                ?.selectedItemId = R.id.navigation_tree
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -127,7 +134,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         viewLifecycleOwner.lifecycleScope.launch {
             val uid = app.repository.uid
             // 개수를 못 읽었으면(네트워크 등) 편지가 있다고 보고 한 번 더 묻는다
-            val count = if (uid == null) null else runCatching { app.repository.observeOrnaments(uid).first().size }.getOrNull()
+            val count = if (uid == null) null else runCatching { app.repository.observeTreeOrnaments(uid).first().size }.getOrNull()
             if (_binding == null) return@launch
             if (count == 0) {
                 viewModel.deleteTree()

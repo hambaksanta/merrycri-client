@@ -188,7 +188,7 @@ class IntroFragment : Fragment() {
             val repository = app.repository
             repository.authState.first { it != AuthState.Loading }
             val uid = repository.uid ?: FirebaseAuth.getInstance().currentUser?.uid ?: return@runCatching null
-            val ornaments = repository.observeOrnaments(uid).first()
+            val ornaments = repository.observeTreeOrnaments(uid).first()
             val now = TreeArt.stageOf(ornaments.size)
             val argFrom = arguments?.getInt(ARG_FROM, 0) ?: 0
             val argTo = arguments?.getInt(ARG_TO, 0) ?: 0
@@ -203,14 +203,12 @@ class IntroFragment : Fragment() {
         }.getOrNull()
     }
 
-    /** from 단계였을 때 달려 있던 장식 = 먼저 도착한 편지들 */
-    private fun Mine.ornamentsAt(stage: Int): List<String> {
-        val byTime = ornaments.sortedBy { it.createdAt }
-        val k = (ornaments.size downTo 0).first { TreeArt.stageOf(it) <= stage }
-        return byTime.take(k).sortedBy { it.slot }.map { it.type }
-    }
+    /** [A] 그 단계 트리에 달린 장식 (단계마다 그때 도착한 편지들이 따로 달린다) */
+    private fun Mine.ornamentsAt(stage: Int): List<String> =
+        TreeArt.albumOf(stage, ornaments.sortedBy { it.slot }).map { it.type }
 
-    private fun Mine.allOrnaments(): List<String> = ornaments.sortedBy { it.slot }.map { it.type }
+    /** 지금 단계 트리에 달린 장식 */
+    private fun Mine.allOrnaments(): List<String> = ornamentsAt(to)
 
     // ---------------------------------------------------------------- 준비
 
