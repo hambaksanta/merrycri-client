@@ -163,6 +163,7 @@
             android:textColor="@color/white"
             android:textSize="19sp" />
 
+        <!-- 성장 연출에서만: '트리가 자랐어요! …' / 기존 사용자 트리 정보. 시연 끝 장면에서는 숨김 (IntroFragment.applyHeader) -->
         <TextView
             android:id="@+id/text_stage"
             android:layout_width="wrap_content"
@@ -172,7 +173,7 @@
             android:lineSpacingExtra="2dp"
             android:textAppearance="@style/TextAppearance.MerryCri.Caption"
             android:textStyle="bold"
-            tools:text="친구들의 편지가 모이면\n이렇게 자라요" />
+            tools:text="트리가 자랐어요! 🎄\nsumini님의 트리 · Lv3 겨울 트리" />
     </LinearLayout>
 
     <!-- 기존 사용자만: 시연이 끝나면 깜빡이며 누르기를 기다린다 (눌러야 눈보라 시작) -->
