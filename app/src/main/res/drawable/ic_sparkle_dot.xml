@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 보너스 타임에 위에서 아래로 떨어지는 작은 반짝이(별) 입자 한 개. 담당: C -->
+<!-- 보너스 타임에 위에서 아래로 천천히 흩날리는 작은 펄(글리터) 입자 한 개.
+     별똥별처럼 튀지 않도록 또렷한 별 모양 대신 작고 은은한 동그라미로 바꿨다. 담당: C -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:width="10dp"
+    android:height="10dp"
+    android:viewportWidth="10"
+    android:viewportHeight="10">
     <path
-        android:fillColor="#FFFFE082"
-        android:pathData="M12,2 L14,9 L22,12 L14,15 L12,22 L10,15 L2,12 L10,9 Z" />
+        android:fillColor="#FFF3D9"
+        android:pathData="M5,0 A5,5 0 1,1 4.99,0 Z" />
 </vector>

@@ -301,21 +301,18 @@ class GameFragment : Fragment(), BreakoutListener {
         }
     }
 
-    /** 반짝이 8개를 화면 위에서부터 아래로, 서로 속도·시작 시점을 조금씩 다르게 해서 계속 떨어뜨린다. */
+    /** 공과 헷갈리지 않도록 아주 작고 느리게, 펄이 천천히 흩날려 떨어지는 느낌으로 계속 떨어뜨린다. */
     private fun startFallingSparkles() {
         val binding = _binding ?: return
-        val sparkles = listOf(
-            binding.bonusSparkle1, binding.bonusSparkle2, binding.bonusSparkle3, binding.bonusSparkle4,
-            binding.bonusSparkle5, binding.bonusSparkle6, binding.bonusSparkle7, binding.bonusSparkle8,
-        )
+        val sparkles = sparkleViews(binding)
         val rootHeight = binding.root.height.takeIf { it > 0 } ?: 2200
-        val fallDistance = rootHeight.toFloat() + 200f
+        val fallDistance = rootHeight.toFloat() + 60f
         sparkles.forEachIndexed { index, view ->
             view.isVisible = true
-            view.translationY = -120f
-            val animator = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, -120f, fallDistance).apply {
-                duration = 1600L + index * 180L
-                startDelay = index * 260L
+            view.translationY = -60f
+            val animator = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, -60f, fallDistance).apply {
+                duration = 4200L + index * 260L
+                startDelay = index * 420L
                 repeatMode = ValueAnimator.RESTART
                 repeatCount = ValueAnimator.INFINITE
                 interpolator = android.view.animation.LinearInterpolator()
@@ -330,14 +327,18 @@ class GameFragment : Fragment(), BreakoutListener {
         bonusSparkleAnimators.forEach { it.cancel() }
         bonusSparkleAnimators.clear()
         val binding = _binding ?: return
-        listOf(
-            binding.bonusSparkle1, binding.bonusSparkle2, binding.bonusSparkle3, binding.bonusSparkle4,
-            binding.bonusSparkle5, binding.bonusSparkle6, binding.bonusSparkle7, binding.bonusSparkle8,
-        ).forEach {
+        sparkleViews(binding).forEach {
             it.isVisible = false
-            it.translationY = -120f
+            it.translationY = -60f
         }
     }
+
+    /** 보너스 타임에 떨어지는 작은 펄 10개 뷰 목록. */
+    private fun sparkleViews(binding: FragmentGameBinding) = listOf(
+        binding.bonusSparkle1, binding.bonusSparkle2, binding.bonusSparkle3, binding.bonusSparkle4,
+        binding.bonusSparkle5, binding.bonusSparkle6, binding.bonusSparkle7, binding.bonusSparkle8,
+        binding.bonusSparkle9, binding.bonusSparkle10,
+    )
 
     /** 콤보 배율(x1~x3)에 따라 점수 글자 색·크기를 조금씩 키워서 연속 성공을 눈에 띄게 한다. */
     override fun onComboChanged(multiplier: Int) {
