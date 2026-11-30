@@ -4,6 +4,7 @@ package com.hambaksanta.merrycri.ui.letter
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -249,9 +250,14 @@ class WriteFragment : Fragment() {
     private suspend fun cacheSentLetterLocally(friendCode: String, content: String, ornamentType: String) {
         runCatching {
             val code = friendCode.trim().uppercase(Locale.ROOT)
-            val recipientUid = resolveRecipientUid(code) ?: return
+            val recipientUid = resolveRecipientUid(code)
+            if (recipientUid == null) {
+                Log.w(TAG, "로컬 사본 저장 건너뜀: friendCodes/$code 에서 uid를 못 찾음")
+                return
+            }
             SentLetterStore.save(requireContext(), recipientUid, content.trim(), ornamentType, selectedFont)
-        }
+            Log.d(TAG, "로컬 사본 저장함: recipientUid=$recipientUid")
+        }.onFailure { error -> Log.w(TAG, "로컬 사본 저장 실패", error) }
     }
 
     /** friendCodes/{code} → uid. sendLetter()가 내부적으로 하는 조회와 같은 경로(누구나 읽을 수 있음)를 그대로 쓴다. */
@@ -269,5 +275,6 @@ class WriteFragment : Fragment() {
 
     companion object {
         const val ARG_RECIPIENT_CODE = "recipient_code"
+        private const val TAG = "WriteFragment"
     }
 }

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -71,7 +72,12 @@ class FriendTreeFragment : Fragment() {
         val myUid = app.repository.uid ?: return
         if (ornament == null || ornament.writerUid != myUid) return
         viewLifecycleOwner.lifecycleScope.launch {
-            val letter = SentLetterStore.find(requireContext(), ownerUid) ?: return@launch
+            val letter = SentLetterStore.find(requireContext(), ownerUid)
+            if (letter == null) {
+                // 이 기능이 생기기 전에 보낸 편지는 로컬 사본이 없어서 못 보여준다(그 이후에 보낸 편지부터 됨).
+                Toast.makeText(requireContext(), R.string.sent_letter_not_found, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
             SentLetterSheet(requireContext(), ownerNickname, letter).show()
         }
     }
