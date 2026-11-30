@@ -96,20 +96,23 @@ class FlipCountdownView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        // 'D-' 카드 + 숫자 카드 8장 + 간격이 들어가게, 카드는 최대 32dp
-        val w = min(MAX_CARD_DP * density, width / UNITS)
-        val h = titleHeight() + w * 1.38f + 16 * density
+        // 'D-' 카드 + 숫자 카드 8장 + 간격이 폭의 [FILL]만 쓰게 (양옆에 숨 쉴 틈), 카드는 최대 32dp
+        val w = cardWidthFor(width)
+        val h = titleHeight(w) + labelRowHeight(w) + w * 1.38f
         setMeasuredDimension(width, resolveSize(h.toInt(), heightMeasureSpec))
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        cardW = min(MAX_CARD_DP * density, w / UNITS)
+        cardW = cardWidthFor(w)
         cardH = cardW * 1.38f
         innerGap = cardW * 0.12f
         groupGap = cardW * 0.45f
         prefixW = cardW * PREFIX_UNITS
-        titleH = titleHeight()
+        // 글자 크기도 카드 크기에 비례 (폰·태블릿이 같은 비율로 보이게)
+        titlePaint.textSize = titleSize(cardW)
+        labelPaint.textSize = labelSize(cardW)
+        titleH = titleHeight(cardW)
         labelH = h - cardH // 제목 + 작은 글자 줄
         digitPaint.textSize = cardH * 0.74f
         val total = prefixW + cardW * PREFIX_GAP_UNITS + 8 * cardW + 4 * innerGap + 3 * groupGap
@@ -162,7 +165,7 @@ class FlipCountdownView @JvmOverloads constructor(
         var flipping = false
         val top = labelH
         // 맨 위 '크리스마스까지'
-        canvas.drawText(title, width / 2f, titleH - 8 * density, titlePaint)
+        canvas.drawText(title, width / 2f, titlePaint.textSize * 0.92f, titlePaint)
         // 'D-' 카드 (넘기지 않음)
         drawPrefix(canvas, startX, top)
         var x = startX + prefixW + cardW * PREFIX_GAP_UNITS
@@ -182,7 +185,17 @@ class FlipCountdownView @JvmOverloads constructor(
         if (flipping) postInvalidateOnAnimation()
     }
 
-    private fun titleHeight(): Float = titlePaint.textSize + 12 * density
+    private fun cardWidthFor(width: Int): Float = min(MAX_CARD_DP * density, width * FILL / UNITS)
+
+    /** '크리스마스까지' 글자 크기: 카드 폭의 0.8 (태블릿 약 26dp) */
+    private fun titleSize(card: Float): Float = max(14 * density, card * 0.8f)
+
+    /** DAYS·HOURS… 작은 글자 크기 */
+    private fun labelSize(card: Float): Float = max(9 * density, card * 0.34f)
+
+    private fun titleHeight(card: Float): Float = titleSize(card) + card * 0.45f
+
+    private fun labelRowHeight(card: Float): Float = labelSize(card) + card * 0.2f + 4 * density
 
     /** 날짜 카드 앞의 'D-' (숫자 카드와 같은 종이 카드, 조금 넓게) */
     private fun drawPrefix(canvas: Canvas, left: Float, top: Float) {
@@ -238,6 +251,8 @@ class FlipCountdownView @JvmOverloads constructor(
         const val DIGITS = 8
         const val PREFIX = "D-"
         const val MAX_CARD_DP = 32f
+        /** 시계가 자기 폭에서 쓰는 비율. 나머지는 양옆 [알림]·[순위] 아이콘과의 틈 */
+        const val FILL = 0.9f
         /** 'D-' 카드 폭(숫자 카드 몇 장 분)과 그 뒤 간격 */
         const val PREFIX_UNITS = 1.35f
         const val PREFIX_GAP_UNITS = 0.3f

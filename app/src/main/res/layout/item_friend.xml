@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- res/layout/item_friend.xml · 친구 목록 한 줄. 담당: B(목록) · C(1등 점수·편지/게임 버튼) · A(배치)
+     버튼 글자는 칸에 맞춰 15sp까지 커지고 좁으면 10sp까지 줄어든다(잘리지 않게)
      [트리 그림] [닉네임 / 트리 단계]            [코드 · 1등 점수]   ← 세 칸 모두 세로 가운데 정렬
                  [ 편지 쓰기(또는 오늘 보냄) ] [ 🎮 게임하러 가기 ] ← 큰 버튼 두 개를 가로로 -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.MerryCri.Card"
     android:layout_width="match_parent"
@@ -46,12 +48,14 @@
 
                     <TextView
                         android:id="@+id/friend_nickname"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:ellipsize="end"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
-                        android:textSize="19sp"
+                        app:autoSizeMaxTextSize="19sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeStepGranularity="1sp"
+                        app:autoSizeTextType="uniform"
                         tools:text="sumini" />
 
                     <TextView
@@ -89,10 +93,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:ellipsize="end"
                         android:gravity="end"
                         android:maxWidth="180dp"
-                        android:maxLines="2"
                         android:textAppearance="@style/TextAppearance.MerryCri.Caption"
                         android:textColor="@color/ink_muted"
                         tools:text="🏆 sumini님 2000점" />
@@ -115,8 +117,13 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
                     android:text="@string/friends_letter_done"
-                    android:textSize="15sp"
+                    app:autoSizeMaxTextSize="15sp"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform"
                     android:visibility="gone" />
 
                 <TextView
@@ -127,8 +134,13 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
                     android:text="@string/friends_letter_todo"
-                    android:textSize="15sp" />
+                    app:autoSizeMaxTextSize="15sp"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
 
                 <TextView
                     android:id="@+id/play_game_button"
@@ -139,8 +151,13 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
                     android:text="@string/friends_play_game"
-                    android:textSize="15sp" />
+                    app:autoSizeMaxTextSize="15sp"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeStepGranularity="1sp"
+                    app:autoSizeTextType="uniform" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

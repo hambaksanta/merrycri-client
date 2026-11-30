@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -110,6 +112,9 @@ class FirebaseRepository(context: Context) {
         )
         if (friendCode != null) paths["$FRIEND_CODES/$friendCode"] = null
         friendIds.forEach { friendId -> paths["$FRIENDS/$friendId/$userId"] = null }
+        // [A] 편지별 장식 기록: 서버 규칙이 있어 읽힐 때만 같이 지운다 (규칙 배포 전에는 이 경로 때문에 삭제 전체가 막히지 않게)
+        val hasLog = runCatching { root.child(ORNAMENT_LOG).child(userId).get().awaitResult().exists() }.getOrDefault(false)
+        if (hasLog) paths["$ORNAMENT_LOG/$userId"] = null
         root.updateChildren(paths).awaitResult()
     }
 
@@ -217,24 +222,46 @@ class FirebaseRepository(context: Context) {
             font?.takeIf { it in LETTER_FONTS }?.let { put("font", it) }
             postcard?.takeIf { it in POSTCARD_STYLES }?.let { put("postcard", it) }
         }
-        fun update(fields: Map<String, Any>) = root.updateChildren(
-            mapOf(
-                "$LETTERS/$recipientUid/$letterId" to fields,
-                "$ORNAMENTS/$recipientUid/$senderUid" to mapOf(
-                    "type" to cleanOrnamentType,
-                    "slot" to slot,
-                    "createdAt" to ServerValue.TIMESTAMP,
-                ),
-            ),
+        // [A] 편지 한 통마다 트리 장식 하나 (ornamentLog). 같은 친구가 매일 써도 장식이 하나씩 늘어난다
+        val logEntry = mapOf(
+            "writerUid" to senderUid,
+            "type" to cleanOrnamentType,
+            "createdAt" to ServerValue.TIMESTAMP,
         )
-        try {
-            update(letter + decorations).awaitResult()
-        } catch (e: Exception) {
-            val denied = generateSequence<Throwable>(e) { it.cause }.any { it.message?.contains("ermission denied") == true }
-            if (decorations.isEmpty() || !denied) throw e
-            Log.w(TAG, "letter decorations rejected by rules; sending without font/postcard", e)
-            update(letter).awaitResult()
+        fun update(fields: Map<String, Any>, withLog: Boolean) = root.updateChildren(
+            buildMap<String, Any> {
+                put("$LETTERS/$recipientUid/$letterId", fields)
+                put(
+                    "$ORNAMENTS/$recipientUid/$senderUid",
+                    mapOf(
+                        "type" to cleanOrnamentType,
+                        "slot" to slot,
+                        "createdAt" to ServerValue.TIMESTAMP,
+                    ),
+                )
+                if (withLog) put("$ORNAMENT_LOG/$recipientUid/$letterId", logEntry)
+            },
+        )
+        fun Exception.isDenied() =
+            generateSequence<Throwable>(this) { it.cause }.any { it.message?.contains("ermission denied") == true }
+        // 서버 규칙이 아직 새 항목(편지별 장식·글씨체·엽서)을 모르면 거절되므로, 하나씩 빼고 다시 보낸다 (편지는 꼭 전해지게)
+        val attempts = listOf(
+            letter + decorations to true,
+            letter + decorations to false,
+            letter.toMap() to false,
+        ).distinct()
+        var lastError: Exception? = null
+        for ((fields, withLog) in attempts) {
+            try {
+                update(fields, withLog).awaitResult()
+                return
+            } catch (e: Exception) {
+                if (!e.isDenied()) throw e
+                Log.w(TAG, "letter rejected by rules (log=$withLog, fields=${fields.keys}); retrying with less", e)
+                lastError = e
+            }
         }
+        throw lastError ?: IllegalStateException("letter rejected")
     }
 
     /** 공개일 이후 로그인 사용자가 받은 편지를 최신순으로 읽는다. */
@@ -331,6 +358,35 @@ class FirebaseRepository(context: Context) {
             slot = slot,
             createdAt = snapshot.child("createdAt").getValue(Long::class.java) ?: 0L,
         )
+    }
+
+    /**
+     * [A] 트리에 달린 편지 장식을 '편지 한 통마다 하나'로, 도착한 순서대로 전달한다 (트리 단계·단계별 앨범용).
+     * ornamentLog(편지별)와 예전 ornaments(친구당 하나)를 합친다: 편지별 기록이 생기기 전에 쓴 편지는
+     * 친구당 마지막 한 통만 남아 있으므로 그것을 한 통으로 센다. 같은 편지는 두 경로의 createdAt이 같아 한 번만 센다.
+     * 서버 규칙 배포 전이라 ornamentLog를 못 읽으면 예전 장식만으로 센다.
+     */
+    fun observeTreeOrnaments(ownerUid: String): Flow<List<Ornament>> {
+        val legacy = observeOrnaments(ownerUid)
+        val log = observeList(requireDatabase().child(ORNAMENT_LOG).child(ownerUid)) { snapshot ->
+            val letterId = snapshot.key ?: return@observeList null
+            Ornament(
+                writerUid = snapshot.child("writerUid").getValue(String::class.java) ?: return@observeList null,
+                type = snapshot.child("type").getValue(String::class.java) ?: return@observeList null,
+                slot = 0,
+                createdAt = snapshot.child("createdAt").getValue(Long::class.java) ?: 0L,
+                letterId = letterId,
+            )
+        }.catch { error ->
+            Log.w(TAG, "ornamentLog unavailable; counting legacy ornaments only", error)
+            emit(emptyList())
+        }
+        return combine(legacy, log) { old, perLetter ->
+            val logged = perLetter.mapTo(HashSet()) { it.writerUid to it.createdAt }
+            (perLetter + old.filter { (it.writerUid to it.createdAt) !in logged })
+                .sortedWith(compareBy({ it.createdAt }, { it.letterId.orEmpty() }))
+                .mapIndexed { index, ornament -> ornament.copy(slot = index) }
+        }
     }
 
     /** 로그인 사용자가 해당 트리에 이미 편지를 썼는지 확인한다. */
@@ -510,6 +566,8 @@ class FirebaseRepository(context: Context) {
         const val LETTERS = "letters"
         const val ORNAMENTS = "ornaments"
         const val SCORES = "scores"
+        /** [A] 편지 한 통마다 장식 하나 (트리 단계·단계별 앨범) */
+        const val ORNAMENT_LOG = "ornamentLog"
         const val FRIEND_CODE_LENGTH = 6
         const val MAX_CODE_ATTEMPTS = 20
         const val MAX_LETTER_LENGTH = 300

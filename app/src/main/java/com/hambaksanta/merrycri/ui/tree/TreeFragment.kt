@@ -70,8 +70,14 @@ class TreeFragment : Fragment() {
     private val app get() = requireActivity().application as MerryCriApp
 
     /** slot 순서로 정렬한 내 장식 = 받은 편지 */
+    /** 받은 편지 장식 전부 (편지 한 통마다 하나, 도착 순서) */
     private var ornaments: List<Ornament> = emptyList()
+    /** 지금 내 트리 단계 (받은 편지 수로 정해짐) */
     private var stage = 0
+    /** [A] 화살표로 넘겨 보고 있는 단계. 지난 단계 = 그때 달린 편지 앨범, 다음 단계 = 잠긴 미리보기 */
+    private var viewStage = 0
+    /** 하늘·날씨 그림을 그린 단계 */
+    private var shownStage = 0
 
     /** 한 번 열어 본 편지 목록. 12/25 전이면 null (읽을 수 없음) */
     private var letters: List<Letter>? = null
@@ -98,12 +104,18 @@ class TreeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         // 다른 탭에 갔다 오면 화면(View)만 새로 만들어지므로 단계·편지 기억도 처음부터
         stage = 0
+        viewStage = 0
+        shownStage = 0
         letters = null
         binding.treeScene.setBackgroundVisible(false)
         binding.treeScene.setOnMailboxClick { openLetters(null) }
         binding.treeScene.setOnLongClickListener { openLetters(null, bypassLock = true); true }
         binding.buttonRanking.setOnClickListener { openRanking() }
         binding.buttonInbox.setOnClickListener { openInbox() }
+        binding.buttonPrevStage.setOnClickListener { browseStage(-1) }
+        binding.buttonNextStage.setOnClickListener { browseStage(+1) }
+        binding.textMessage.background =
+            SpeechBubbleDrawable(ContextCompat.getColor(requireContext(), R.color.white), resources.displayMetrics.density)
         // 알림함 종 위 숫자: 알림이 새로 쌓이거나 알림함을 열면 바로 바뀐다
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -156,12 +168,13 @@ class TreeFragment : Fragment() {
                 return@launch
             }
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                repository.observeOrnaments(uid)
+                repository.observeTreeOrnaments(uid)
                     .catch { emit(emptyList()) }
                     .collect {
                         render(it)
                         clearStorm()
                         checkGrowth(uid, TreeArt.stageOf(it.size))
+                        scheduleTutorial()
                     }
             }
         }
@@ -183,31 +196,101 @@ class TreeFragment : Fragment() {
 
     // ---------------------------------------------------------------- 화면 그리기
 
-    private suspend fun render(list: List<Ornament>) = with(binding) {
-        ornaments = list.sortedBy { it.slot }
-        val count = ornaments.size
-        val newStage = TreeArt.stageOf(count)
-        if (newStage != stage) {
-            stage = newStage
-            applyStage(newStage)
+    private suspend fun render(list: List<Ornament>) {
+        ornaments = list.sortedWith(compareBy({ it.createdAt }, { it.slot }))
+        val newStage = TreeArt.stageOf(ornaments.size)
+        // 지금 트리를 보고 있었으면(또는 처음) 트리가 자라도 지금 트리를 따라간다
+        if (viewStage == 0 || viewStage == stage) viewStage = newStage
+        stage = newStage
+        showStage()
+    }
+
+    /** [A] ← → 화살표: 지난 단계 트리(앨범)와 잠긴 다음 단계 트리를 넘겨 본다 */
+    private fun browseStage(step: Int) {
+        if (stage == 0) return
+        val next = (viewStage + step).coerceIn(1, TreeArt.CAPACITY.size)
+        if (next == viewStage) return
+        viewStage = next
+        app.audio.playSfx(com.hambaksanta.merrycri.core.audio.Sfx.PAPER)
+        viewLifecycleOwner.lifecycleScope.launch { showStage() }
+        // 트리가 바뀌는 느낌으로 살짝 페이드
+        binding.treeScene.alpha = 0.4f
+        binding.treeScene.animate().alpha(1f).setDuration(220).start()
+    }
+
+    /** [viewStage] 단계를 그린다: 지금 트리 / 지난 트리(그때 달린 편지) / 잠긴 다음 트리(회색, 장식 없음) */
+    private suspend fun showStage() = with(binding) {
+        val v = viewStage.coerceIn(1, TreeArt.CAPACITY.size)
+        if (v != shownStage) {
+            shownStage = v
+            applyStage(v)
         }
-        val nicknames = ornaments.map { resolveNickname(it.writerUid) }
-        val isNew = ornaments.map { isToday(it.createdAt) }
+        val locked = v > stage
+        val album = if (locked) emptyList() else TreeArt.albumOf(v, ornaments)
+        val nicknames = album.map { resolveNickname(it.writerUid) }
+        val isNew = album.map { isToday(it.createdAt) }
         treeScene.setOrnaments(
-            ornaments.map { it.type },
-            onClick = { index -> openLetters(ornaments.getOrNull(index)) },
-            onLongClick = { index -> openLetters(ornaments.getOrNull(index), bypassLock = true) },
+            album.map { it.type },
+            onClick = { index -> openLetters(album.getOrNull(index)) },
+            onLongClick = { index -> openLetters(album.getOrNull(index), bypassLock = true) },
             nicknames = nicknames,
             isNew = isNew,
         )
+        setLockedLook(locked)
+        val count = ornaments.size
         treeScene.setMailboxFull(count > 0 && letters?.any { !it.opened } != false)
 
-        textStage.setText(TreeArt.nameRes(newStage))
-        textMessage.setText(TreeArt.messageRes(newStage))
-        val toNext = TreeArt.lettersToNext(count)
-        progressStage.isVisible = toNext > 0
-        progressStage.setProgressCompat((TreeArt.progressInStage(count) * 100).toInt(), true)
-        textProgress.text = if (toNext > 0) getString(R.string.tree_letters_to_next, toNext) else getString(R.string.tree_max_stage)
+        textStage.setText(TreeArt.nameRes(v))
+        when {
+            v == stage -> {
+                textMessage.setText(TreeArt.messageRes(v))
+                val toNext = TreeArt.lettersToNext(count)
+                progressStage.isVisible = toNext > 0
+                progressStage.setProgressCompat((TreeArt.progressInStage(count) * 100).toInt(), true)
+                textProgress.text =
+                    if (toNext > 0) getString(R.string.tree_letters_to_next, toNext) else getString(R.string.tree_max_stage)
+            }
+            locked -> {
+                textMessage.setText(R.string.tree_album_locked_bubble)
+                progressStage.isVisible = false
+                textProgress.text = getString(R.string.tree_album_locked_progress, TreeArt.startOf(v) - count)
+            }
+            else -> {
+                textMessage.text = getString(R.string.tree_album_past_bubble, album.size)
+                progressStage.isVisible = false
+                textProgress.text = getString(R.string.tree_album_past_progress, album.size)
+            }
+        }
+        buttonPrevStage.isVisible = v > 1
+        buttonNextStage.isVisible = v < TreeArt.CAPACITY.size
+        buttonNextStage.contentDescription = getString(
+            if (v >= stage) R.string.tree_stage_next_locked_cd else R.string.tree_stage_next_cd,
+        )
+    }
+
+    /** 잠긴 단계: 트리를 색을 뺀 연한 회색으로 (장식·우체통 포함). 투명도는 건드리지 않음(눈보라·페이드와 겹치지 않게) */
+    private fun setLockedLook(locked: Boolean) {
+        val scene = binding.treeScene
+        if (locked) {
+            val washed = android.graphics.ColorMatrix().apply {
+                setSaturation(0f)
+                // 밝게 바랜 느낌: 색은 70%로 줄이고 흰 쪽으로 70만큼 올린다
+                postConcat(
+                    android.graphics.ColorMatrix(
+                        floatArrayOf(
+                            0.7f, 0f, 0f, 0f, 70f,
+                            0f, 0.7f, 0f, 0f, 70f,
+                            0f, 0f, 0.7f, 0f, 70f,
+                            0f, 0f, 0f, 0.85f, 0f,
+                        ),
+                    ),
+                )
+            }
+            val paint = android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(washed) }
+            scene.setLayerType(View.LAYER_TYPE_HARDWARE, paint)
+        } else if (scene.layerType != View.LAYER_TYPE_NONE) {
+            scene.setLayerType(View.LAYER_TYPE_NONE, null)
+        }
     }
 
     /** uid로 닉네임을 찾는다. 실패하면(오프라인 등) 빈 문자열 — 그러면 라벨을 안 그린다. 담당: C */
@@ -234,29 +317,34 @@ class TreeFragment : Fragment() {
         weather.setStage(s)
         treeScene.setStage(s)
 
+        // 위 넘김 시계 글자는 밤하늘(Lv4·5)에서 흰색. 이름·단계 글은 늘 밝은 눈밭 위라 진한 글자, 말풍선은 흰 바탕에 진한 글자
         val onDark = s >= 4
-        val text = ContextCompat.getColor(requireContext(), if (onDark) R.color.white else R.color.ink)
-        val sub = ContextCompat.getColor(requireContext(), if (onDark) R.color.night_text_muted else R.color.ink_muted)
-        textOwner.setTextColor(text)
-        textStage.setTextColor(text)
+        val ink = ContextCompat.getColor(requireContext(), R.color.ink)
+        textOwner.setTextColor(ink)
+        textStage.setTextColor(ink)
         flipCountdown.setOnDark(onDark)
         (activity as? com.hambaksanta.merrycri.MainActivity)?.setTreeBackdrop(groundFill(s))
-        // 진행바 바탕: 밝은 하늘에는 진한 반투명, 밤하늘에는 흰 반투명
-        progressStage.trackColor = if (onDark) 0x40FFFFFF else 0x331E2A28
-        textMessage.setTextColor(sub)
-        textProgress.setTextColor(text)
+        viewGround.background = groundFill(s)
+        progressStage.trackColor = 0x331E2A28
+        textProgress.setTextColor(ink)
         if (isResumed) applySystemBars()
     }
 
     private fun applySystemBars() {
-        if (stage == 0) return
+        if (shownStage == 0) return
         val window = requireActivity().window
         @Suppress("DEPRECATION")
-        window.statusBarColor = SKY_TOP[stage]
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = stage <= 3
+        window.statusBarColor = SKY_TOP[shownStage]
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = shownStage <= 3
     }
 
-    /** 트리 밑동이 하늘 그림의 땅(y=334/380)에 닿게 (하늘은 화면을 꽉 채우도록 centerCrop) */
+    /**
+     * 화면 배치 (모두 화면 크기에 비례 → 폰·태블릿이 같은 비율로 보인다)
+     * 1) 맨 위 줄: [알림] 종 · 넘김 시계 · [순위] 트로피 (placeTopBar)
+     * 2) 아래 눈밭: 이름·단계·진행바. 이 글이 눈밭 위에 오도록 하늘 그림을 위로 올리고, 드러난 아래는 눈밭 색으로
+     * 3) 트리: 시계 아래부터 땅까지 꽉 차게, 밑동은 하늘 그림의 땅(y=334/380)에
+     * 4) 말풍선: 트리 오른쪽 위 (placeBubble)
+     */
     private fun alignToGround() {
         val b = _binding ?: return
         val sky = b.imageSky
@@ -266,20 +354,31 @@ class TreeFragment : Fragment() {
         val density = resources.displayMetrics.density
         if (sky.width == 0 || sky.height == 0) return
 
-        // 1) 하늘 그림의 땅(y=334/380) 위치 (하늘은 화면을 꽉 채우도록 centerCrop)
-        val scale = max(sky.width / ART_W, sky.height / ART_H)
-        val groundY = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
-
-        // 2) 맨 위 줄: 넘김 시계와 [순위] 트로피가 겹치지 않게
+        // 1) 맨 위 줄
         if (placeTopBar(root.width, density)) return
         val clockBottom = b.flipCountdown.bottom.toFloat()
         val headerH = b.layoutHeader.height.toFloat()
         if (headerH <= 0f) return
 
-        // 3) 트리를 크게: 넘김 시계 아래에 이름·단계 글이 들어갈 자리를 남기고 땅까지 꽉 차게.
-        //    너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
-        val gap = HEADER_GAP_DP * density
-        val maxH = (groundY - clockBottom - headerH - 2 * gap) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
+        // 2) 아래 눈밭의 이름·단계 글과 땅 높이. 하늘 그림(centerCrop)의 땅이 그보다 아래면 그만큼 그림을 올린다
+        val scale = max(sky.width / ART_W, sky.height / ART_H)
+        val naturalGround = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
+        val headerTop = root.height - BOTTOM_PAD_DP * density - headerH
+        val groundY = min(naturalGround, headerTop - GROUND_GAP_DP * density)
+        val shift = naturalGround - groundY
+        sky.translationY = -shift
+        val groundH = if (shift > 0f) shift.toInt() + (2 * density).toInt() else 0
+        if (b.viewGround.layoutParams.height != groundH) {
+            b.viewGround.updateLayoutParams<ViewGroup.LayoutParams> { height = groundH }
+        }
+        val headerLp = b.layoutHeader.layoutParams as ViewGroup.MarginLayoutParams
+        if (kotlin.math.abs(headerLp.topMargin - headerTop.toInt()) > 1) {
+            b.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop.toInt() }
+            return // 다시 그려진 뒤 이어서
+        }
+
+        // 3) 트리를 크게: 넘김 시계 아래부터 땅까지 꽉 차게. 너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
+        val maxH = (groundY - clockBottom - TREE_TOP_GAP_DP * density) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
         val w = min(maxH * ART_W / ART_H, root.width * 1.12f).coerceAtLeast(MIN_SCENE_DP * density)
         val sceneW = w.toInt()
         val sceneH = (w * ART_H / ART_W).toInt()
@@ -294,38 +393,61 @@ class TreeFragment : Fragment() {
         if (scene.height == 0) return
         scene.translationY = groundY - (scene.top + scene.height * TreeArt.TREE_BASE_Y)
 
-        // 4) 이름·단계 글: 넘김 시계와 트리 꼭대기 사이 한가운데
+        // 4) 말풍선, 양옆 화살표(트리 높이 가운데)
         val treeTop = groundY - sceneH * (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
-        val headerTop = (clockBottom + (treeTop - clockBottom - headerH) / 2f).toInt().coerceAtLeast((clockBottom + gap).toInt())
-        val headerLp = b.layoutHeader.layoutParams as ViewGroup.MarginLayoutParams
-        if (kotlin.math.abs(headerLp.topMargin - headerTop) > 1) {
-            b.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop }
-        }
+        val arrowY = (treeTop + groundY) / 2f - 26 * density
+        b.buttonPrevStage.translationY = arrowY
+        b.buttonNextStage.translationY = arrowY
+        placeBubble(root.width, (scene.left + scene.right) / 2f, sceneW, treeTop, groundY, clockBottom, density)
+    }
+
+    /**
+     * 트리 오른쪽 위에 말풍선. 꼬리(왼쪽 아래)가 트리 쪽을 향하고, 화면 오른쪽 끝·넘김 시계와는 겹치지 않게.
+     * 위치는 translation으로만 옮긴다 (다시 배치하지 않음)
+     */
+    private fun placeBubble(rootW: Int, treeCenterX: Float, sceneW: Int, treeTop: Float, groundY: Float, clockBottom: Float, density: Float) {
+        val bubble = _binding?.textMessage ?: return
+        if (bubble.width == 0) return
+        val edge = 14 * density
+        val x = (treeCenterX + sceneW * BUBBLE_X_FRACTION).coerceAtMost(rootW - edge - bubble.width).coerceAtLeast(edge)
+        val bottom = treeTop + (groundY - treeTop) * BUBBLE_Y_FRACTION
+        val y = (bottom - bubble.height).coerceAtLeast(clockBottom + 8 * density)
+        bubble.translationX = x
+        bubble.translationY = y
+        bubble.visibility = View.VISIBLE // 자리를 잡은 뒤에 보인다 (처음 왼쪽 위에 잠깐 보이지 않게)
     }
 
     /** 상태바 아래 맨 위 줄의 높이 (insets를 받으면 정해짐) */
     private var topBarY = 0
 
     /**
-     * 넘김 시계 양옆을 왼쪽 [알림] 종·오른쪽 [순위] 트로피 폭만큼 비워 가운데 둔다. 화면이 좁아 시계가 너무 작아지면
-     * 시계는 화면 폭을 다 쓰고 종·트로피는 시계 바로 아래 양쪽으로 내린다. 레이아웃을 바꿨으면 true.
+     * 맨 위 줄: 왼쪽 [알림] 종 · 가운데 넘김 시계 · 오른쪽 [순위] 트로피.
+     * 종·트로피 크기는 화면 폭에 비례(태블릿 93dp, 폰은 그만큼 작게), 시계는 둘 사이 폭에 맞춰 카드 크기가 정해진다.
+     * 종·트로피는 시계 높이의 가운데에 맞춘다. 레이아웃을 바꿨으면 true.
      */
     private fun placeTopBar(rootWidth: Int, density: Float): Boolean {
         val b = _binding ?: return false
-        val trophy = resources.getDimensionPixelSize(R.dimen.tree_ranking_size) + (10 * density).toInt()
-        val wide = rootWidth - 2 * trophy >= MIN_CLOCK_DP * density
-        val side = if (wide) trophy else (12 * density).toInt()
-        val trophyTop = if (wide) topBarY else b.flipCountdown.bottom
+        val icon = (rootWidth * ICON_FRACTION).coerceIn(MIN_ICON_DP * density, MAX_ICON_DP * density).toInt()
+        val edge = (6 * density).toInt()
+        // 아이콘과 시계 사이 틈도 화면 폭에 비례 (좁은 폰에서도 붙어 보이지 않게)
+        val gap = max(12 * density, rootWidth * ICON_GAP_FRACTION).toInt()
+        val side = edge + icon + gap
         var changed = false
         val clockLp = b.flipCountdown.layoutParams as ViewGroup.MarginLayoutParams
         if (clockLp.leftMargin != side || clockLp.rightMargin != side) {
             b.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { leftMargin = side; rightMargin = side }
             changed = true
         }
-        for (corner in listOf(b.buttonRanking, b.layoutBell)) {
+        val clockH = b.flipCountdown.height
+        val iconTop = topBarY + if (clockH > icon) (clockH - icon) / 2 else 0
+        for (corner in listOf(b.layoutBell, b.buttonRanking)) {
             val lp = corner.layoutParams as ViewGroup.MarginLayoutParams
-            if (trophyTop > 0 && lp.topMargin != trophyTop) {
-                corner.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = trophyTop }
+            if (lp.width != icon || lp.height != icon || lp.topMargin != iconTop) {
+                corner.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    width = icon
+                    height = icon
+                    topMargin = iconTop
+                }
                 changed = true
             }
         }
@@ -414,7 +536,7 @@ class TreeFragment : Fragment() {
     }
 
     private fun stormContent(): List<View> = with(binding) {
-        listOf(treeScene, layoutHeader, flipCountdown, buttonRanking, layoutBell)
+        listOf(treeScene, layoutHeader, textMessage, flipCountdown, buttonRanking, layoutBell, buttonPrevStage, buttonNextStage)
     }
 
     // ---------------------------------------------------------------- 성장 연출
@@ -537,6 +659,49 @@ class TreeFragment : Fragment() {
         dialog.show()
     }
 
+    // ---------------------------------------------------------------- 첫 시작 튜토리얼 (A)
+
+    private var tutorial: TreeTutorial.Overlay? = null
+    private var tutorialScheduled = false
+    private var tutorialBack: androidx.activity.OnBackPressedCallback? = null
+
+    /** 처음 한 번: 눈보라가 걷히고 트리가 자리를 잡은 뒤 안내를 띄운다 (성장 연출·팝업이 떠 있으면 다음 기회에) */
+    private fun scheduleTutorial() {
+        if (tutorialScheduled || tutorial != null || TreeTutorial.isDone(requireContext())) return
+        tutorialScheduled = true
+        binding.root.postDelayed({
+            tutorialScheduled = false
+            if (_binding == null) return@postDelayed
+            if (stormCovered) { scheduleTutorial(); return@postDelayed } // 눈보라가 아직 걷히는 중이면 조금 뒤에
+            if (!canOpenGrowIntro() || TreeTutorial.isDone(requireContext())) return@postDelayed
+            startTutorial()
+        }, TUTORIAL_DELAY_MS)
+    }
+
+    private fun startTutorial() {
+        val b = _binding ?: return
+        val steps = listOf(
+            TreeTutorial.Step({ b.flipCountdown }, getString(R.string.tutorial_countdown_title), getString(R.string.tutorial_countdown_body)),
+            TreeTutorial.Step({ b.treeScene }, getString(R.string.tutorial_tree_title), getString(R.string.tutorial_tree_body)),
+            TreeTutorial.Step({ b.buttonNextStage }, getString(R.string.tutorial_album_title), getString(R.string.tutorial_album_body)),
+            TreeTutorial.Step({ b.treeScene.mailboxTarget() }, getString(R.string.tutorial_mailbox_title), getString(R.string.tutorial_mailbox_body)),
+            TreeTutorial.Step({ b.layoutBell }, getString(R.string.tutorial_inbox_title), getString(R.string.tutorial_inbox_body)),
+            TreeTutorial.Step({ b.buttonRanking }, getString(R.string.tutorial_ranking_title), getString(R.string.tutorial_ranking_body)),
+            TreeTutorial.Step(
+                { bottomNav()?.findViewById(R.id.navigation_friends) },
+                getString(R.string.tutorial_friends_title),
+                getString(R.string.tutorial_friends_body),
+            ),
+        )
+        TreeTutorial.markDone(requireContext()) // 중간에 앱을 꺼도 다시 뜨지 않게 (설정에서 다시 볼 수 있음)
+        tutorial = TreeTutorial.show(requireActivity(), steps) {
+            tutorial = null
+            tutorialBack?.remove()
+            tutorialBack = null
+        } ?: return
+        tutorialBack = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { tutorial?.finish() }
+    }
+
     // ---------------------------------------------------------------- 알림함 (A)
 
     private var inboxDialog: NotificationsDialog? = null
@@ -586,6 +751,8 @@ class TreeFragment : Fragment() {
     /** 장식 → 편지: 편지와 장식은 한 번에 저장돼 만든 시각(서버 시간)이 같다 */
     private fun findLetter(list: List<Letter>, target: Ornament?): Letter? {
         target ?: return null
+        // [A] 편지별 장식이면 편지 id로 정확히, 예전 장식이면 시각·장식 종류로 찾는다
+        target.letterId?.let { id -> list.firstOrNull { it.id == id }?.let { return it } }
         return list.firstOrNull { it.createdAt == target.createdAt }
             ?: list.filter { it.ornamentType == target.type }.minByOrNull { kotlin.math.abs(it.createdAt - target.createdAt) }
     }
@@ -618,6 +785,9 @@ class TreeFragment : Fragment() {
         postcard = null
         inboxDialog?.dismiss()
         inboxDialog = null
+        tutorial?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        tutorial = null
+        tutorialBack = null
         rankingDialog = null
         _binding = null
         super.onDestroyView()
@@ -627,13 +797,24 @@ class TreeFragment : Fragment() {
         const val ART_W = 320f
         const val ART_H = 380f
         const val GROUND_Y = 334f
-        /** 이름·단계 글 위아래 최소 여백 */
-        const val HEADER_GAP_DP = 16
-        /** 이보다 좁아지면 넘김 시계를 화면 폭에 맞추고 트로피를 아래로 내린다 */
-        const val MIN_CLOCK_DP = 300
+        /** 맨 위 종·트로피 크기 = 화면 폭 × 이 비율 (태블릿 600dp → 90dp, 폰 390dp → 약 58dp) */
+        const val TUTORIAL_DELAY_MS = 1600L
+        const val ICON_FRACTION = 0.15f
+        /** 아이콘과 넘김 시계 사이 틈 = 화면 폭 × 이 비율 (최소 12dp) */
+        const val ICON_GAP_FRACTION = 0.035f
+        const val MIN_ICON_DP = 46f
+        const val MAX_ICON_DP = 93f
+        /** 아래 이름·단계 글: 화면 아래(하단 탭 위)에서 띄우는 거리, 땅(트리 밑동)과의 거리 */
+        const val BOTTOM_PAD_DP = 44
+        const val GROUND_GAP_DP = 60
+        /** 넘김 시계와 트리 꼭대기 사이 */
+        const val TREE_TOP_GAP_DP = 24
+        /** 말풍선: 트리 가운데에서 오른쪽으로 트리 폭의 이만큼, 아래 끝은 트리 꼭대기~땅의 이만큼 */
+        const val BUBBLE_X_FRACTION = 0.16f
+        const val BUBBLE_Y_FRACTION = 0.3f
         /** 트리 그림에서 가장 높은 곳(별 끝)이 대략 위에서 이만큼 — 트리 크기를 정할 때 씀 */
         const val TREE_TOP_FRACTION = 36f / 380f
-        const val MIN_SCENE_DP = 300
+        const val MIN_SCENE_DP = 240
         /** 하늘 그림 맨 아래 눈밭 색 (Lv1~3) */
         val GROUND_COLORS = intArrayOf(0, 0xFFD3DAE2.toInt(), 0xFFD2DEE8.toInt(), 0xFFE2D8EA.toInt())
         const val STORM_LOADING_HINT_MS = 350L

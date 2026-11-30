@@ -153,6 +153,9 @@ class TreeSceneView @JvmOverloads constructor(
         restartAnimations()
     }
 
+    /** [A] 첫 시작 튜토리얼에서 우체통 자리를 비추려고 쓴다 (우체통을 누르는 투명한 영역) */
+    fun mailboxTarget(): View = mailboxHit
+
     /** 우체통을 누르면 [onClick]. null이면 우체통은 눌리지 않는다. */
     fun setOnMailboxClick(onClick: (() -> Unit)?) {
         mailboxHit.setOnClickListener(onClick?.let { click -> View.OnClickListener { click() } })
