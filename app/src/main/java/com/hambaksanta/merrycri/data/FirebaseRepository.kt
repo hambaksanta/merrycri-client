@@ -338,10 +338,12 @@ class FirebaseRepository(context: Context) {
         .child(ORNAMENTS).child(ownerUid).child(requireUid()).get().awaitResult().exists()
 
     /**
-     * 편지를 쓴 트리의 최고점을 기존 점수보다 높을 때만 올리고, 닉네임은 최고점 경신 여부와
-     * 상관없이 항상 지금 닉네임으로 맞춰 둔다. 예전에는 점수를 못 깨면 트랜잭션 자체가
-     * abort되어 닉네임도 같이 안 바뀌는 바람에, 닉네임을 바꿔도 리더보드엔 예전 이름이
-     * 그대로 남는 문제가 있었다.
+     * 편지를 쓴 트리의 최고점을 기존 점수보다 높을 때만 올린다(트랜잭션 로직은 원래대로).
+     * 다만 최고점을 못 깨서 트랜잭션이 abort돼도, 닉네임이 바뀌었으면 "nickname" 필드만
+     * 따로 최신화한다. "best"/"updatedAt"은 전혀 건드리지 않아서 서버의 최고점 검증 규칙과
+     * 부딪힐 일이 없다. (처음엔 트랜잭션 안에서 매번 best까지 다시 써서 닉네임을 갱신하려
+     * 했는데, 그러면 점수가 안 올랐을 때도 서버에 "같은 값으로 best를 다시 쓰는" 요청이
+     * 가서 점수 저장 실패가 났다. nickname만 따로 건드리는 걸로 되돌림.)
      */
     suspend fun saveBestScore(ownerUid: String, score: Int): Boolean {
         require(score >= 0) { "score must not be negative" }
@@ -349,23 +351,16 @@ class FirebaseRepository(context: Context) {
         val nickname = getCurrentUser()?.nickname
             ?: throw IllegalStateException("user profile not found")
         val scoreRef = requireDatabase().child(SCORES).child(ownerUid).child(writerUid)
-        var isNewBest = false
-        return suspendCancellableCoroutine { continuation ->
+        val isNewBest = suspendCancellableCoroutine<Boolean> { continuation ->
             scoreRef.runTransaction(
                 object : Transaction.Handler {
                     override fun doTransaction(currentData: MutableData): Transaction.Result {
-                        val oldBest = currentData.child("best").getValue(Long::class.java)?.toInt()
-                        isNewBest = oldBest == null || score > oldBest
-                        val best = if (isNewBest) score else oldBest
-                        val updatedAt = if (isNewBest) {
-                            ServerValue.TIMESTAMP
-                        } else {
-                            currentData.child("updatedAt").getValue(Long::class.java) ?: ServerValue.TIMESTAMP
-                        }
+                        val oldBest = currentData.child("best").getValue(Long::class.java)?.toInt() ?: -1
+                        if (score <= oldBest) return Transaction.abort()
                         currentData.value = mapOf(
                             "nickname" to nickname,
-                            "best" to best,
-                            "updatedAt" to updatedAt,
+                            "best" to score,
+                            "updatedAt" to ServerValue.TIMESTAMP,
                         )
                         return Transaction.success(currentData)
                     }
@@ -377,11 +372,17 @@ class FirebaseRepository(context: Context) {
                     ) {
                         if (!continuation.isActive) return
                         if (error != null) continuation.resumeWithException(error.toException())
-                        else continuation.resume(committed && isNewBest)
+                        else continuation.resume(committed)
                     }
                 },
             )
         }
+        if (!isNewBest) {
+            // best를 못 깼어도 닉네임은 최신으로. 실패해도(네트워크 등) 점수 저장 자체를
+            // 막을 이유는 없으니 조용히 무시한다.
+            runCatching { scoreRef.child("nickname").setValue(nickname).awaitResult() }
+        }
+        return isNewBest
     }
 
     /** 해당 트리의 리더보드를 점수 높은 순서로 실시간 전달한다. */
