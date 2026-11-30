@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/glow_ornament.xml · 친구 트리에서 '내가 쓴 장식' 둘레에 두는 은은한 불빛. 담당: C -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="50%p"
+        android:centerColor="#8CFFE08A"
+        android:startColor="#B3FFE08A"
+        android:endColor="#00FFE08A" />
+</shape>

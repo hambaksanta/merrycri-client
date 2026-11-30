@@ -41,6 +41,8 @@ class TreeSceneView @JvmOverloads constructor(
     private val lightsB = layer()
     private val star = layer()
     private val ornamentLayer = FrameLayout(context).apply { clipChildren = false }
+    /** '내가 쓴 장식' 둘레에 두는 은은한 불빛. ornamentLayer 바로 밑에 겹쳐서 장식 뒤에 보이게 한다. 담당: C */
+    private val glowLayer = FrameLayout(context).apply { clipChildren = false }
     private val props = layer()
     private val mailbox = layer()
     /** 우체통 자리에만 놓는 투명한 터치 영역 (우체통 그림은 장면 전체 크기라 그 자체로는 누를 곳을 정할 수 없다) */
@@ -56,12 +58,14 @@ class TreeSceneView @JvmOverloads constructor(
     private var onOrnamentClick: ((Int) -> Unit)? = null
     /** 장식 길게 누르면(시연용). 담당: C */
     private var onOrnamentLongClick: ((Int) -> Unit)? = null
+    /** 이 장식 둘레에 불빛을 둘지(장식 인덱스와 같은 순서, 예: 내가 쓴 편지만 true). 담당: C */
+    private var ornamentHighlighted: List<Boolean> = emptyList()
     private val animators = mutableListOf<Animator>()
 
     init {
         clipChildren = false
         listOf<View>(sky, aurora, weather).forEach { addView(it, matchParent()) }
-        listOf<View>(tree, lightsA, lightsB, star, ornamentLayer).forEach { sway.addView(it, matchParent()) }
+        listOf<View>(tree, lightsA, lightsB, star, glowLayer, ornamentLayer).forEach { sway.addView(it, matchParent()) }
         addView(sway, matchParent())
         addView(props, matchParent())
         addView(mailbox, matchParent())
@@ -106,11 +110,18 @@ class TreeSceneView @JvmOverloads constructor(
     /**
      * 편지 장식 type 목록(받은 순서). 누르면 [onClick]에 몇 번째 장식인지 알려준다.
      * [onLongClick]: 장식을 길게 누르면(시연용, 잠금 우회). 담당: C
+     * [highlighted]: 이 장식 둘레에 불빛을 둘지(장식과 같은 순서). 예: 친구 트리에서 내가 쓴 장식만 true. 담당: C
      */
-    fun setOrnaments(types: List<String>, onClick: ((Int) -> Unit)? = null, onLongClick: ((Int) -> Unit)? = null) {
+    fun setOrnaments(
+        types: List<String>,
+        onClick: ((Int) -> Unit)? = null,
+        onLongClick: ((Int) -> Unit)? = null,
+        highlighted: List<Boolean> = emptyList(),
+    ) {
         ornamentTypes = types
         onOrnamentClick = onClick
         onOrnamentLongClick = onLongClick
+        ornamentHighlighted = highlighted
         placeOrnaments()
         restartAnimations()
     }
@@ -192,6 +203,7 @@ class TreeSceneView @JvmOverloads constructor(
 
     private fun placeOrnaments() {
         ornamentLayer.removeAllViews()
+        glowLayer.removeAllViews()
         val slots = TreeArt.SLOTS[stage].orEmpty()
         if (width == 0 || slots.isEmpty()) return
         // 주의: 아래 apply { } 안에서 width/height를 쓰면 장식 ImageView 자신의 크기(0)가 잡힌다.
@@ -199,13 +211,25 @@ class TreeSceneView @JvmOverloads constructor(
         val sceneW = width.toFloat()
         val sceneH = height.toFloat()
         val size = (sceneW * ORNAMENT_SIZE / ART_W).toInt()
+        val glowSize = (size * GLOW_SCALE).toInt()
         ornamentTypes.forEachIndexed { index, type ->
             val slot = slots[index % slots.size]
+            val centerX = slot.x * sceneW
+            val centerY = slot.y * sceneH
+            if (ornamentHighlighted.getOrNull(index) == true) {
+                val glow = ImageView(context).apply {
+                    setImageResource(R.drawable.glow_ornament)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    translationX = centerX - glowSize / 2f
+                    translationY = centerY - glowSize / 2f
+                }
+                glowLayer.addView(glow, LayoutParams(glowSize, glowSize))
+            }
             val view = ImageView(context).apply {
                 setImageResource(TreeArt.ornamentRes(type))
                 contentDescription = context.getString(R.string.tree_cd_ornament, index + 1)
-                translationX = slot.x * sceneW - size / 2f
-                translationY = slot.y * sceneH - size / 2f
+                translationX = centerX - size / 2f
+                translationY = centerY - size / 2f
                 pivotX = size / 2f
                 pivotY = size * 0.08f // 고리에 매달린 듯 위쪽 기준으로 살랑
                 onOrnamentClick?.let { click -> setOnClickListener { click(index) } }
@@ -244,6 +268,11 @@ class TreeSceneView @JvmOverloads constructor(
             animators += loop(ObjectAnimator.ofFloat(v, View.ROTATION, -5f, 5f), 1300L).apply {
                 startDelay = rnd.nextLong(0, 1300)
             }
+        }
+        // 내가 쓴 장식 불빛: 은은하게 깜빡임. 담당: C
+        for (i in 0 until glowLayer.childCount) {
+            val v = glowLayer.getChildAt(i)
+            animators += loop(ObjectAnimator.ofFloat(v, View.ALPHA, 0.45f, 1f), 900L)
         }
         animators.forEach { it.start() }
     }
@@ -286,6 +315,7 @@ class TreeSceneView @JvmOverloads constructor(
         const val ART_W = 320f
         const val ART_H = 380f
         const val ORNAMENT_SIZE = 26f
+        const val GLOW_SCALE = 2f
         // 그림 좌표: 단계별 우체통 기둥 x와 땅 높이 (첫 화면 편지가 출발하는 자리와 같음)
         val MAILBOX_X = floatArrayOf(0f, 52f, 50f, 38f, 36f, 34f)
         val MAILBOX_GROUND = floatArrayOf(0f, 332f, 332f, 334f, 334f, 334f)

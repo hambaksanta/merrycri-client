@@ -13,6 +13,7 @@ import androidx.navigation.fragment.findNavController
 import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.model.Ornament
+import com.hambaksanta.merrycri.data.room.SentLetterStore
 import com.hambaksanta.merrycri.databinding.FragmentFriendTreeBinding
 import com.hambaksanta.merrycri.ui.tree.TreeArt
 import kotlinx.coroutines.launch
@@ -20,6 +21,8 @@ import kotlinx.coroutines.launch
 /**
  * 친구 트리를 구경하는 화면. 친구 목록에서 카드를 탭하면 들어오고,
  * '← 뒤로가기'를 누르면 친구 목록으로 돌아간다(popBackStack). 담당: C
+ *
+ * 장식 중 내가 쓴 편지는 둘레에 불빛을 띄우고, 누르면 내가 쓴 편지를 다시 읽을 수 있다(로컬 사본).
  */
 class FriendTreeFragment : Fragment() {
     private var _binding: FragmentFriendTreeBinding? = null
@@ -51,10 +54,26 @@ class FriendTreeFragment : Fragment() {
     private fun render(ornaments: List<Ornament>) {
         val letterCount = ornaments.size
         val stage = TreeArt.stageOf(letterCount)
+        val sorted = ornaments.sortedBy(Ornament::slot)
+        val myUid = app.repository.uid
         binding.friendTreeScene.setStage(stage)
-        binding.friendTreeScene.setOrnaments(ornaments.sortedBy(Ornament::slot).map(Ornament::type))
+        binding.friendTreeScene.setOrnaments(
+            sorted.map(Ornament::type),
+            onClick = { index -> onOrnamentTapped(sorted.getOrNull(index)) },
+            highlighted = sorted.map { it.writerUid == myUid },
+        )
         binding.friendTreeStageText.setText(TreeArt.nameRes(stage))
         binding.friendTreeLetterCountText.text = getString(R.string.friends_letter_count, letterCount)
+    }
+
+    /** 불빛이 있는(=내가 쓴) 장식만 반응한다. 다른 친구가 쓴 장식은 눌러도 아무 일도 없다. */
+    private fun onOrnamentTapped(ornament: Ornament?) {
+        val myUid = app.repository.uid ?: return
+        if (ornament == null || ornament.writerUid != myUid) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val letter = SentLetterStore.find(requireContext(), ownerUid) ?: return@launch
+            SentLetterSheet(requireContext(), ownerNickname, letter).show()
+        }
     }
 
     override fun onDestroyView() {

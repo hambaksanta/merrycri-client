@@ -20,13 +20,19 @@ import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.data.AlreadySentTodayException
+import com.hambaksanta.merrycri.data.room.SentLetterStore
 import com.hambaksanta.merrycri.databinding.FragmentLetterWriteBinding
 import com.hambaksanta.merrycri.ui.tree.MiniPostcardView
 import com.hambaksanta.merrycri.ui.tree.Postcard
+import com.google.firebase.database.FirebaseDatabase
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** 롤링페이퍼 편지 작성 화면. 담당: C */
 class WriteFragment : Fragment() {
@@ -211,6 +217,7 @@ class WriteFragment : Fragment() {
                     font = selectedFont,
                     postcard = selectedPostcard ?: Postcard.defaultStyleFor(confirmedOrnamentType),
                 )
+                cacheSentLetterLocally(friendCode, content, confirmedOrnamentType)
                 app.audio.playSfx(Sfx.BELL)
                 Toast.makeText(requireContext(), R.string.letter_write_success, Toast.LENGTH_SHORT).show()
                 findNavController().popBackStack()
@@ -232,6 +239,26 @@ class WriteFragment : Fragment() {
                 binding.saveButton.isEnabled = !binding.letterInput.text.isNullOrBlank()
             }
         }
+    }
+
+    /**
+     * 보내고 나면 내가 쓴 편지를 다시 읽을 방법이 없다(서버 규칙상 편지는 받는 사람만 읽을 수 있음).
+     * 그래서 보낼 때 내 폰에만 한 부 남겨 둔다(친구 트리의 '내가 쓴 장식'을 누르면 보여줌). 담당: C
+     * 저장이 실패해도(이 기기만의 부가 기능이라) 편지 전송 자체는 이미 끝난 뒤이므로 조용히 넘어간다.
+     */
+    private suspend fun cacheSentLetterLocally(friendCode: String, content: String, ornamentType: String) {
+        runCatching {
+            val code = friendCode.trim().uppercase(Locale.ROOT)
+            val recipientUid = resolveRecipientUid(code) ?: return
+            SentLetterStore.save(requireContext(), recipientUid, content.trim(), ornamentType, selectedFont)
+        }
+    }
+
+    /** friendCodes/{code} → uid. sendLetter()가 내부적으로 하는 조회와 같은 경로(누구나 읽을 수 있음)를 그대로 쓴다. */
+    private suspend fun resolveRecipientUid(code: String): String? = suspendCancellableCoroutine { cont ->
+        FirebaseDatabase.getInstance().reference.child("friendCodes").child(code).get()
+            .addOnSuccessListener { cont.resume(it.getValue(String::class.java)) }
+            .addOnFailureListener { cont.resumeWithException(it) }
     }
 
     override fun onDestroyView() {
