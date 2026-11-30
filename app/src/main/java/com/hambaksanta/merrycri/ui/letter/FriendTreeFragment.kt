@@ -107,7 +107,7 @@ class FriendTreeFragment : Fragment() {
         binding.friendTreeStageText.setText(TreeArt.nameRes(shown))
         val past = shown < stage
         b.friendTreeLetterCountText.visibility = if (past) View.VISIBLE else View.GONE
-        b.friendTreeLetterCountText.text = getString(R.string.tree_album_past_progress, sorted.size)
+        b.friendTreeLetterCountText.setText(R.string.friend_tree_album_past)
         b.buttonPrevStage.visibility = if (shown > 1) View.VISIBLE else View.INVISIBLE
         b.buttonNextStage.visibility = if (shown < stage) View.VISIBLE else View.INVISIBLE
     }

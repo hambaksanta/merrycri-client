@@ -101,7 +101,7 @@
         app:layout_constraintTop_toBottomOf="@id/friend_tree_title"
         tools:text="Lv3 겨울 트리" />
 
-    <!-- [A] 지난 단계를 볼 때만: '지난 트리 · 편지 N통' (지금 트리에서는 숨김) -->
+    <!-- [A] 지난 단계를 볼 때만: '지난 트리' (지금 트리에서는 숨김) -->
     <TextView
         android:id="@+id/friend_tree_letter_count_text"
         android:layout_width="wrap_content"
@@ -113,7 +113,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/friend_tree_stage_text"
-        tools:text="지난 트리 · 편지 5통"
+        tools:text="지난 트리"
         tools:visibility="visible" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
