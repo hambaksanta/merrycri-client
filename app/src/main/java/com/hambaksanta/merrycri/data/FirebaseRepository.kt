@@ -153,7 +153,10 @@ class FirebaseRepository(context: Context) {
         if (myLastSentAt != null && isSameDaySeoul(myLastSentAt)) {
             throw AlreadySentTodayException()
         }
-        val slot = recipientOrnaments.childrenCount.toInt().coerceAtMost(MAX_ORNAMENT_SLOT)
+        // 전에 이 친구에게 쓴 적이 있으면 장식을 덮어쓰므로, 트리에서 자리가 바뀌지 않게 원래 slot을 그대로 쓴다.
+        val mySlot = recipientOrnaments.child(senderUid).child("slot").getValue(Long::class.java)?.toInt()
+        val slot = mySlot?.coerceIn(0, MAX_ORNAMENT_SLOT)
+            ?: recipientOrnaments.childrenCount.toInt().coerceAtMost(MAX_ORNAMENT_SLOT)
         val letterId = root.child(LETTERS).child(recipientUid).push().key
             ?: throw IllegalStateException("letter id creation failed")
 
