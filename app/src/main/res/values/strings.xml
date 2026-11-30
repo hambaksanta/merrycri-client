@@ -61,6 +61,10 @@
     <string name="placeholder_game">선물 벽돌깨기 화면</string>
 
     <string name="game_title">선물 벽돌깨기</string>
+    <!-- [A] 게임 탭 시작 화면 제목 -->
+    <string name="game_title_my_tree">내 트리에서 벽돌깨기</string>
+    <string name="game_title_friend_tree">%1$s님의 트리에서 게임하기</string>
+    <string name="game_title_friend_tree_unknown">친구 트리에서 게임하기</string>
     <string name="game_rules">60초 동안 선물 상자를 깨요!\n일반 상자 10점 · 황금 상자 30점\n화면을 밀어서 지팡이사탕을 움직여요</string>
     <string name="game_tap_to_start">탭해서 시작</string>
     <string name="game_start_button">🎮 게임 시작하기</string>
@@ -204,8 +208,18 @@
     <string name="tree_letters_sub_open">엽서를 누르면 크게 펼쳐서 뒤집어 읽을 수 있어요</string>
     <string name="postcard_flip_hint">엽서를 누르면 빙글 뒤집혀요</string>
     <string name="tree_countdown_cd">크리스마스까지 남은 시간</string>
+    <string name="tree_countdown_title">크리스마스까지</string>
+    <!-- [A] 트리 탭 왼쪽 위 알림함 -->
+    <string name="inbox_cd">알림함</string>
+    <string name="inbox_cd_unread">알림함, 새 알림 %1$d개</string>
+    <string name="inbox_title">알림</string>
+    <string name="inbox_new">NEW</string>
+    <string name="inbox_sub_new">새 알림 %1$d개</string>
+    <string name="inbox_sub_none">모두 확인했어요</string>
+    <string name="inbox_empty">아직 받은 알림이 없어요.\n친구가 편지를 남기거나 트리가 자라면 여기에 모여요.</string>
     <string name="tree_letters_sub_locked">편지는 크리스마스에 열려요</string>
-    <string name="tree_letters_locked_title">크리스마스에 열려요 · D-%1$d</string>
+    <string name="tree_letters_locked_title">크리스마스에 열려요</string>
+    <string name="tree_letters_locked_dday">D-%1$d</string>
     <string name="tree_letters_locked_title_soon">곧 열려요!</string>
     <string name="tree_letters_locked_body">친구들이 남긴 편지 %1$d통이 트리에 장식으로 걸려 있어요.\n12월 25일 0시에 한꺼번에 열려요.</string>
     <string name="tree_letters_locked_ornament">이 장식에도 친구의 편지가 들어 있어요.\n12월 25일 0시에 열려요.</string>

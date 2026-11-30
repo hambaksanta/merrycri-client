@@ -39,21 +39,22 @@
         android:layout_gravity="center"
         android:contentDescription="@string/intro_cd_my_tree" />
 
-    <!-- 맨 위: 크리스마스까지 일·시·분·초 넘김 시계 (오른쪽 [순위]와 겹치지 않게 양옆을 비움) -->
+    <!-- 맨 위: '크리스마스까지' + D- 일·시·분·초 넘김 시계. 위 여백은 모든 탭 공통(tab_top_space),
+         양옆 여백은 오른쪽 [순위] 트로피와 겹치지 않게 TreeFragment.placeTopBar가 정한다 -->
     <com.hambaksanta.merrycri.ui.tree.FlipCountdownView
         android:id="@+id/flip_countdown"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:layout_marginHorizontal="60dp"
-        android:layout_marginTop="10dp" />
+        android:layout_marginHorizontal="104dp"
+        android:layout_marginTop="@dimen/tab_top_space" />
 
     <LinearLayout
         android:id="@+id/layout_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:layout_marginTop="120dp"
+        android:layout_marginTop="180dp"
         android:gravity="center_horizontal"
         android:orientation="vertical">
 
@@ -109,29 +110,60 @@
             tools:text="2통 더 받으면 다음 단계" />
     </LinearLayout>
 
-    <!-- 내 트리 미니게임 순위 팝업 (#50). 바탕 없이 흰 테두리 트로피 아이콘만 -->
+    <!-- 알림함 (A): 왼쪽 위 금빛 종. 오른쪽 [순위] 트로피와 같은 크기·그림체. 안 읽은 알림 수를 빨간 동그라미로 -->
+    <FrameLayout
+        android:id="@+id/layout_bell"
+        android:layout_width="@dimen/tree_ranking_size"
+        android:layout_height="@dimen/tree_ranking_size"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="6dp"
+        android:layout_marginTop="@dimen/tab_top_space">
+
+        <ImageButton
+            android:id="@+id/button_inbox"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/inbox_cd"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_bell" />
+
+        <TextView
+            android:id="@+id/text_inbox_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_bell_badge"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:minWidth="26dp"
+            android:paddingHorizontal="6dp"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:text="3"
+            tools:visibility="visible" />
+    </FrameLayout>
+
+    <!-- 내 트리 미니게임 순위 팝업 (#50). 바탕 없이 흰 테두리 트로피 아이콘만 (아이콘 약 85dp, 예전의 2.5배) -->
     <ImageButton
         android:id="@+id/button_ranking"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/tree_ranking_size"
+        android:layout_height="@dimen/tree_ranking_size"
         android:layout_gravity="top|end"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginTop="@dimen/tab_top_space"
+        android:layout_marginEnd="6dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/tree_ranking_title"
+        android:padding="4dp"
+        android:scaleType="fitCenter"
         android:src="@drawable/ic_trophy" />
 
-    <!-- 받은 편지 보기. 12/25 전에는 잠금 안내, 이후에는 편지 목록 -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/button_letters"
-        style="@style/Widget.MerryCri.Button.Accent"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/button_height"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="20dp"
-        android:minHeight="@dimen/button_height"
-        android:paddingHorizontal="28dp"
-        tools:text="📬 받은 편지 4통" />
+    <!-- 받은 편지는 우체통이나 트리의 장식을 눌러서 본다 (아래 [받은 편지] 버튼은 뺌) -->
 
     <!-- 첫 화면에서 이어받은 눈보라: 내 트리를 불러오면 걷힌다. 덮여 있는 동안은 누를 수 없음 -->
     <View

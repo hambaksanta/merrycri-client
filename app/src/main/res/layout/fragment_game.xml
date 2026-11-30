@@ -134,23 +134,36 @@
         android:layout_height="0dp"
         android:background="@color/cream"
         android:paddingHorizontal="@dimen/screen_padding"
-        android:paddingTop="@dimen/space_20"
+        android:paddingTop="@dimen/tab_top_space"
         android:visibility="gone"
         app:layout_constraintTop_toBottomOf="@id/top_bar"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
+        <!-- [A] 화면 제목: 연습 모드 '내 트리에서 벽돌깨기' / 경쟁 모드 '○○님의 트리에서 게임하기' (GameFragment.showScreenTitle) -->
+        <TextView
+            android:id="@+id/rank_screen_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.MerryCri.Title"
+            android:textSize="26sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="내 트리에서 벽돌깨기" />
+
         <TextView
             android:id="@+id/rank_board_label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_20"
             android:text="@string/leaderboard_list_label"
             android:textColor="@color/ink"
             android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@id/rank_screen_title" />
 
         <TextView
             android:id="@+id/rank_board_subtitle"

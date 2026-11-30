@@ -45,6 +45,7 @@ object NotificationHelper {
         GIFT_OPEN_NOTIFICATION_ID,
         R.string.notification_gift_title,
         R.string.notification_gift_body,
+        NotificationInbox.Kind.GIFT,
     )
 
     fun showNewLetterNotification(context: Context) = showNotification(
@@ -52,6 +53,7 @@ object NotificationHelper {
         NEW_LETTER_NOTIFICATION_ID,
         R.string.notification_new_letter_title,
         R.string.notification_new_letter_body,
+        NotificationInbox.Kind.LETTER,
     )
 
     /** 트리 단계가 올랐을 때. 누르면 첫 화면 성장 연출(편지를 맞고 트리가 커짐)부터 보여준다. 담당: A */
@@ -60,6 +62,7 @@ object NotificationHelper {
         TREE_GROW_NOTIFICATION_ID,
         R.string.notification_tree_grow_title,
         R.string.notification_tree_grow_body,
+        NotificationInbox.Kind.GROW,
         treeGrow = true,
     )
 
@@ -70,6 +73,7 @@ object NotificationHelper {
         if (others > 0) context.getString(R.string.notification_new_friend_title_many, nickname, others)
         else context.getString(R.string.notification_new_friend_title, nickname),
         context.getString(R.string.notification_new_friend_body),
+        NotificationInbox.Kind.FRIEND,
     )
 
     /** 친구가 내 트리 미니게임에서 새 최고점을 냈을 때. 담당: A */
@@ -78,6 +82,7 @@ object NotificationHelper {
         NEW_SCORE_NOTIFICATION_ID,
         context.getString(R.string.notification_new_score_title, nickname, score),
         context.getString(R.string.notification_new_score_body),
+        NotificationInbox.Kind.SCORE,
     )
 
     /** 크리스마스 D-7, D-1 저녁. 담당: A */
@@ -86,6 +91,7 @@ object NotificationHelper {
         DDAY_NOTIFICATION_ID,
         if (daysLeft <= 1) R.string.notification_dday1_title else R.string.notification_dday7_title,
         if (daysLeft <= 1) R.string.notification_dday1_body else R.string.notification_dday7_body,
+        NotificationInbox.Kind.DDAY,
     )
 
     private fun showNotification(
@@ -93,16 +99,20 @@ object NotificationHelper {
         notificationId: Int,
         @StringRes title: Int,
         @StringRes body: Int,
+        kind: NotificationInbox.Kind,
         treeGrow: Boolean = false,
-    ) = showNotification(context, notificationId, context.getString(title), context.getString(body), treeGrow)
+    ) = showNotification(context, notificationId, context.getString(title), context.getString(body), kind, treeGrow)
 
     private fun showNotification(
         context: Context,
         notificationId: Int,
         title: CharSequence,
         body: CharSequence,
+        kind: NotificationInbox.Kind,
         treeGrow: Boolean = false,
     ) {
+        // [A] 앱 안 알림함에도 적는다 (푸시 권한이 꺼져 있어도 알림함에는 남게, 권한 확인보다 먼저)
+        NotificationInbox.add(context, kind, title, body)
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
@@ -132,5 +142,10 @@ object NotificationHelper {
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(notificationId, notification)
+    }
+
+    /** [A] 알림함을 열었을 때: 휴대폰 알림창에 남은 우리 앱 알림을 모두 지운다 → 앱 아이콘 뱃지도 사라짐 */
+    fun clearAll(context: Context) {
+        NotificationManagerCompat.from(context).cancelAll()
     }
 }

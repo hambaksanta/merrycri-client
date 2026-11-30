@@ -23,6 +23,7 @@ import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.TreeStageStore
 import com.hambaksanta.merrycri.databinding.FragmentSettingsBinding
+import com.hambaksanta.merrycri.notify.NotificationInbox
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -166,6 +167,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun restartApp() {
         val activity = activity ?: return
         if (activity.isFinishing) return
+        NotificationInbox.clear(activity) // 예전 트리의 알림함도 비운다
         val intent = Intent(activity, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val fade = ActivityOptionsCompat.makeCustomAnimation(activity, android.R.anim.fade_in, android.R.anim.fade_out)

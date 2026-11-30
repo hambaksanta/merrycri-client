@@ -9,7 +9,8 @@
     android:layout_height="match_parent"
     android:background="@color/cream"
     android:clipToPadding="false"
-    android:padding="@dimen/screen_padding">
+    android:padding="@dimen/screen_padding"
+    android:paddingTop="@dimen/tab_top_space">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,7 +20,6 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
             android:text="@string/settings_title"
             android:textAppearance="@style/TextAppearance.MerryCri.Title"
             android:textSize="26sp" />

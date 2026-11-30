@@ -26,6 +26,7 @@ import kotlin.math.min
  * 트리 탭 맨 위: 크리스마스(12/25 0시, 한국 시간)까지 남은 일·시·분·초를 넘김 시계(플립 카드)로 보여준다. 담당: A
  * - 숫자 카드: 엽서 종이색 + 가운데 접힌 선, 숫자는 우표 빨강 (앱 톤)
  * - 숫자가 바뀌면 위쪽 반이 아래로 접히고 새 숫자의 아래쪽 반이 펼쳐진다 (실제 넘김 시계처럼)
+ * - 맨 위 '크리스마스까지', 날짜 카드 앞에 'D-' 카드 → 한눈에 D-day로 읽히게
  * - 카드 위 작은 글자: DAYS · HOURS · MIN · SEC (엽서 꾸밈 글꼴). 밤하늘에서는 흰 글자 → [setOnDark]
  * 크리스마스가 지나면 00으로 멈춘다. 기기에서 애니메이션을 끄면 넘기지 않고 바로 바뀐다.
  */
@@ -48,6 +49,13 @@ class FlipCountdownView @JvmOverloads constructor(
         typeface = ResourcesCompat.getFont(context, R.font.memoment_kkukkukk) ?: Typeface.DEFAULT_BOLD
         isFakeBoldText = true
     }
+    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = ResourcesCompat.getFont(context, R.font.memoment_kkukkukk) ?: Typeface.DEFAULT_BOLD
+        isFakeBoldText = true
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 17f, resources.displayMetrics)
+    }
+    private val title = context.getString(R.string.tree_countdown_title)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = ResourcesCompat.getFont(context, R.font.ef_jejudoldam)
@@ -68,6 +76,8 @@ class FlipCountdownView @JvmOverloads constructor(
     private var innerGap = 0f
     private var groupGap = 0f
     private var labelH = 0f
+    private var titleH = 0f
+    private var prefixW = 0f
     private var startX = 0f
     private val rect = RectF()
 
@@ -80,28 +90,29 @@ class FlipCountdownView @JvmOverloads constructor(
     /** 밤하늘(Lv4·5)에서는 위 작은 글자를 흰색으로 */
     fun setOnDark(dark: Boolean) {
         labelPaint.color = if (dark) 0xFFFFFFFF.toInt() else ContextCompat.getColor(context, R.color.ink)
+        titlePaint.color = labelPaint.color
         invalidate()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        // 카드 8장 + 묶음 안 간격 4번 + 묶음 사이 간격 3번이 들어가게, 카드는 최대 30dp
-        val unit = width / (8f + 4 * 0.12f + 3 * 0.45f)
-        val w = min(30 * density, unit)
-        val h = w * 1.38f + 16 * density
+        // 'D-' 카드 + 숫자 카드 8장 + 간격이 들어가게, 카드는 최대 32dp
+        val w = min(MAX_CARD_DP * density, width / UNITS)
+        val h = titleHeight() + w * 1.38f + 16 * density
         setMeasuredDimension(width, resolveSize(h.toInt(), heightMeasureSpec))
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val unit = w / (8f + 4 * 0.12f + 3 * 0.45f)
-        cardW = min(30 * density, unit)
+        cardW = min(MAX_CARD_DP * density, w / UNITS)
         cardH = cardW * 1.38f
         innerGap = cardW * 0.12f
         groupGap = cardW * 0.45f
-        labelH = h - cardH
+        prefixW = cardW * PREFIX_UNITS
+        titleH = titleHeight()
+        labelH = h - cardH // 제목 + 작은 글자 줄
         digitPaint.textSize = cardH * 0.74f
-        val total = 8 * cardW + 4 * innerGap + 3 * groupGap
+        val total = prefixW + cardW * PREFIX_GAP_UNITS + 8 * cardW + 4 * innerGap + 3 * groupGap
         startX = (w - total) / 2f
     }
 
@@ -148,9 +159,13 @@ class FlipCountdownView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (cardW <= 0f) return
         val now = SystemClock.uptimeMillis()
-        var x = startX
         var flipping = false
         val top = labelH
+        // 맨 위 '크리스마스까지'
+        canvas.drawText(title, width / 2f, titleH - 8 * density, titlePaint)
+        // 'D-' 카드 (넘기지 않음)
+        drawPrefix(canvas, startX, top)
+        var x = startX + prefixW + cardW * PREFIX_GAP_UNITS
         for (g in 0 until 4) {
             // 묶음 위 작은 글자
             val groupW = 2 * cardW + innerGap
@@ -165,6 +180,19 @@ class FlipCountdownView @JvmOverloads constructor(
             x += groupGap
         }
         if (flipping) postInvalidateOnAnimation()
+    }
+
+    private fun titleHeight(): Float = titlePaint.textSize + 12 * density
+
+    /** 날짜 카드 앞의 'D-' (숫자 카드와 같은 종이 카드, 조금 넓게) */
+    private fun drawPrefix(canvas: Canvas, left: Float, top: Float) {
+        val r = cardW * 0.16f
+        rect.set(left, top + density, left + prefixW, top + cardH + density)
+        canvas.drawRoundRect(rect, r, r, shadowPaint)
+        rect.set(left, top, left + prefixW, top + cardH)
+        canvas.drawRoundRect(rect, r, r, paperPaint)
+        val baseline = top + cardH / 2f + digitPaint.textSize * 0.36f
+        canvas.drawText(PREFIX, left + prefixW / 2f, baseline, digitPaint)
     }
 
     /** 숫자 카드 한 장. [t] 0→1 동안 이전 숫자 [old]에서 새 숫자 [new]로 넘긴다 */
@@ -208,6 +236,13 @@ class FlipCountdownView @JvmOverloads constructor(
 
     private companion object {
         const val DIGITS = 8
+        const val PREFIX = "D-"
+        const val MAX_CARD_DP = 32f
+        /** 'D-' 카드 폭(숫자 카드 몇 장 분)과 그 뒤 간격 */
+        const val PREFIX_UNITS = 1.35f
+        const val PREFIX_GAP_UNITS = 0.3f
+        /** 한 줄 전체 폭 = 숫자 카드 몇 장 분 */
+        const val UNITS = PREFIX_UNITS + PREFIX_GAP_UNITS + 8f + 4 * 0.12f + 3 * 0.45f
         const val FLIP_MS = 420L
         val LABELS = arrayOf("DAYS", "HOURS", "MIN", "SEC")
         val ZONE: ZoneId = ZoneId.of("Asia/Seoul")

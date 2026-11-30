@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/dialog_notifications.xml · 트리 탭 [알림] 종을 누르면 뜨는 알림함 · 담당: A
+     받은 편지 팝업과 같은 모양: 화면 가운데 둥근 크림색 카드. 바깥을 누르면 닫힌다.
+     새 알림(이번에 처음 보는 것)은 흰 카드 + 빨간 점 + NEW, 전에 본 알림은 바탕 없이 연한 글자 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root_notifications"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingHorizontal="@dimen/space_24"
+    android:paddingVertical="48dp">
+
+    <LinearLayout
+        android:id="@+id/panel_notifications"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="@dimen/space_24">
+
+        <TextView
+            android:id="@+id/text_notifications_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:text="@string/inbox_title"
+            android:textAppearance="@style/TextAppearance.MerryCri.Title" />
+
+        <TextView
+            android:id="@+id/text_notifications_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/space_4"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+            tools:text="새 알림 2개" />
+
+        <TextView
+            android:id="@+id/text_notifications_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_20"
+            android:background="@drawable/bg_card"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:paddingHorizontal="@dimen/space_20"
+            android:paddingVertical="@dimen/space_24"
+            android:text="@string/inbox_empty"
+            android:textAppearance="@style/TextAppearance.MerryCri.Body"
+            android:visibility="gone" />
+
+        <!-- 높이 0 + weight: 알림이 적으면 딱 맞게, 많으면 카드 안에서 스크롤 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/list_notifications"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/space_16"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            tools:itemCount="4"
+            tools:listitem="@layout/item_notification" />
+    </LinearLayout>
+</FrameLayout>
