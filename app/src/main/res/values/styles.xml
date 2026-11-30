@@ -152,7 +152,8 @@
          눈금·숫자 말풍선 없이 얇은 막대 + 흰 동그라미 손잡이. 사용할 수 없을 때(켜기 끔)는 전부 연한 회색 -->
     <style name="Widget.MerryCri.Slider" parent="Widget.Material3.Slider">
         <item name="trackHeight">6dp</item>
-        <item name="thumbRadius">10dp</item>
+        <!-- 손잡이는 SettingsFragment가 종 그림(slider_bell_on/off)으로 바꾼다. 그 크기 = 반지름 x 2 -->
+        <item name="thumbRadius">15dp</item>
         <item name="thumbElevation">1dp</item>
         <item name="thumbColor">@color/white</item>
         <item name="thumbStrokeColor">@color/slider_thumb_stroke</item>

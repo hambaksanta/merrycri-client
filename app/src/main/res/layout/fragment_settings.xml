@@ -45,13 +45,14 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:paddingHorizontal="@dimen/space_16"
-                android:paddingTop="@dimen/space_8"
-                android:paddingBottom="@dimen/space_12">
+                android:paddingTop="@dimen/space_12"
+                android:paddingBottom="@dimen/space_8">
 
+                <!-- 칸 위쪽(떠 있는 '닉네임' 글자 자리)과 아래 글자 수 자리를 피해서, [저장]을 입력 상자와 같은 높이에 맞춘다 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
+                    android:gravity="top"
                     android:orientation="horizontal">
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -68,7 +69,6 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textPersonName"
-                            android:paddingVertical="10dp"
                             android:singleLine="true" />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -76,10 +76,11 @@
                         android:id="@+id/save_button"
                         style="@style/Widget.MerryCri.Button"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="52dp"
                         android:layout_marginStart="@dimen/space_12"
-                        android:layout_marginBottom="18dp"
+                        android:layout_marginTop="6dp"
                         android:minWidth="76dp"
+                        android:minHeight="0dp"
                         android:text="@string/settings_nickname_save" />
                 </LinearLayout>
 

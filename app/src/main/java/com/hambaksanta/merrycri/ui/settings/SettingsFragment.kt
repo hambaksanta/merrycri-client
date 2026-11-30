@@ -74,6 +74,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
      *   (값을 넣는 것 자체로 소리 설정이 다시 저장되지 않게).
      */
     private fun bindSound(binding: FragmentSettingsBinding) {
+        setVolumeEnabled(binding, bgm = true, sfx = true) // 값을 읽기 전에도 손잡이는 종 모양
         viewLifecycleOwner.lifecycleScope.launch {
             val bgmOn = app.settings.bgmOn.first()
             val sfxOn = app.settings.sfxOn.first()
@@ -111,6 +112,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun toSlider(volume: Float): Float = (volume * 100).coerceIn(0f, 100f)
 
     private fun setVolumeEnabled(binding: FragmentSettingsBinding, bgm: Boolean, sfx: Boolean) {
+        // [A] 크기 막대 손잡이 = 크리스마스 종. 꺼서 못 쓸 때는 회색 종
+        binding.sliderBgmVolume.setCustomThumbDrawable(if (bgm) R.drawable.slider_bell_on else R.drawable.slider_bell_off)
+        binding.sliderSfxVolume.setCustomThumbDrawable(if (sfx) R.drawable.slider_bell_on else R.drawable.slider_bell_off)
         binding.sliderBgmVolume.isEnabled = bgm
         binding.labelBgmVolume.isEnabled = bgm
         binding.sliderSfxVolume.isEnabled = sfx
