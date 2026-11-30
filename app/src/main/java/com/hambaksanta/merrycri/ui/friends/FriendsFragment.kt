@@ -153,7 +153,13 @@ class FriendsFragment : Fragment() {
     /** "게임하러 가기" 칩을 눌렀을 때: 하단 '미니게임' 탭(navigation_game)으로 owner_uid를 같이 넘겨서
      * 그 트리 경쟁 모드 시작 화면(상단 큰 버튼 + 하단 전체 순위)으로 이동한다. */
     private fun onPlayGameClicked(item: FriendListItem) {
-        findNavController().navigate(R.id.navigation_game, bundleOf(GameFragment.ARG_OWNER_UID to item.uid))
+        findNavController().navigate(
+            R.id.navigation_game,
+            bundleOf(
+                GameFragment.ARG_OWNER_UID to item.uid,
+                GameFragment.ARG_OWNER_NICKNAME to item.nickname,
+            ),
+        )
     }
 
     /** "편지 쓰기" 칩을 눌렀을 때: 그 친구 코드를 미리 채운 편지 쓰기 화면으로 이동한다. */

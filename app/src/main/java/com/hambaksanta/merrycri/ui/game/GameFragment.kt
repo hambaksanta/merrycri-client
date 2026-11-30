@@ -80,6 +80,7 @@ class GameFragment : Fragment(), BreakoutListener {
             startPlaying()
         }
         setUpLeaderboardPreview()
+        showScreenTitle()
         showPreGameScreen()
         binding.retryButton.setOnClickListener {
             binding.resultOverlay.isVisible = false
@@ -287,6 +288,29 @@ class GameFragment : Fragment(), BreakoutListener {
         }
     }
 
+    /**
+     * [A] 시작 화면 맨 위 제목. 하단 '게임' 탭(연습 모드)은 '내 트리에서 벽돌깨기',
+     * 친구 탭에서 들어온 경쟁 모드는 '○○님의 트리에서 게임하기'. 닉네임을 못 받았으면 서버에서 찾아 채운다.
+     */
+    private fun showScreenTitle() {
+        val owner = ownerUid
+        if (owner == null) {
+            binding.rankScreenTitle.setText(R.string.game_title_my_tree)
+            return
+        }
+        val nickname = arguments?.getString(ARG_OWNER_NICKNAME)
+        if (!nickname.isNullOrBlank()) {
+            binding.rankScreenTitle.text = getString(R.string.game_title_friend_tree, nickname)
+            return
+        }
+        binding.rankScreenTitle.setText(R.string.game_title_friend_tree_unknown)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val found = runCatching { app.repository.getUser(owner)?.nickname }.getOrNull()
+            val b = _binding ?: return@launch
+            if (!found.isNullOrBlank()) b.rankScreenTitle.text = getString(R.string.game_title_friend_tree, found)
+        }
+    }
+
     /** [rank_overlay]의 순위 목록을 실시간으로 채운다(연습 모드면 내 트리, 경쟁 모드면 그 친구 트리). */
     private fun setUpLeaderboardPreview() {
         val owner = rankOwnerUid ?: return
@@ -354,5 +378,7 @@ class GameFragment : Fragment(), BreakoutListener {
         private const val MAX_LIVES = 3
         private const val GAME_DURATION_SEC = 60
         const val ARG_OWNER_UID = "owner_uid"
+        /** [A] 경쟁 모드 제목에 쓸 트리 주인 닉네임 (없으면 서버에서 찾음) */
+        const val ARG_OWNER_NICKNAME = "owner_nickname"
     }
 }

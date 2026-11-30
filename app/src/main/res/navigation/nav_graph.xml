@@ -95,6 +95,12 @@
             app:argType="string"
             app:nullable="true"
             android:defaultValue="@null" />
+        <!-- [A] 경쟁 모드 제목 '○○님의 트리에서 게임하기'에 쓸 트리 주인 닉네임 -->
+        <argument
+            android:name="owner_nickname"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
     </fragment>
 
 </navigation>

@@ -9,6 +9,10 @@
     <dimen name="space_20">20dp</dimen>
     <dimen name="space_24">24dp</dimen>
     <dimen name="screen_padding">20dp</dimen>     <!-- 화면 좌우 여백 -->
+    <!-- 모든 탭 화면 맨 위 여백 (상태 표시줄 아래부터). 내용이 위에 몰려 보이지 않게 -->
+    <dimen name="tab_top_space">40dp</dimen>
+    <!-- 트리 탭 [순위] 트로피 버튼 (아이콘 85dp + 안쪽 여백) -->
+    <dimen name="tree_ranking_size">93dp</dimen>
 
     <!-- 모서리 -->
     <dimen name="radius_card">18dp</dimen>

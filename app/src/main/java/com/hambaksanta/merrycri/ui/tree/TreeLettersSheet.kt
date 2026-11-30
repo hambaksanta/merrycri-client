@@ -1,26 +1,31 @@
 // ui/tree/TreeLettersSheet.kt
 package com.hambaksanta.merrycri.ui.tree
 
+import android.app.Dialog
 import android.content.Context
-import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
+import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.model.Letter
 import com.hambaksanta.merrycri.databinding.ItemPostcardGridBinding
 import com.hambaksanta.merrycri.databinding.SheetTreeLettersBinding
 
 /**
- * 트리 탭의 '받은 편지' 아래 시트. 담당: A
- * 상태는 넷 중 하나: 불러오는 중 / 아직 편지 없음 / 12/25 전 잠금 / 편지 목록
- * 편지 목록(우체통·[받은 편지]): 시트 바탕이 빨강으로 바뀌고 작은 우표 엽서가 도착한 순서대로 두 줄씩 늘어선다.
+ * 트리 탭의 '받은 편지' 팝업. 화면 가운데 둥근 카드로 뜨고, 바깥을 누르거나 뒤로 가기로 닫힌다. 담당: A
+ * 상태는 넷 중 하나: 불러오는 중 / 아직 편지 없음 / 12/25 전 잠금(D-day를 크게) / 편지 목록
+ * 편지 목록(우체통): 카드 바탕이 빨강으로 바뀌고 작은 우표 엽서가 도착한 순서대로 두 줄씩 늘어선다.
  *   엽서를 누르면 그 엽서가 팝업(PostcardDialog)으로 크게 뜨고, 거기서 빙글 뒤집어 읽는다 (처음 뒷면을 볼 때 읽음 처리)
  *   앞면 엽서 색과 뒷면 글씨체는 쓴 친구가 편지 쓰기에서 고른 그대로 (예전 편지는 장식에 어울리는 엽서 + 영롱체)
  * [ownerName]: 엽서 뒷면 'Dear. ○○'에 쓸 내 닉네임
@@ -29,19 +34,37 @@ class TreeLettersSheet(
     context: Context,
     private val ownerName: String,
     private val onOpenLetter: (Letter) -> Unit,
-) : BottomSheetDialog(context) {
+) : Dialog(context) {
 
     private val binding = SheetTreeLettersBinding.inflate(LayoutInflater.from(context))
     private val adapter = LetterAdapter()
     private var postcard: PostcardDialog? = null
     private val density = context.resources.displayMetrics.density
 
-    init {
+    private val panelBackground = GradientDrawable().apply {
+        cornerRadius = 26f * density
+        setColor(ContextCompat.getColor(context, R.color.cream))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
         setContentView(binding.root)
+        window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.55f)
+        }
+        setCanceledOnTouchOutside(true)
+        binding.rootLetters.setOnClickListener { dismiss() }
+        binding.panelLetters.background = panelBackground
+        // 카드 폭: 화면 폭에서 양옆 여백을 뺀 만큼, 태블릿에서는 최대 440dp
+        val maxWidth = (440 * density).toInt()
+        val available = context.resources.displayMetrics.widthPixels - (48 * density).toInt()
+        binding.panelLetters.updateLayoutParams<FrameLayout.LayoutParams> { width = minOf(available, maxWidth) }
         binding.listLetters.layoutManager = GridLayoutManager(context, 2)
         binding.listLetters.adapter = adapter
-        behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        behavior.skipCollapsed = true
     }
 
     fun showLoading(count: Int) = with(binding) {
@@ -53,6 +76,7 @@ class TreeLettersSheet(
     fun showEmpty() = with(binding) {
         textSheetTitle.setText(R.string.tree_letters_empty_title)
         textSheetSub.isVisible = false
+        textLockedDday.isVisible = false
         imageLocked.setImageResource(R.drawable.orn_bauble)
         textLockedTitle.setText(R.string.tree_letters_empty_title_card)
         textLockedBody.setText(R.string.tree_letters_empty_body)
@@ -62,14 +86,12 @@ class TreeLettersSheet(
     /** 12/25 전. [ornamentType]이 있으면 누른 장식 그림으로 보여준다 */
     fun showLocked(count: Int, daysLeft: Long, ornamentType: String?) = with(binding) {
         textSheetTitle.text = context.getString(R.string.tree_letters_title, count)
-        textSheetSub.setText(R.string.tree_letters_sub_locked)
-        textSheetSub.isVisible = true
+        textSheetSub.isVisible = false
         imageLocked.setImageResource(ornamentType?.let(TreeArt::ornamentRes) ?: R.drawable.orn_gift)
-        textLockedTitle.text = if (daysLeft > 0) {
-            context.getString(R.string.tree_letters_locked_title, daysLeft.toInt())
-        } else {
-            context.getString(R.string.tree_letters_locked_title_soon)
-        }
+        // 두 줄: 크게 'D-25' / 그 아래 '크리스마스에 열려요' (당일·지난 뒤에는 '곧 열려요!'만)
+        textLockedDday.isVisible = daysLeft > 0
+        textLockedDday.text = context.getString(R.string.tree_letters_locked_dday, daysLeft.toInt())
+        textLockedTitle.setText(if (daysLeft > 0) R.string.tree_letters_locked_title else R.string.tree_letters_locked_title_soon)
         textLockedBody.text = if (ornamentType != null) {
             context.getString(R.string.tree_letters_locked_ornament)
         } else {
@@ -119,9 +141,7 @@ class TreeLettersSheet(
 
     /** 엽서를 늘어놓는 벽돌빨강 바탕 + 밝은 머리글 (우표 사이로 바탕이 보인다) */
     private fun usePostcardSheet() = with(binding) {
-        val sheetColor = ContextCompat.getColor(context, R.color.postcard_sheet)
-        findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            ?.backgroundTintList = ColorStateList.valueOf(sheetColor)
+        panelBackground.setColor(ContextCompat.getColor(context, R.color.postcard_sheet))
         textSheetTitle.setTextColor(ContextCompat.getColor(context, R.color.postcard_paper))
         textSheetSub.setTextColor(ContextCompat.getColor(context, R.color.postcard_peach))
     }

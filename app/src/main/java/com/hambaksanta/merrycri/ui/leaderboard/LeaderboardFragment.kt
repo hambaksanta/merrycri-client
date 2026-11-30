@@ -51,7 +51,13 @@ class LeaderboardFragment : Fragment() {
         binding.scoreRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.scoreRecycler.adapter = adapter
         binding.playButton.setOnClickListener {
-            findNavController().navigate(R.id.navigation_game, bundleOf(GameFragment.ARG_OWNER_UID to ownerUid))
+            findNavController().navigate(
+                R.id.navigation_game,
+                bundleOf(
+                    GameFragment.ARG_OWNER_UID to ownerUid,
+                    GameFragment.ARG_OWNER_NICKNAME to ownerNickname,
+                ),
+            )
         }
 
         viewLifecycleOwner.lifecycleScope.launch {

@@ -94,7 +94,6 @@ class TreeFragment : Fragment() {
         stage = 0
         letters = null
         binding.treeScene.setBackgroundVisible(false)
-        binding.buttonLetters.setOnClickListener { openLetters(null) }
         binding.treeScene.setOnMailboxClick { openLetters(null) }
         binding.treeScene.setOnLongClickListener { openLetters(null, bypassLock = true); true }
         binding.buttonRanking.setOnClickListener { openRanking() }
@@ -106,14 +105,13 @@ class TreeFragment : Fragment() {
             }
         }
 
-        // 하늘을 상태바 뒤까지 그리는 기기(안드로이드 15 이상)에서는 머리글을 상태바 아래로 내린다
-        val headerTop = (HEADER_TOP_DP * resources.displayMetrics.density).toInt()
-        val rankingTop = (RANKING_TOP_DP * resources.displayMetrics.density).toInt()
+        // 하늘을 상태바 뒤까지 그리는 기기(안드로이드 15 이상)에서는 맨 위 줄을 상태바 아래로 내린다
+        // (위 여백은 모든 탭 공통 tab_top_space. 이름·단계 글은 alignToGround가 넘김 시계와 트리 사이 가운데에 둔다)
+        val tabTop = resources.getDimensionPixelSize(R.dimen.tab_top_space)
         ViewCompat.setOnApplyWindowInsetsListener(binding.layoutTree) { _, insets ->
-            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
-            binding.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop + top }
-            binding.buttonRanking.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
-            binding.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
+            topBarY = tabTop + insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            binding.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = topBarY }
+            binding.buttonRanking.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = topBarY }
             insets
         }
         binding.layoutTree.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
@@ -191,7 +189,6 @@ class TreeFragment : Fragment() {
         progressStage.isVisible = toNext > 0
         progressStage.setProgressCompat((TreeArt.progressInStage(count) * 100).toInt(), true)
         textProgress.text = if (toNext > 0) getString(R.string.tree_letters_to_next, toNext) else getString(R.string.tree_max_stage)
-        buttonLetters.text = if (count > 0) getString(R.string.tree_letters_button, count) else getString(R.string.tree_letters_button_empty)
     }
 
     /** 단계에 따라 하늘·날씨·글자색·상태바를 바꾼다 */
@@ -238,9 +235,16 @@ class TreeFragment : Fragment() {
         val scale = max(sky.width / ART_W, sky.height / ART_H)
         val groundY = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
 
-        // 2) 트리를 크게: 이름·단계 글 아래부터 땅까지 꽉 차게. 너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
-        val headerBottom = b.layoutHeader.bottom + 10 * density
-        val maxH = (groundY - headerBottom) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
+        // 2) 맨 위 줄: 넘김 시계와 [순위] 트로피가 겹치지 않게
+        if (placeTopBar(root.width, density)) return
+        val clockBottom = b.flipCountdown.bottom.toFloat()
+        val headerH = b.layoutHeader.height.toFloat()
+        if (headerH <= 0f) return
+
+        // 3) 트리를 크게: 넘김 시계 아래에 이름·단계 글이 들어갈 자리를 남기고 땅까지 꽉 차게.
+        //    너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
+        val gap = HEADER_GAP_DP * density
+        val maxH = (groundY - clockBottom - headerH - 2 * gap) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
         val w = min(maxH * ART_W / ART_H, root.width * 1.12f).coerceAtLeast(MIN_SCENE_DP * density)
         val sceneW = w.toInt()
         val sceneH = (w * ART_H / ART_W).toInt()
@@ -254,6 +258,41 @@ class TreeFragment : Fragment() {
         }
         if (scene.height == 0) return
         scene.translationY = groundY - (scene.top + scene.height * TreeArt.TREE_BASE_Y)
+
+        // 4) 이름·단계 글: 넘김 시계와 트리 꼭대기 사이 한가운데
+        val treeTop = groundY - sceneH * (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
+        val headerTop = (clockBottom + (treeTop - clockBottom - headerH) / 2f).toInt().coerceAtLeast((clockBottom + gap).toInt())
+        val headerLp = b.layoutHeader.layoutParams as ViewGroup.MarginLayoutParams
+        if (kotlin.math.abs(headerLp.topMargin - headerTop) > 1) {
+            b.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop }
+        }
+    }
+
+    /** 상태바 아래 맨 위 줄의 높이 (insets를 받으면 정해짐) */
+    private var topBarY = 0
+
+    /**
+     * 넘김 시계 양옆을 [순위] 트로피 폭만큼 비워 가운데 둔다. 화면이 좁아 시계가 너무 작아지면
+     * 시계는 화면 폭을 다 쓰고 트로피는 시계 바로 아래 오른쪽으로 내린다. 레이아웃을 바꿨으면 true.
+     */
+    private fun placeTopBar(rootWidth: Int, density: Float): Boolean {
+        val b = _binding ?: return false
+        val trophy = resources.getDimensionPixelSize(R.dimen.tree_ranking_size) + (10 * density).toInt()
+        val wide = rootWidth - 2 * trophy >= MIN_CLOCK_DP * density
+        val side = if (wide) trophy else (12 * density).toInt()
+        val trophyTop = if (wide) topBarY else b.flipCountdown.bottom
+        var changed = false
+        val clockLp = b.flipCountdown.layoutParams as ViewGroup.MarginLayoutParams
+        if (clockLp.leftMargin != side || clockLp.rightMargin != side) {
+            b.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { leftMargin = side; rightMargin = side }
+            changed = true
+        }
+        val trophyLp = b.buttonRanking.layoutParams as ViewGroup.MarginLayoutParams
+        if (trophyTop > 0 && trophyLp.topMargin != trophyTop) {
+            b.buttonRanking.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = trophyTop }
+            changed = true
+        }
+        return changed
     }
 
     /** 하늘 그림 맨 아래 눈밭 색 → 트리 탭에서 하단 탭 둘레 바탕 (Lv4·5는 가운데가 불빛에 물들어 있어 가로로 이어 칠함) */
@@ -338,7 +377,7 @@ class TreeFragment : Fragment() {
     }
 
     private fun stormContent(): List<View> = with(binding) {
-        listOf(treeScene, layoutHeader, flipCountdown, buttonRanking, buttonLetters)
+        listOf(treeScene, layoutHeader, flipCountdown, buttonRanking)
     }
 
     // ---------------------------------------------------------------- 성장 연출
@@ -517,8 +556,10 @@ class TreeFragment : Fragment() {
         const val ART_W = 320f
         const val ART_H = 380f
         const val GROUND_Y = 334f
-        const val HEADER_TOP_DP = 120 // fragment_tree.xml의 layout_header marginTop과 같게 (넘김 시계 아래)
-        const val RANKING_TOP_DP = 10 // button_ranking·flip_countdown marginTop과 같게
+        /** 이름·단계 글 위아래 최소 여백 */
+        const val HEADER_GAP_DP = 16
+        /** 이보다 좁아지면 넘김 시계를 화면 폭에 맞추고 트로피를 아래로 내린다 */
+        const val MIN_CLOCK_DP = 300
         /** 트리 그림에서 가장 높은 곳(별 끝)이 대략 위에서 이만큼 — 트리 크기를 정할 때 씀 */
         const val TREE_TOP_FRACTION = 36f / 380f
         const val MIN_SCENE_DP = 300
