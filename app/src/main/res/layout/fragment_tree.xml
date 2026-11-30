@@ -2,7 +2,7 @@
 <!-- res/layout/fragment_tree.xml · 내 트리 홈 · 담당: A
      첫 화면처럼 하늘이 화면을 꽉 채우고, 트리 밑동이 하늘 그림의 땅에 닿게 놓는다(TreeFragment.alignToGround).
      위: 크리스마스까지 넘김 시계 · [순위] 트로피 / 이름 · 단계 · 다음 단계까지 진행바 / 가운데: 크게 키운 트리 / 아래: 받은 편지 버튼.
-     하늘은 떠 있는 하단 탭 뒤까지 이어지고(땅 색 view_ground), 트리 크기·버튼 위치는 TreeFragment.alignToGround가 정한다.
+     트리 크기는 TreeFragment.alignToGround가 정하고, 하단 탭 둘레는 눈밭 색으로 칠한다(MainActivity.setTreeBackdrop).
      우체통이나 트리의 장식을 눌러도 편지를 볼 수 있다. 편지 내용은 12/25(config/openAt) 이후에만 열린다. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -19,14 +19,6 @@
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
         tools:src="@drawable/bg_sky_lv3" />
-
-    <!-- 하단 탭 뒤: 하늘 그림 맨 아래 눈밭 색을 이어 칠한다 (높이는 코드에서 하단 탭만큼) -->
-    <View
-        android:id="@+id/view_ground"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_gravity="bottom"
-        android:importantForAccessibility="no" />
 
     <com.hambaksanta.merrycri.ui.tree.AuroraView
         android:id="@+id/aurora"

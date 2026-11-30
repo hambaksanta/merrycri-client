@@ -114,12 +114,9 @@ class TreeFragment : Fragment() {
             binding.layoutHeader.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = headerTop + top }
             binding.buttonRanking.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
             binding.flipCountdown.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = rankingTop + top }
-            navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             insets
         }
         binding.layoutTree.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
-        // 떠 있는 하단 탭 높이가 정해지면 하늘·버튼 자리를 다시 잡는다
-        bottomNav()?.addOnLayoutChangeListener(barLayoutListener)
 
         render(emptyList())
         if (IntroHandoff.takeStorm()) coverWithStorm()
@@ -211,7 +208,7 @@ class TreeFragment : Fragment() {
         textOwner.setTextColor(text)
         textStage.setTextColor(text)
         flipCountdown.setOnDark(onDark)
-        viewGround.background = groundFill(s)
+        (activity as? com.hambaksanta.merrycri.MainActivity)?.setTreeBackdrop(groundFill(s))
         // 진행바 바탕: 밝은 하늘에는 진한 반투명, 밤하늘에는 흰 반투명
         progressStage.trackColor = if (onDark) 0x40FFFFFF else 0x331E2A28
         textMessage.setTextColor(sub)
@@ -235,22 +232,13 @@ class TreeFragment : Fragment() {
         val root = b.layoutTree
         if (root.width == 0 || root.height == 0) return
         val density = resources.displayMetrics.density
-
-        // 1) 하단 탭 뒤: 하늘은 탭 위에서 끝나고, 그 아래는 같은 눈밭 색으로 채운다. 받은 편지 버튼은 탭 위로
-        val bar = barSpace()
-        if (sky.marginBottom() != bar) {
-            sky.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = bar }
-            b.viewGround.updateLayoutParams<ViewGroup.MarginLayoutParams> { height = bar }
-            b.buttonLetters.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = bar + (14 * density).toInt() }
-            return // 다시 그려진 뒤 이어서
-        }
         if (sky.width == 0 || sky.height == 0) return
 
-        // 2) 하늘 그림의 땅(y=334/380) 위치 (하늘은 화면을 꽉 채우도록 centerCrop)
+        // 1) 하늘 그림의 땅(y=334/380) 위치 (하늘은 화면을 꽉 채우도록 centerCrop)
         val scale = max(sky.width / ART_W, sky.height / ART_H)
         val groundY = (sky.height - ART_H * scale) / 2f + GROUND_Y * scale
 
-        // 3) 트리를 크게: 이름·단계 글 아래부터 땅까지 꽉 차게. 너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
+        // 2) 트리를 크게: 이름·단계 글 아래부터 땅까지 꽉 차게. 너무 넓으면 화면 폭의 1.12배까지 (우체통은 보이게)
         val headerBottom = b.layoutHeader.bottom + 10 * density
         val maxH = (groundY - headerBottom) / (TreeArt.TREE_BASE_Y - TREE_TOP_FRACTION)
         val w = min(maxH * ART_W / ART_H, root.width * 1.12f).coerceAtLeast(MIN_SCENE_DP * density)
@@ -268,19 +256,7 @@ class TreeFragment : Fragment() {
         scene.translationY = groundY - (scene.top + scene.height * TreeArt.TREE_BASE_Y)
     }
 
-    private val barLayoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignToGround() }
-
-    /** 맨 아래 하단 탭이 덮는 높이. 아직 못 재었으면 대략 (바 72dp + 여백 20dp + 시스템 내비게이션 바) */
-    private fun barSpace(): Int {
-        val measured = (activity as? com.hambaksanta.merrycri.MainActivity)?.bottomBarSpace() ?: 0
-        return if (measured > 0) measured else ((BAR_FALLBACK_DP * resources.displayMetrics.density).toInt() + navBarInset)
-    }
-
-    private var navBarInset = 0
-
-    private fun View.marginBottom(): Int = (layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
-
-    /** 하늘 그림 맨 아래 눈밭 색 (Lv4·5는 가운데가 불빛에 물들어 있어 가로로 이어 칠함) */
+    /** 하늘 그림 맨 아래 눈밭 색 → 트리 탭에서 하단 탭 둘레 바탕 (Lv4·5는 가운데가 불빛에 물들어 있어 가로로 이어 칠함) */
     private fun groundFill(stage: Int): android.graphics.drawable.Drawable = when (stage) {
         4 -> GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFFD8CCE2.toInt(), 0xFFE6CDC6.toInt(), 0xFFD8CCE2.toInt()))
         5 -> GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFFBABDDD.toInt(), 0xFFD3C5BF.toInt(), 0xFFBABDDD.toInt()))
@@ -525,7 +501,6 @@ class TreeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        bottomNav()?.removeOnLayoutChangeListener(barLayoutListener)
         stormAnimator?.removeAllListeners(); stormAnimator?.cancel(); stormAnimator = null
         if (stormCovered) endStorm() // 하단 탭이 숨은 채로 남지 않게
         backBlocker = null
@@ -547,7 +522,6 @@ class TreeFragment : Fragment() {
         /** 트리 그림에서 가장 높은 곳(별 끝)이 대략 위에서 이만큼 — 트리 크기를 정할 때 씀 */
         const val TREE_TOP_FRACTION = 36f / 380f
         const val MIN_SCENE_DP = 300
-        const val BAR_FALLBACK_DP = 92
         /** 하늘 그림 맨 아래 눈밭 색 (Lv1~3) */
         val GROUND_COLORS = intArrayOf(0, 0xFFD3DAE2.toInt(), 0xFFD2DEE8.toInt(), 0xFFE2D8EA.toInt())
         const val STORM_LOADING_HINT_MS = 350L
