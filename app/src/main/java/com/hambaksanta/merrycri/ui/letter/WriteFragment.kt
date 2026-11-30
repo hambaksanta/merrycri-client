@@ -238,7 +238,10 @@ class WriteFragment : Fragment() {
     private fun applyImeInsets() {
         val root = binding.rootWrite
         val basePadding = root.paddingBottom
+        val baseTop = root.paddingTop
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            // [A] 위: 상태 표시줄 아래에서 시작 (안드로이드 15부터는 화면이 상태 표시줄 뒤까지 그려짐)
+            view.updatePadding(top = baseTop + com.hambaksanta.merrycri.ui.common.TabTop.statusBar(insets))
             val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
             // 이 화면 아래쪽부터 창 아래까지(하단 탭·시스템 바)는 이미 비어 있으므로 그만큼은 빼고
             val location = IntArray(2).also { view.getLocationInWindow(it) }
@@ -256,8 +259,9 @@ class WriteFragment : Fragment() {
         b.postcard.faceFront.background =
             PostcardPanelDrawable(ContextCompat.getColor(requireContext(), Postcard.colorRes(style)), style.hashCode(), density)
         val type = selectedOrnamentType
+        // [A] 안 골랐을 때 뒤에 흐린 방울을 깔던 것을 없앴다 (그림자처럼 보여서). 안내 글만
         b.postcard.imageOrnament.setImageResource(TreeArt.ornamentRes(type ?: "bauble"))
-        b.postcard.imageOrnament.imageAlpha = if (type == null) 90 else 255
+        b.postcard.imageOrnament.visibility = if (type == null) View.INVISIBLE else View.VISIBLE
         b.postcard.textPickHint.isVisible = type == null
         b.postcard.imageMiniOrnament.setImageResource(TreeArt.ornamentRes(type ?: "bauble"))
     }
@@ -331,6 +335,7 @@ class WriteFragment : Fragment() {
             b.postcard.faceFront.visibility = if (back) View.INVISIBLE else View.VISIBLE
             b.postcard.faceBack.visibility = if (back) View.VISIBLE else View.INVISIBLE
             b.dailyHintText.isVisible = step == 1
+            b.textStepHint.isVisible = step != 1 // [A] 1단계는 '하루 한 통' 안내만 (시안대로)
             b.recipientInputLayout.isVisible = step == 1 && !prefilled
             b.layoutStep1.isVisible = step == 1
             b.postcardPicker.isVisible = step == 2

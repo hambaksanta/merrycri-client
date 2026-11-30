@@ -133,8 +133,8 @@
     <string name="letter_write_title">편지 쓰기</string>
     <string name="letter_write_hint">마음을 담아 편지를 써보세요</string>
     <!-- 편지는 친구 한 명당 하루 한 통. 크리스마스까지 매일 쓰자는 문구. 담당: C -->
-    <string name="letter_write_daily_hint_format">하루에 한 통만 보낼 수 있어요 · 크리스마스까지 %1$d일, 매일 한 통씩 어때요? 🎄</string>
-    <string name="letter_write_daily_hint_today">메리 크리스마스! 🎄 오늘도 편지 한 통 남겨보세요</string>
+    <string name="letter_write_daily_hint_format">하루에 한 통만 보낼 수 있어요\n크리스마스까지 %1$d일, 매일 한 통씩 어때요?</string>
+    <string name="letter_write_daily_hint_today">메리 크리스마스!\n오늘도 편지 한 통 남겨보세요</string>
     <string name="letter_write_error_already_sent_today">오늘은 이 친구에게 이미 편지를 보냈어요. 내일 다시 써주세요! 🎄</string>
     <string name="letter_write_recipient_label">받을 친구 코드</string>
     <string name="letter_write_ornament_label">이 편지엔 어떤 장식을 달까요?</string>
@@ -165,7 +165,7 @@
     <string name="letter_write_pick_hint">장식을 골라 주세요</string>
     <string name="letter_write_content_hint">여기에 마음을 담아 써 주세요</string>
     <string name="letter_write_counter">%1$d / %2$d</string>
-    <string name="letter_write_step3_title">편지 쓰기</string>
+    <string name="letter_write_step3_title">엽서에 쓰기</string> <!-- [A] 제목 줄 '편지 쓰기'와 겹치지 않게 -->
     <string name="letter_write_step3_hint">글씨체를 고르고, 엽서 뒷면에 마음을 담아 써요</string>
     <string name="letter_write_step1_hint_to">To. %1$s · 친구 트리에 달릴 장식을 골라요</string>
     <string name="letter_write_dear_default">친구</string>

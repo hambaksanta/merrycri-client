@@ -23,6 +23,7 @@ import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.databinding.FragmentFriendsBinding
 import com.hambaksanta.merrycri.ui.common.InputBoxAlign
+import com.hambaksanta.merrycri.ui.common.TabTop
 import com.hambaksanta.merrycri.ui.game.GameFragment
 import com.hambaksanta.merrycri.ui.letter.FriendTreeFragment
 import com.hambaksanta.merrycri.ui.letter.WriteFragment
@@ -62,6 +63,7 @@ class FriendsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.friendList.adapter = friendAdapter
+        TabTop.apply(binding.root, 0) // [A] 맨 위 여백을 트리 탭과 같게 (상태 표시줄 + 제목 위 tab_top_space)
         InputBoxAlign.match(binding.addFriendButton, binding.friendCodeInputLayout) // [A] [추가]를 입력 상자와 위·아래 딱 맞게
         binding.addFriendButton.setOnClickListener {
             binding.friendCodeInputLayout.error = null
