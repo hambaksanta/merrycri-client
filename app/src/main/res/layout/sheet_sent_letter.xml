@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/sheet_sent_letter.xml · 친구 트리에서 '내가 쓴 장식'(불빛)을 누르면 뜨는 다시읽기 시트.
+     서버에 다시 물어볼 수 없어서(보낸 사람은 읽기 권한이 없음) 보낼 때 남겨 둔 로컬 사본을 그대로 보여준다.
+     담당: C (SentLetterSheet) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/space_20"
+    android:paddingTop="@dimen/space_8"
+    android:paddingBottom="@dimen/space_24">
+
+    <TextView
+        android:id="@+id/text_sheet_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/sent_letter_sheet_title"
+        android:textAppearance="@style/TextAppearance.MerryCri.Title" />
+
+    <com.hambaksanta.merrycri.ui.tree.PostcardLayout
+        android:id="@+id/card_letter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/image_ornament"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:importantForAccessibility="no"
+                    tools:src="@drawable/orn_bauble" />
+
+                <TextView
+                    android:id="@+id/text_to"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
+                    tools:text="지우에게" />
+            </LinearLayout>
+
+            <com.hambaksanta.merrycri.ui.tree.LinedTextView
+                android:id="@+id/text_content"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="@dimen/space_12"
+                android:layout_weight="1"
+                android:lineSpacingExtra="12dp"
+                android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                tools:text="메리 크리스마스! 올해도 정말 고마웠어. 내년에도 같이 맛있는 거 많이 먹으러 다니자 🎄" />
+
+            <TextView
+                android:id="@+id/text_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+                android:textColor="@color/ink_muted"
+                tools:text="2026.12.03" />
+        </LinearLayout>
+    </com.hambaksanta.merrycri.ui.tree.PostcardLayout>
+
+</LinearLayout>
