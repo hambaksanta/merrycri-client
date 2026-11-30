@@ -128,10 +128,6 @@ class FriendTreeFragment : Fragment() {
             isNew = isNew,
         )
         binding.friendTreeStageText.setText(TreeArt.nameRes(shown))
-        val past = shown < stage
-        // 자리는 두고 숨긴다 (GONE이면 아래 글 높이가 바뀌어 넘길 때마다 트리 크기가 흔들림)
-        b.friendTreeLetterCountText.visibility = if (past) View.VISIBLE else View.INVISIBLE
-        b.friendTreeLetterCountText.setText(R.string.friend_tree_album_past)
         b.buttonPrevStage.visibility = if (shown > 1) View.VISIBLE else View.INVISIBLE
         b.buttonNextStage.visibility = if (shown < stage) View.VISIBLE else View.INVISIBLE
     }

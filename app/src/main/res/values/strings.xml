@@ -235,7 +235,6 @@
     <string name="tree_stage_prev_cd">지난 단계 트리 보기</string>
     <string name="tree_stage_next_cd">다음 단계 트리 보기</string>
     <string name="tree_stage_next_locked_cd">잠긴 다음 단계 트리 미리 보기</string>
-    <string name="friend_tree_album_past">지난 트리</string>
     <string name="tree_album_past_progress">지난 트리 · 편지 %1$d통</string>
     <string name="tree_album_past_bubble">편지 %1$d통이 달린 트리예요</string>
     <string name="tree_album_locked_progress">🔒 편지 %1$d통 더 받으면 열려요</string>
