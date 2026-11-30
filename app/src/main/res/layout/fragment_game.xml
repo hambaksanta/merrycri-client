@@ -126,6 +126,38 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/time_progress" />
 
+    <!-- 마지막 10초 점수 부스터(보너스 타임) 구간: 게임 화면 위로 빛나는 노란 막이 반짝이고
+         '보너스 타임~!' 배너가 뜬다. 터치를 가로채지 않아 패들 조작은 그대로 BreakoutView로 간다. 담당: C -->
+    <View
+        android:id="@+id/bonus_glow_overlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#80FFEB3B"
+        android:alpha="0"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/time_progress"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
+        android:id="@+id/bonus_banner_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16"
+        android:text="@string/game_time_boost_banner"
+        android:textColor="@color/night"
+        android:textAppearance="@style/TextAppearance.MerryCri.Title"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        tools:visibility="visible"
+        app:layout_constraintTop_toBottomOf="@id/time_progress"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- 1단계: 흰(크림) 화면 — 친구 트리 전체 순위 + 하단 '게임 시작하기'. 게임이 끝나고 돌아오는 화면이기도 하다.
          하단 탭이 그대로 보이는 화면이라 '← 뒤로가기'는 따로 안 둔다(다른 탭을 누르면 됨). 담당: C -->
     <androidx.constraintlayout.widget.ConstraintLayout

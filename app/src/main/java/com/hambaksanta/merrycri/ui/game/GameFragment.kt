@@ -1,7 +1,8 @@
 // ui/game/GameFragment.kt
 package com.hambaksanta.merrycri.ui.game
 
-import android.content.res.ColorStateList
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.util.TypedValue
@@ -63,6 +64,8 @@ class GameFragment : Fragment(), BreakoutListener {
     private var previousNavigationBarColor: Int? = null
     private var previousLightStatusBars: Boolean? = null
     private var previousLightNavigationBars: Boolean? = null
+    /** 마지막 10초 보너스 타임 동안 화면을 빛나게 하는 깜빡임 애니메이션. 담당: C */
+    private var bonusGlowAnimator: ObjectAnimator? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -206,6 +209,8 @@ class GameFragment : Fragment(), BreakoutListener {
     override fun onDestroyView() {
         gameBgmPlayer?.release()
         gameBgmPlayer = null
+        bonusGlowAnimator?.cancel()
+        bonusGlowAnimator = null
         _binding = null
         super.onDestroyView()
     }
@@ -263,14 +268,29 @@ class GameFragment : Fragment(), BreakoutListener {
         Toast.makeText(requireContext(), getString(R.string.game_level_up_format, level), Toast.LENGTH_SHORT).show()
     }
 
-    /** 마지막 10초 점수 부스터 구간에 들어가고 나올 때 타이머 색으로 표시한다. */
+    /**
+     * 마지막 10초 점수 부스터(보너스 타임) 구간에 들어가고 나올 때 화면을 빛나는 노란색으로
+     * 반짝이게 하고 '보너스 타임~!' 배너를 띄운다. 오버레이는 클릭을 안 받게 해서 패들 조작은
+     * 그대로 BreakoutView로 전달된다.
+     */
     override fun onTimeBoostChanged(active: Boolean) {
         val binding = _binding ?: return
-        val tint = ContextCompat.getColor(requireContext(), if (active) R.color.berry else R.color.gold)
-        binding.timeIcon.setTextColor(tint)
-        binding.timeProgress.progressTintList = ColorStateList.valueOf(tint)
         if (active) {
-            Toast.makeText(requireContext(), getString(R.string.game_time_boost_message), Toast.LENGTH_SHORT).show()
+            binding.bonusGlowOverlay.isVisible = true
+            binding.bonusBannerText.isVisible = true
+            bonusGlowAnimator?.cancel()
+            bonusGlowAnimator = ObjectAnimator.ofFloat(binding.bonusGlowOverlay, View.ALPHA, 0.25f, 0.85f).apply {
+                duration = 280
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+                start()
+            }
+        } else {
+            bonusGlowAnimator?.cancel()
+            bonusGlowAnimator = null
+            binding.bonusGlowOverlay.isVisible = false
+            binding.bonusGlowOverlay.alpha = 0f
+            binding.bonusBannerText.isVisible = false
         }
     }
 
