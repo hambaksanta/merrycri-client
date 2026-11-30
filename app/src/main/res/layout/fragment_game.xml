@@ -126,9 +126,10 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/time_progress" />
 
-    <!-- 마지막 10초 점수 부스터(보너스 타임) 구간: 화면 전체가 빨간색으로 밝았다 줄었다
+    <!-- 마지막 10초 점수 부스터(보너스 타임) 구간: 화면 전체가 노란색으로 밝았다 줄었다
          깜빡이면서 '보너스 타임~!' 배너가 뜬다. 떨어지는 반짝이는 공과 헷갈린다는 피드백을
-         받아 뺐다. 터치를 가로채지 않아 패들 조작은 그대로 BreakoutView로 간다. 담당: C -->
+         받아 뺐고, 처음 흰색 중심 방사형 그라데이션은 뿌옇다는 피드백을 받아 단색으로 바꿨다.
+         터치를 가로채지 않아 패들 조작은 그대로 BreakoutView로 간다. 담당: C -->
     <View
         android:id="@+id/bonus_sparkle_bg"
         android:layout_width="0dp"

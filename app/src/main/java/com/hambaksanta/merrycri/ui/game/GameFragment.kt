@@ -64,7 +64,7 @@ class GameFragment : Fragment(), BreakoutListener {
     private var previousNavigationBarColor: Int? = null
     private var previousLightStatusBars: Boolean? = null
     private var previousLightNavigationBars: Boolean? = null
-    /** 마지막 10초 보너스 타임 동안 화면을 빨갛게 밝았다 줄었다 깜빡이게 하는 애니메이션. 담당: C */
+    /** 마지막 10초 보너스 타임 동안 화면을 노랗게 밝았다 줄었다 깜빡이게 하는 애니메이션. 담당: C */
     private var bonusGlowAnimator: ObjectAnimator? = null
 
     override fun onCreateView(
@@ -269,9 +269,10 @@ class GameFragment : Fragment(), BreakoutListener {
     }
 
     /**
-     * 마지막 10초 점수 부스터(보너스 타임) 구간에 들어가고 나올 때 화면 전체가 빨간색으로
+     * 마지막 10초 점수 부스터(보너스 타임) 구간에 들어가고 나올 때 화면 전체가 노란색으로
      * 밝아졌다 줄어들었다 깜빡이게 하면서 '보너스 타임~!' 배너를 띄운다. 떨어지는 반짝이는
-     * 공과 헷갈린다는 피드백을 받아 빼고, 화면 전체 빨간 펄싱만 남겼다. 오버레이는 클릭을
+     * 공과 헷갈린다는 피드백을 받아 뺐고, 처음 썼던 흰색 중심 방사형 그라데이션은 뿌옇게
+     * 보인다는 피드백을 받아 단색 사각형으로 바꿔 또렷하게 깜빡이게 했다. 오버레이는 클릭을
      * 안 받게 해서 패들 조작은 그대로 BreakoutView로 전달된다.
      */
     override fun onTimeBoostChanged(active: Boolean) {
