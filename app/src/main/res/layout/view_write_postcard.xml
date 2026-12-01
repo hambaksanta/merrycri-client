@@ -239,40 +239,39 @@
                 android:textSize="12sp"
                 tools:text="2026.12.01" />
 
-            <!-- [C] "From."+닉네임을 한 그룹으로 묶고, 그 그룹 자체에 0dp+weight를 줘서
-                 폭을 확정 값으로 고정한다(바로 옆에 weight 있는 Space를 두면 측정이 꼬여서
-                 잘못된 결과가 나오는 문제가 있었음).
-                 autosize는 실기기에서 ellipsize와 같이 쓰면 "..." 없이 그냥 잘려버리는
-                 사례가 있었어서(안드로이드 쪽 알려진 문제) 포기하고, 받은 편지함과 동일하게
-                 고정 크기 + maxWidth + ellipsize 조합으로 통일한다.
-                 짧으면 라벨 바로 뒤 원래 크기로 오른쪽에 붙고, 길면 "..."으로 잘려 보인다. -->
-            <LinearLayout
+            <!-- [C] 날짜 뒤 남는 공간을 이 Space가 전부 흡수해서, "From. 닉네임"이 통째로
+                 오른쪽 끝에 붙어 보이도록 한다 (라벨과 닉네임 사이가 떨어져 보이지 않게). -->
+            <Space
                 android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/text_from_label"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end|center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginEnd="6dp"
+                android:text="@string/postcard_from_back"
+                android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                android:textSize="22sp" />
 
-                <TextView
-                    android:id="@+id/text_from_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:text="@string/postcard_from_back"
-                    android:textAppearance="@style/TextAppearance.MerryCri.Letter"
-                    android:textSize="22sp" />
-
-                <TextView
-                    android:id="@+id/text_from"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxWidth="120dp"
-                    android:ellipsize="end"
-                    android:gravity="start|center_vertical"
-                    android:maxLines="1"
-                    android:textAppearance="@style/TextAppearance.MerryCri.Letter"
-                    tools:text="지우" />
-            </LinearLayout>
+            <!-- [C] 닉네임이 짧을 땐 From. 바로 뒤에 22sp로 붙어 보이고(기존과 동일), 닉네임이 길어서
+                 남은 자리에 다 안 들어갈 때만 글씨를 자동으로 줄인다(최대 22sp ~ 최소 12sp).
+                 날짜 쪽은 위에서 이미 고정 폭이라 절대 안 밀린다. -->
+            <TextView
+                android:id="@+id/text_from"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="120dp"
+                android:autoSizeMaxTextSize="22sp"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:ellipsize="end"
+                android:gravity="start|center_vertical"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                tools:text="지우" />
         </LinearLayout>
     </LinearLayout>
 </com.hambaksanta.merrycri.ui.tree.PostcardLayout>
