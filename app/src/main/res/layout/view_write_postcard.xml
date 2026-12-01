@@ -240,12 +240,12 @@
                 tools:text="2026.12.01" />
 
             <!-- [C] "From."+닉네임을 한 그룹으로 묶고, 그 그룹 자체에 0dp+weight를 줘서
-                 폭을 확정 값으로 고정한다(바로 옆에 weight 있는 Space를 두면 autosize가
-                 남는 공간을 잘못 계산해서 안 줄어들고 잘려버리는 문제가 있었음).
-                 그룹 폭이 확정되고 나면: 닉네임이 짧을 땐 wrap_content라 실제 글자 크기만큼만
-                 차지해서 gravity="end" 덕분에 라벨+닉네임이 붙은 채로 오른쪽 끝에 붙고,
-                 닉네임이 길어서 그룹 폭을 넘으면 그제서야 autosize가 제대로 작동해서
-                 글씨가 줄어들며 끝까지 다 보인다. -->
+                 폭을 확정 값으로 고정한다(바로 옆에 weight 있는 Space를 두면 측정이 꼬여서
+                 잘못된 결과가 나오는 문제가 있었음).
+                 autosize는 실기기에서 ellipsize와 같이 쓰면 "..." 없이 그냥 잘려버리는
+                 사례가 있었어서(안드로이드 쪽 알려진 문제) 포기하고, 받은 편지함과 동일하게
+                 고정 크기 + maxWidth + ellipsize 조합으로 통일한다.
+                 짧으면 라벨 바로 뒤 원래 크기로 오른쪽에 붙고, 길면 "..."으로 잘려 보인다. -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -266,10 +266,8 @@
                     android:id="@+id/text_from"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:autoSizeMaxTextSize="22sp"
-                    android:autoSizeMinTextSize="8sp"
-                    android:autoSizeStepGranularity="1sp"
-                    android:autoSizeTextType="uniform"
+                    android:maxWidth="120dp"
+                    android:ellipsize="end"
                     android:gravity="start|center_vertical"
                     android:maxLines="1"
                     android:textAppearance="@style/TextAppearance.MerryCri.Letter"
