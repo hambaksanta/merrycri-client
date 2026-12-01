@@ -35,6 +35,7 @@ import com.hambaksanta.merrycri.data.model.Letter
 import com.hambaksanta.merrycri.data.model.Ornament
 import com.hambaksanta.merrycri.databinding.DialogTreeRankingBinding
 import com.hambaksanta.merrycri.databinding.FragmentTreeBinding
+import com.hambaksanta.merrycri.ui.common.WordWrap
 import com.hambaksanta.merrycri.ui.intro.IntroFragment
 import com.hambaksanta.merrycri.ui.intro.IntroHandoff
 import com.hambaksanta.merrycri.ui.leaderboard.ScoreAdapter
@@ -114,6 +115,8 @@ class TreeFragment : Fragment() {
         binding.buttonNextStage.setOnClickListener { browseStage(+1) }
         binding.textMessage.background =
             SpeechBubbleDrawable(ContextCompat.getColor(requireContext(), R.color.white), resources.displayMetrics.density)
+        // [A] 말풍선 줄바꿈: 낱말 단위로(WordWrap) + 두 줄 길이를 고르게 (마지막 줄에 한 글자만 남지 않게)
+        binding.textMessage.breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
         // 알림함 종 위 숫자: 알림이 새로 쌓이거나 알림함을 열면 바로 바뀐다
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -241,7 +244,7 @@ class TreeFragment : Fragment() {
         textStage.setText(TreeArt.nameRes(v))
         when {
             v == stage -> {
-                textMessage.setText(TreeArt.messageRes(v))
+                textMessage.text = WordWrap.words(getString(TreeArt.messageRes(v)))
                 val toNext = TreeArt.lettersToNext(count)
                 progressStage.isVisible = toNext > 0
                 progressStage.setProgressCompat((TreeArt.progressInStage(count) * 100).toInt(), true)
@@ -249,12 +252,12 @@ class TreeFragment : Fragment() {
                     if (toNext > 0) getString(R.string.tree_letters_to_next, toNext) else getString(R.string.tree_max_stage)
             }
             locked -> {
-                textMessage.setText(R.string.tree_album_locked_bubble)
+                textMessage.text = WordWrap.words(getString(R.string.tree_album_locked_bubble))
                 progressStage.isVisible = false
                 textProgress.text = getString(R.string.tree_album_locked_progress, TreeArt.startOf(v) - count)
             }
             else -> {
-                textMessage.text = getString(R.string.tree_album_past_bubble, album.size)
+                textMessage.text = WordWrap.words(getString(R.string.tree_album_past_bubble, album.size))
                 progressStage.isVisible = false
                 textProgress.text = getString(R.string.tree_album_past_progress, album.size)
             }
@@ -592,7 +595,7 @@ class TreeFragment : Fragment() {
         }
         // 길게 누른 게 아니면 서버에 물어보지도 않고 바로 잠금 안내 (짧게 누르는 기존 동작은 그대로 유지)
         if (!bypassLock && daysToChristmas() > 0) {
-            newSheet().showLocked(count, daysToChristmas(), target?.type)
+            showLockedSheet(newSheet(), count, target)
             return
         }
         letters?.let { cached ->
@@ -610,8 +613,22 @@ class TreeFragment : Fragment() {
                 }
                 .onFailure { error ->
                     val shown = s?.takeIf { sheet === it } ?: newSheet()
-                    if (error.isPermissionDenied()) shown.showLocked(count, daysToChristmas(), target?.type) else shown.showError()
+                    if (error.isPermissionDenied()) showLockedSheet(shown, count, target) else shown.showError()
                 }
+        }
+    }
+
+    /**
+     * [A] 잠금 안내. 장식을 눌렀으면 제목을 '○○님에게서 온 편지'로 — 장식 아래 닉네임과 같은 값(nicknameCache)을 쓰고,
+     * 아직 모르면 '친구에게서 온 편지'로 먼저 띄운 뒤 찾는 대로 바꾼다
+     */
+    private fun showLockedSheet(sheet: TreeLettersSheet, count: Int, target: Ornament?) {
+        val writer = target?.writerUid.orEmpty()
+        sheet.showLocked(count, daysToChristmas(), target?.type, nicknameCache[writer])
+        if (target == null || writer.isBlank() || nicknameCache[writer] != null) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val name = resolveNickname(writer)
+            if (name.isNotBlank() && this@TreeFragment.sheet === sheet && sheet.isShowing) sheet.setLockedSender(name)
         }
     }
 

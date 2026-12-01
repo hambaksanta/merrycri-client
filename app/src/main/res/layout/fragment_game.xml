@@ -261,7 +261,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/space_20"
-            android:minHeight="64dp"
+            android:minHeight="54dp"
             android:textSize="19sp"
             android:text="@string/game_start_button"
             app:layout_constraintBottom_toBottomOf="parent"

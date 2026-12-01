@@ -30,6 +30,7 @@ import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -255,7 +256,9 @@ class FriendTreeFragment : Fragment() {
                 Toast.makeText(requireContext(), R.string.sent_letter_not_found, Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            SentLetterSheet(requireContext(), ownerNickname, letter).show()
+            val me = runCatching { app.settings.nickname.first() }.getOrNull().orEmpty()
+            if (_binding == null) return@launch
+            SentLetterSheet(requireContext(), ownerNickname, letter, me).show()
         }
     }
 

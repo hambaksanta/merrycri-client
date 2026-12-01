@@ -54,8 +54,11 @@ class FriendsViewModel(
         listJob = viewModelScope.launch {
             observeFriendItems()
                 .catch {
+                    // [A] 진짜로 못 불러왔으면 '새로 불러오는 중' 로딩은 내린다 (오류 글과 같이 뜨지 않게)
+                    pendingFriendUid = null
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
+                        isRefreshing = false,
                         error = FriendsError.CONNECTION,
                     )
                 }

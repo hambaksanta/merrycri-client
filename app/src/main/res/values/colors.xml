@@ -27,11 +27,12 @@
     <!-- 엽서(받은 편지): 또렷하고 따뜻한 색 (형광색은 피함). 앞면 바탕은 보낸 친구가 고른 장식과 잘 보이는 색으로 -->
     <color name="postcard_sheet">#FFB0281C</color>  <!-- 엽서를 늘어놓는 바탕 (크리스마스 빨강) -->
     <color name="postcard_paper">#FFFBF8F2</color>  <!-- 우표 테두리 종이 -->
-    <color name="postcard_mint">#FF7CC79A</color>   <!-- 빨간 방울·종 -->
-    <color name="postcard_sky">#FF86C1EA</color>    <!-- 금빛 별 -->
-    <color name="postcard_butter">#FFF5CB5C</color> <!-- 지팡이 사탕, 뒷면 작은 우표 -->
-    <color name="postcard_coral">#FFF28B6E</color>  <!-- 파란 눈송이 -->
-    <color name="postcard_pink">#FFF4A3BE</color>   <!-- 초록 선물 -->
+    <!-- [A] 엽서 앞면 5색: 채도를 낮춘 파스텔 (세이지·흐린 하늘·버터·테라코타·로즈). 원색이면 장난감처럼 보여서 -->
+    <color name="postcard_mint">#FFAFC6A3</color>   <!-- 빨간 방울·종 -->
+    <color name="postcard_sky">#FFA9C4DC</color>    <!-- 금빛 별 -->
+    <color name="postcard_butter">#FFEBD58F</color> <!-- 지팡이 사탕, 뒷면 작은 우표 -->
+    <color name="postcard_coral">#FFE0A98F</color>  <!-- 파란 눈송이 -->
+    <color name="postcard_pink">#FFE6B7C1</color>   <!-- 초록 선물 -->
     <color name="postcard_peach">#FFFFE3CF</color>  <!-- 빨강 바탕 위 보조 글자 -->
     <color name="postcard_line">#33594324</color>   <!-- 엽서 뒷면 줄 -->
     <color name="postcard_navy">#FF2563B5</color>   <!-- 소인(도장) -->
@@ -55,4 +56,6 @@
     <!-- 카카오 공유 버튼 (카카오 가이드 색) -->
     <color name="kakao_yellow">#FFFEE500</color>
     <color name="kakao_text">#FF191919</color>
+    <color name="segment_track">#FFEAE2D4</color> <!-- [A] 글씨체 고르기 두 칸 바탕 -->
+    <color name="postcard_deco_text">#BF4A3322</color> <!-- [A] 엽서 앞면 DEC. 25 · MERRY CHRISTMAS (진한 갈색 75%) -->
 </resources>

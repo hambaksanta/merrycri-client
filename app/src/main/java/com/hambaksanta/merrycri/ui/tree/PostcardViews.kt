@@ -72,7 +72,7 @@ class PostcardPanelDrawable(
     private val density: Float,
 ) : Drawable() {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0x66FFFFFF }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0x80FFFFFF.toInt() } // [A] 반투명 흰 눈
     private val rect = RectF()
 
     override fun draw(canvas: Canvas) {
@@ -82,7 +82,7 @@ class PostcardPanelDrawable(
         repeat(DOTS) {
             val x = rect.left + rnd.nextFloat() * rect.width()
             val y = rect.top + rnd.nextFloat() * rect.height()
-            canvas.drawCircle(x, y, (1.2f + rnd.nextFloat() * 1.6f) * density, dot)
+            canvas.drawCircle(x, y, (1f + rnd.nextFloat() * 1.2f) * density, dot)
         }
     }
 
@@ -92,7 +92,7 @@ class PostcardPanelDrawable(
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
     private companion object {
-        const val DOTS = 46
+        const val DOTS = 18 // [A] 눈 점은 작게·적게 (많으면 먼지처럼 보여서)
     }
 }
 
@@ -133,6 +133,41 @@ class LinedTextView @JvmOverloads constructor(
             val gapBelow = 5 * resources.displayMetrics.density
             var y = totalPaddingTop + layout.getLineBaseline(0) + gapBelow
             val bottom = height - paddingBottom
+            while (y <= bottom) {
+                canvas.drawLine(paddingLeft.toFloat(), y, (width - paddingRight).toFloat(), y, linePaint)
+                y += lineHeight
+            }
+        }
+        super.onDraw(canvas)
+    }
+}
+
+/**
+ * [A] 편지 쓰기 화면의 엽서 뒷면 입력칸: [LinedTextView]처럼 줄 그은 종이에 직접 쓴다.
+ * 줄은 칸 높이 끝까지 그려서, 아직 안 쓴 줄도 보인다.
+ */
+class LinedEditText @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : androidx.appcompat.widget.AppCompatEditText(context, attrs) {
+    private val linePaint = Paint().apply {
+        style = Paint.Style.STROKE
+        strokeWidth = resources.displayMetrics.density
+    }
+
+    fun setLineColor(color: Int) {
+        linePaint.color = color
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (lineHeight > 0) {
+            val gapBelow = 5 * resources.displayMetrics.density
+            val firstBaseline = layout?.takeIf { it.lineCount > 0 }?.getLineBaseline(0)?.toFloat()
+                ?: (paint.fontMetrics.let { -it.ascent })
+            var y = totalPaddingTop + firstBaseline + gapBelow
+            // 스크롤해도 줄이 글자와 같이 움직이게 (칸보다 길게 쓰면 안에서 스크롤)
+            val bottom = scrollY + height - paddingBottom
             while (y <= bottom) {
                 canvas.drawLine(paddingLeft.toFloat(), y, (width - paddingRight).toFloat(), y, linePaint)
                 y += lineHeight

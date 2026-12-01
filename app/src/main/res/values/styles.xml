@@ -152,7 +152,8 @@
          눈금·숫자 말풍선 없이 얇은 막대 + 흰 동그라미 손잡이. 사용할 수 없을 때(켜기 끔)는 전부 연한 회색 -->
     <style name="Widget.MerryCri.Slider" parent="Widget.Material3.Slider">
         <item name="trackHeight">6dp</item>
-        <item name="thumbRadius">10dp</item>
+        <!-- 손잡이는 SettingsFragment가 종 그림(slider_bell_on/off)으로 바꾼다. 그 크기 = 반지름 x 2 -->
+        <item name="thumbRadius">15dp</item>
         <item name="thumbElevation">1dp</item>
         <item name="thumbColor">@color/white</item>
         <item name="thumbStrokeColor">@color/slider_thumb_stroke</item>
@@ -196,17 +197,17 @@
         <item name="android:elevation">10dp</item>
         <item name="itemIconTint">@color/nav_item</item>
         <item name="itemTextColor">@color/nav_item</item>
-        <item name="itemIconSize">26dp</item>
+        <item name="itemIconSize">24dp</item>
         <!-- 선택 알약은 투명하게 두고 높이만 아이콘에 맞춰, 아이콘과 글자 사이를 좁힌다 -->
         <item name="itemActiveIndicatorStyle">@style/Widget.MerryCri.BottomNav.Indicator</item>
         <item name="activeIndicatorLabelPadding">1dp</item>
         <item name="itemRippleColor">@android:color/transparent</item>
         <item name="labelVisibilityMode">labeled</item>
-        <!-- 바 높이는 M3 기본 최소 높이(80dp) 그대로. 아이콘은 위에서 itemPaddingTop, 글자는 바닥에서
-             itemPaddingBottom 만큼 떨어지므로, 위아래 여백을 늘려 남는 공간을 바깥으로 보내 아이콘과 글자 사이를 좁힌다
-             (80 - 17 - 아이콘 26 - 글자 약 16 - 17 = 사이 약 4dp) -->
-        <item name="itemPaddingTop">17dp</item>
-        <item name="itemPaddingBottom">17dp</item>
+        <!-- [A] 바 높이를 M3 기본(80dp)보다 낮게 62dp. 아이콘은 위에서 itemPaddingTop, 글자는 바닥에서
+             itemPaddingBottom 만큼 떨어진다 (62 - 9 - 아이콘 24 - 글자 약 16 - 9 = 사이 약 4dp) -->
+        <item name="android:minHeight">62dp</item>
+        <item name="itemPaddingTop">9dp</item>
+        <item name="itemPaddingBottom">9dp</item>
         <item name="itemTextAppearanceActive">@style/TextAppearance.MerryCri.BottomNav.Active</item>
         <item name="itemTextAppearanceInactive">@style/TextAppearance.MerryCri.BottomNav</item>
         <item name="paddingBottomSystemWindowInsets">false</item>

@@ -1,26 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- res/drawable/orn_snow.xml · 편지 장식: 눈송이 · 담당: A -->
+<!-- res/drawable/orn_snow.xml · 편지 장식: 눈송이 · 담당: A
+     여섯 갈래 가지 끝마다 작은 V 가지 (별표처럼 보이지 않게) + 가운데 반짝 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="40dp"
     android:height="40dp"
     android:viewportWidth="40"
     android:viewportHeight="40">
     <path
-        android:pathData="M20.0,5.0L20.0,35.0"
+        android:pathData="M20,20L20.00,5.50M20.00,11.59L16.75,8.34M20.00,11.59L23.25,8.34M20,20L7.44,12.75M12.72,15.80L8.27,16.99M12.72,15.80L11.53,11.35M20,20L7.44,27.25M12.72,24.21L11.53,28.65M12.72,24.21L8.27,23.01M20,20L20.00,34.50M20.00,28.41L23.25,31.66M20.00,28.41L16.75,31.66M20,20L32.56,27.25M27.28,24.21L31.73,23.01M27.28,24.21L28.47,28.65M20,20L32.56,12.75M27.28,15.79L28.47,11.35M27.28,15.79L31.73,16.99"
         android:strokeColor="#FF3D7DD8"
-        android:strokeWidth="3"
-        android:strokeLineCap="round" />
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
     <path
-        android:pathData="M7.0,12.5L33.0,27.5"
-        android:strokeColor="#FF3D7DD8"
-        android:strokeWidth="3"
-        android:strokeLineCap="round" />
+        android:fillColor="#FF3D7DD8"
+        android:pathData="M16.8,20a3.2,3.2 0,1 0,6.4,0a3.2,3.2 0,1 0,-6.4,0Z" />
     <path
-        android:pathData="M7.0,27.5L33.0,12.5"
-        android:strokeColor="#FF3D7DD8"
-        android:strokeWidth="3"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M16.5,20.0a3.5,3.5 0,1 0,7.0,0a3.5,3.5 0,1 0,-7.0,0Z"
-        android:fillColor="#FF3D7DD8" />
+        android:fillAlpha="0.8"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18.7,20a1.3,1.3 0,1 0,2.6,0a1.3,1.3 0,1 0,-2.6,0Z" />
 </vector>

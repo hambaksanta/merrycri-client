@@ -83,9 +83,16 @@ class TreeLettersSheet(
         display(locked = true)
     }
 
-    /** 12/25 전. [ornamentType]이 있으면 누른 장식 그림으로 보여준다 */
-    fun showLocked(count: Int, daysLeft: Long, ornamentType: String?) = with(binding) {
-        textSheetTitle.text = context.getString(R.string.tree_letters_title, count)
+    /**
+     * 12/25 전. [ornamentType]이 있으면(장식을 누름) 누른 장식 그림으로 보여주고,
+     * 제목은 '받은 편지 N통' 대신 '○○님에게서 온 편지' ([senderName] = 그 장식을 단 친구, 모르면 '친구에게서 온 편지')
+     */
+    fun showLocked(count: Int, daysLeft: Long, ornamentType: String?, senderName: String? = null) = with(binding) {
+        if (ornamentType != null) {
+            setLockedSender(senderName)
+        } else {
+            textSheetTitle.text = context.getString(R.string.tree_letters_title, count)
+        }
         textSheetSub.isVisible = false
         imageLocked.setImageResource(ornamentType?.let(TreeArt::ornamentRes) ?: R.drawable.orn_gift)
         // 두 줄: 크게 'D-25' / 그 아래 '크리스마스에 열려요' (당일·지난 뒤에는 '곧 열려요!'만)
@@ -98,6 +105,15 @@ class TreeLettersSheet(
             context.getString(R.string.tree_letters_locked_body, count)
         }
         display(locked = true)
+    }
+
+    /** 장식을 단 친구 닉네임을 나중에 찾았을 때 제목만 바꾼다 */
+    fun setLockedSender(senderName: String?) {
+        binding.textSheetTitle.text = if (senderName.isNullOrBlank()) {
+            context.getString(R.string.tree_letters_from_title_unknown)
+        } else {
+            context.getString(R.string.tree_letters_from_title, senderName)
+        }
     }
 
     fun showError() = with(binding) {

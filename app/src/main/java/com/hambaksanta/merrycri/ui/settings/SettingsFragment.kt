@@ -24,6 +24,7 @@ import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.data.TreeStageStore
 import com.hambaksanta.merrycri.databinding.FragmentSettingsBinding
 import com.hambaksanta.merrycri.notify.NotificationInbox
+import com.hambaksanta.merrycri.ui.common.InputBoxAlign
 import com.hambaksanta.merrycri.ui.tree.TreeTutorial
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -48,6 +49,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.nicknameInput.isSaveEnabled = false
         binding.nicknameInput.doAfterTextChanged { viewModel.editNickname(it?.toString().orEmpty()) }
         binding.saveButton.setOnClickListener { viewModel.submit() }
+        InputBoxAlign.match(binding.saveButton, binding.nicknameInputLayout) // [A] [저장]을 입력 상자와 위·아래 딱 맞게
         bindSound(binding)
         binding.buttonDeleteTree.setOnClickListener { confirmDeleteTree() }
         // [A] 튜토리얼 다시 보기: 본 기록을 지우고 트리 탭으로 (트리 탭이 안내를 띄움)
@@ -74,6 +76,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
      *   (값을 넣는 것 자체로 소리 설정이 다시 저장되지 않게).
      */
     private fun bindSound(binding: FragmentSettingsBinding) {
+        setVolumeEnabled(binding, bgm = true, sfx = true) // 값을 읽기 전에도 손잡이는 종 모양
         viewLifecycleOwner.lifecycleScope.launch {
             val bgmOn = app.settings.bgmOn.first()
             val sfxOn = app.settings.sfxOn.first()
@@ -111,6 +114,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun toSlider(volume: Float): Float = (volume * 100).coerceIn(0f, 100f)
 
     private fun setVolumeEnabled(binding: FragmentSettingsBinding, bgm: Boolean, sfx: Boolean) {
+        // [A] 크기 막대 손잡이 = 크리스마스 종. 꺼서 못 쓸 때는 회색 종
+        binding.sliderBgmVolume.setCustomThumbDrawable(if (bgm) R.drawable.slider_bell_on else R.drawable.slider_bell_off)
+        binding.sliderSfxVolume.setCustomThumbDrawable(if (sfx) R.drawable.slider_bell_on else R.drawable.slider_bell_off)
         binding.sliderBgmVolume.isEnabled = bgm
         binding.labelBgmVolume.isEnabled = bgm
         binding.sliderSfxVolume.isEnabled = sfx

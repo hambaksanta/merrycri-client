@@ -77,6 +77,8 @@ class TreeSceneView @JvmOverloads constructor(
     private var ornamentHighlighted: List<Boolean> = emptyList()
     /** 장식 모양을 그대로 따라 그린 글로우 비트맵 캐시 (type+size별로 한 번만 만든다). 담당: C */
     private val outlineGlowCache = mutableMapOf<String, Bitmap>()
+    /** [A] 장식 순서 → 그 장식의 불빛. 장식이 살랑일 때 불빛도 같은 각도로 따라 돈다 */
+    private val glowByOrnament = mutableMapOf<Int, View>()
     /** 이 장식을 쓴 사람의 닉네임(장식과 같은 순서). 빈 문자열이면 라벨을 안 그린다. 담당: C */
     private var ornamentNicknames: List<String> = emptyList()
     /** 오늘 달린 장식인지(장식과 같은 순서). true면 위에 '새 편지' 뱃지. 담당: C */
@@ -234,6 +236,7 @@ class TreeSceneView @JvmOverloads constructor(
     private fun placeOrnaments() {
         ornamentLayer.removeAllViews()
         glowLayer.removeAllViews()
+        glowByOrnament.clear()
         nicknameLayer.removeAllViews()
         newBadgeLayer.removeAllViews()
         val slots = TreeArt.SLOTS[stage].orEmpty()
@@ -256,8 +259,13 @@ class TreeSceneView @JvmOverloads constructor(
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     translationX = centerX - glowBitmap.width / 2f
                     translationY = centerY - glowBitmap.height / 2f
+                    // [A] 장식과 같은 고리 자리(위쪽)를 기준으로 돈다: 불빛 그림 = 장식 + 둘레 여백
+                    val pad = (glowBitmap.width - size) / 2f
+                    pivotX = glowBitmap.width / 2f
+                    pivotY = pad + size * 0.08f
                 }
                 glowLayer.addView(glow, LayoutParams(glowBitmap.width, glowBitmap.height))
+                glowByOrnament[index] = glow
             }
             val view = ImageView(context).apply {
                 setImageResource(TreeArt.ornamentRes(type))
@@ -334,14 +342,17 @@ class TreeSceneView @JvmOverloads constructor(
         val rnd = Random(stage)
         for (i in 0 until ornamentLayer.childCount) {
             val v = ornamentLayer.getChildAt(i)
+            val glow = glowByOrnament[i]
             animators += loop(ObjectAnimator.ofFloat(v, View.ROTATION, -5f, 5f), 1300L).apply {
                 startDelay = rnd.nextLong(0, 1300)
+                // [A] 불빛이 제자리에 박혀 있지 않고 장식과 같이 살랑이게
+                if (glow != null) addUpdateListener { glow.rotation = v.rotation }
             }
         }
-        // 내가 쓴 장식 불빛: 은은하게 깜빡임. 담당: C
+        // 내가 쓴 장식 불빛: 깜빡임 (A: 더 진하게 — 가장 어두울 때도 70%). 담당: C
         for (i in 0 until glowLayer.childCount) {
             val v = glowLayer.getChildAt(i)
-            animators += loop(ObjectAnimator.ofFloat(v, View.ALPHA, 0.45f, 1f), 900L)
+            animators += loop(ObjectAnimator.ofFloat(v, View.ALPHA, 0.7f, 1f), 900L)
         }
         animators.forEach { it.start() }
     }
@@ -398,17 +409,18 @@ class TreeSceneView @JvmOverloads constructor(
         val silhouette = silhouetteAlpha(type, ornamentSize)
         val result = Bitmap.createBitmap(canvasSize, canvasSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
+        // [A] 더 진하게: 바깥 후광을 두 번 겹치고(불투명도 90%), 안쪽 선도 두 번 겹쳐 또렷하게
         val outerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = GLOW_COLOR
-            alpha = (255 * 0.5f).toInt()
+            alpha = (255 * 0.9f).toInt()
             maskFilter = BlurMaskFilter(outerBlur, BlurMaskFilter.Blur.OUTER)
         }
         val innerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = GLOW_COLOR
+            color = GLOW_CORE_COLOR
             maskFilter = BlurMaskFilter(innerBlur, BlurMaskFilter.Blur.OUTER)
         }
-        canvas.drawBitmap(silhouette, pad.toFloat(), pad.toFloat(), outerPaint)
-        canvas.drawBitmap(silhouette, pad.toFloat(), pad.toFloat(), innerPaint)
+        repeat(2) { canvas.drawBitmap(silhouette, pad.toFloat(), pad.toFloat(), outerPaint) }
+        repeat(2) { canvas.drawBitmap(silhouette, pad.toFloat(), pad.toFloat(), innerPaint) }
         outlineGlowCache[key] = result
         return result
     }
@@ -430,8 +442,10 @@ class TreeSceneView @JvmOverloads constructor(
         /** 글로우 안쪽 얇은 선의 번짐 정도(장식 크기 대비). 담당: C */
         const val INNER_BLUR_RATIO = 0.10f
         /** 글로우 바깥 후광의 번짐 정도(장식 크기 대비). 담당: C */
-        const val OUTER_BLUR_RATIO = 0.32f
-        val GLOW_COLOR = Color.parseColor("#FAC775")
+        const val OUTER_BLUR_RATIO = 0.36f
+        val GLOW_COLOR = Color.parseColor("#FFC24A") // [A] 더 진한 금빛
+        /** [A] 장식 바로 둘레 선: 거의 흰 금빛이라 밝게 빛나 보인다 */
+        val GLOW_CORE_COLOR = Color.parseColor("#FFE9A8")
         const val NICKNAME_TEXT_SP = 8f
         const val NEW_BADGE_TEXT_SP = 7f
         const val LABEL_WIDTH_DP = 56f
