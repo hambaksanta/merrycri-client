@@ -420,10 +420,12 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.rankScoreRecycler.isVisible = false
         binding.rankBoardEmptyText.isVisible = false
         binding.rankBoardSubtitle.isVisible = false
+        binding.rankPlayButton.isVisible = false
         rankBoardLoadingJob = viewLifecycleOwner.lifecycleScope.launch {
             delay(900L)
             val b = _binding ?: return@launch
             b.rankBoardLoading.isVisible = false
+            b.rankPlayButton.isVisible = true
             renderScores(latestScores)
         }
     }
