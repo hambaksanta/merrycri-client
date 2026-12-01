@@ -239,6 +239,13 @@
                 android:textSize="12sp"
                 tools:text="2026.12.01" />
 
+            <!-- [C] 날짜 뒤 남는 공간을 이 Space가 전부 흡수해서, "From. 닉네임"이 통째로
+                 오른쪽 끝에 붙어 보이도록 한다 (라벨과 닉네임 사이가 떨어져 보이지 않게). -->
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
             <TextView
                 android:id="@+id/text_from_label"
                 android:layout_width="wrap_content"
@@ -253,15 +260,15 @@
                  날짜 쪽은 위에서 이미 고정 폭이라 절대 안 밀린다. -->
             <TextView
                 android:id="@+id/text_from"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:maxWidth="100dp"
                 android:autoSizeMaxTextSize="22sp"
                 android:autoSizeMinTextSize="16sp"
                 android:autoSizeStepGranularity="1sp"
                 android:autoSizeTextType="uniform"
                 android:ellipsize="end"
-                android:gravity="end|center_vertical"
+                android:gravity="start|center_vertical"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.MerryCri.Letter"
                 tools:text="지우" />
