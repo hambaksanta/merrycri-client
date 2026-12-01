@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- res/layout/item_friend.xml · 친구 목록 한 줄. 담당: B(목록) · C(1등 점수·편지/게임 버튼) · A(배치)
      버튼 글자는 칸에 맞춰 15sp까지 커지고 좁으면 10sp까지 줄어든다(잘리지 않게)
-     [트리 그림] [닉네임 / 트리 단계]            [코드 · 1등 점수]   ← 세 칸 모두 세로 가운데 정렬
-                 [ 편지 쓰기(또는 오늘 보냄) ] [ 🎮 게임하러 가기 ] ← 큰 버튼 두 개를 가로로 -->
+     [A] 배치 (지우가 준 시안대로):
+     [트리 그림] [닉네임 Lv1 트리 단계]  (🏆 1등 점수 말풍선)   ← 이름과 단계는 한 줄 글자, 좁으면 단계만 다음 줄로
+                 [ 편지 쓰기(또는 오늘 보냄) ] [ 🎮 게임하러 가기 ]
+     친구 코드는 카드에서 뺐다 (이미 추가한 친구라 다시 볼 일이 없음). 글자는 어떤 폰에서도 잘리지 않고 줄을 바꾼다 -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -39,66 +41,34 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- 닉네임 바로 아래에는 트리 단계만 -->
-                <LinearLayout
+                <!-- 닉네임(굵게·크게) + 트리 단계(작게·흐리게)를 한 글자 칸에. FriendAdapter가 글자 모양을 나눠 넣는다 -->
+                <TextView
+                    android:id="@+id/friend_nickname"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+                    android:textColor="@color/ink_muted"
+                    android:textSize="15sp"
+                    tools:text="테스트 Lv1 앙상한 나무" />
 
-                    <TextView
-                        android:id="@+id/friend_nickname"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:maxLines="1"
-                        android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
-                        app:autoSizeMaxTextSize="19sp"
-                        app:autoSizeMinTextSize="12sp"
-                        app:autoSizeStepGranularity="1sp"
-                        app:autoSizeTextType="uniform"
-                        tools:text="sumini" />
-
-                    <TextView
-                        android:id="@+id/friend_tree_stage"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
-                        android:textSize="14sp"
-                        tools:text="Lv3 겨울 트리" />
-                </LinearLayout>
-
-                <!-- 오른쪽: 친구 코드와 그 친구 트리의 미니게임 1등 점수 (1등 점수 담당: C) -->
-                <LinearLayout
+                <!-- 오른쪽: 그 친구 트리의 미니게임 1등 점수를 흰 말풍선에 (꼬리가 왼쪽 이름을 가리킴, 1등 점수 담당: C).
+                     길면 말풍선 안에서 줄을 바꾼다. 바탕은 FriendAdapter가 SpeechBubbleDrawable(tailLeft)로 -->
+                <TextView
+                    android:id="@+id/top_score_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_8"
-                    android:gravity="end"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/friend_code"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chip_done"
-                        android:letterSpacing="0.08"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
-                        android:textColor="@color/pine"
-                        tools:text="코드 H5JA4C" />
-
-                    <TextView
-                        android:id="@+id/top_score_text"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:gravity="end"
-                        android:maxWidth="180dp"
-                        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
-                        android:textColor="@color/ink_muted"
-                        tools:text="🏆 sumini님 2000점" />
-                </LinearLayout>
+                    android:gravity="center"
+                    android:maxWidth="150dp"
+                    android:paddingStart="17dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="7dp"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+                    android:textColor="@color/ink"
+                    android:textSize="12sp"
+                    tools:text="🏆 sumini님 3020점" />
             </LinearLayout>
 
             <!-- 편지는 하루 한 통: 오늘 이미 썼으면 status_done, 아니면 status_todo(눌러서 쓰기). 둘 중 하나만 보인다.
@@ -113,7 +83,7 @@
                     android:id="@+id/status_done"
                     style="@style/Widget.MerryCri.Chip.Done"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_weight="1"
                     android:gravity="center"
                     android:maxLines="1"
@@ -130,7 +100,7 @@
                     android:id="@+id/status_todo"
                     style="@style/Widget.MerryCri.Chip.Todo"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_weight="1"
                     android:gravity="center"
                     android:maxLines="1"
@@ -146,7 +116,7 @@
                     android:id="@+id/play_game_button"
                     style="@style/Widget.MerryCri.Chip.Game"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginStart="@dimen/space_8"
                     android:layout_weight="1"
                     android:gravity="center"

@@ -26,6 +26,7 @@ import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.databinding.FragmentGameBinding
+import com.hambaksanta.merrycri.ui.common.TabTop
 import com.hambaksanta.merrycri.ui.leaderboard.ScoreAdapter
 import kotlinx.coroutines.launch
 
@@ -78,6 +79,8 @@ class GameFragment : Fragment(), BreakoutListener {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.breakoutView.listener = this
+        // [A] 순위 화면 맨 위 여백을 트리 탭과 같게 (상태 표시줄 높이 + tab_top_space)
+        TabTop.apply(binding.rankOverlay, resources.getDimensionPixelSize(R.dimen.tab_top_space))
         binding.timeText.text = getString(R.string.game_time_format, GAME_DURATION_SEC)
         binding.timeProgress.progress = GAME_DURATION_SEC
         onTimeBoostChanged(false)
@@ -233,10 +236,9 @@ class GameFragment : Fragment(), BreakoutListener {
     }
 
     private fun pauseGameBgm() {
-        if (ownerUid == null) {
-            app.audio.pause()
-            return
-        }
+        // [A] 연습 모드(게임 탭)에서는 공용 BGM을 멈추지 않는다. 여기서 멈추면 다른 탭으로 옮길 때 음악이 꺼진 채로 남았다.
+        //     앱을 내려 둘 때는 MainActivity.onStop이 따로 멈춘다.
+        if (ownerUid == null) return
         gameBgmPlayer?.takeIf { it.isPlaying }?.pause()
     }
 

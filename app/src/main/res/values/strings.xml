@@ -46,7 +46,7 @@
 
     <!-- 친구 목록 줄에 같이 보여주는 그 친구 트리의 미니게임 1등 점수. 담당: C (리더보드 연동) -->
     <string name="friends_top_score_format">🏆 %1$s님 %2$d점</string>
-    <string name="friends_no_score_yet">아직 플레이한 사람이 없어요 · 내가 1등 도전!</string>
+    <string name="friends_no_score_yet">🏆 첫 1등에 도전!</string> <!-- [A] 친구 카드 말풍선에 들어가게 짧게 -->
     <string name="friends_loading_score">점수 불러오는 중…</string>
 
     <!-- 리더보드(친구 트리) 화면. 담당: C -->
@@ -133,18 +133,18 @@
     <string name="letter_write_title">편지 쓰기</string>
     <string name="letter_write_hint">마음을 담아 편지를 써보세요</string>
     <!-- 편지는 친구 한 명당 하루 한 통. 크리스마스까지 매일 쓰자는 문구. 담당: C -->
-    <string name="letter_write_daily_hint_format">하루에 한 통만 보낼 수 있어요 · 크리스마스까지 %1$d일, 매일 한 통씩 어때요? 🎄</string>
-    <string name="letter_write_daily_hint_today">메리 크리스마스! 🎄 오늘도 편지 한 통 남겨보세요</string>
+    <string name="letter_write_daily_hint_format">하루에 한 통만 보낼 수 있어요 · 크리스마스까지 %1$d일</string> <!-- [A] [다음] 바로 위 회색 작은 글씨 한 줄 -->
+    <string name="letter_write_daily_hint_today">메리 크리스마스! 오늘도 한 통 남겨 보세요</string>
     <string name="letter_write_error_already_sent_today">오늘은 이 친구에게 이미 편지를 보냈어요. 내일 다시 써주세요! 🎄</string>
     <string name="letter_write_recipient_label">받을 친구 코드</string>
     <string name="letter_write_ornament_label">이 편지엔 어떤 장식을 달까요?</string>
     <string name="letter_write_font_label">어떤 글씨체로 쓸까요?</string>
     <string name="letter_write_postcard_label">어떤 엽서에 담을까요?</string>
-    <string name="postcard_style_mint">민트 엽서</string>
+    <string name="postcard_style_mint">세이지 엽서</string>
     <string name="postcard_style_sky">하늘색 엽서</string>
     <string name="postcard_style_butter">노란 엽서</string>
-    <string name="postcard_style_coral">코랄 엽서</string>
-    <string name="postcard_style_pink">분홍 엽서</string>
+    <string name="postcard_style_coral">테라코타 엽서</string>
+    <string name="postcard_style_pink">로즈 엽서</string>
     <string name="letter_write_save">편지 남기기</string>
     <string name="letter_write_error_blank">편지 내용을 입력해 주세요.</string>
     <string name="letter_write_error_recipient_blank">친구 코드를 입력해 주세요.</string>
@@ -154,6 +154,24 @@
     <string name="letter_write_error_ornament">장식을 선택해 주세요.</string>
     <string name="letter_write_error_generic">편지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.</string>
     <string name="letter_write_success">편지를 보냈어요!</string>
+    <!-- [A] 두 단계 엽서 쓰기 -->
+    <string name="letter_write_step">%1$d / %2$d</string>
+    <string name="letter_write_step_caption">편지 쓰기 · %1$d/%2$d</string> <!-- [A] 큰 제목 위 작은 회색 글씨 -->
+    <string name="letter_write_step_progress">%2$d단계 중 %1$d단계</string>
+    <string name="letter_write_back_cd">뒤로가기</string>
+    <string name="letter_write_step1_title">어떤 장식을 달까요?</string> <!-- [A] 시안: 단계마다 제목 하나만 크게 -->
+    <string name="letter_write_step1_hint">이 편지엔 어떤 장식을 달까요? 친구 트리에 이 장식이 달려요</string>
+    <string name="letter_write_step2_title">엽서 색을 골라요</string>
+    <string name="letter_write_step2_hint">받는 친구에게 보일 앞면 색이에요</string>
+    <string name="letter_write_next">다음</string>
+    <string name="letter_write_prev">이전</string>
+    <string name="letter_write_pick_hint">장식을 골라 주세요</string>
+    <string name="letter_write_content_hint">여기에 마음을 담아 써 주세요</string>
+    <string name="letter_write_counter">%1$d / %2$d</string>
+    <string name="letter_write_step3_title">마음을 담아 써요</string>
+    <string name="letter_write_step3_hint">글씨체를 고르고, 엽서 뒷면에 마음을 담아 써요</string>
+    <string name="letter_write_step1_hint_to">To. %1$s · 친구 트리에 달릴 장식을 골라요</string>
+    <string name="letter_write_dear_default">친구</string>
 
     <!-- 트리 단계 이름 · 문구 (ui/tree, TreeArt) -->
     <string name="tree_stage_1">Lv1 앙상한 나무</string>
@@ -206,6 +224,9 @@
     <string name="tree_letters_button">📬 받은 편지 %1$d통</string>
     <string name="tree_letters_button_empty">📭 아직 받은 편지가 없어요</string>
     <string name="tree_letters_title">받은 편지 %1$d통</string>
+    <!-- [A] 트리의 장식을 눌렀을 때 팝업 제목: 그 장식을 단 친구 -->
+    <string name="tree_letters_from_title">%1$s님에게서 온 편지</string>
+    <string name="tree_letters_from_title_unknown">친구에게서 온 편지</string>
     <string name="tree_letters_sub_open">엽서를 누르면 크게 펼쳐서 뒤집어 읽을 수 있어요</string>
     <string name="postcard_flip_hint">엽서를 누르면 빙글 뒤집혀요</string>
     <string name="tree_countdown_cd">크리스마스까지 남은 시간</string>
@@ -260,8 +281,9 @@
     <string name="tree_letters_error">편지를 불러오지 못했어요.\n인터넷 연결을 확인해 주세요.</string>
     <string name="tree_letter_new">새 편지</string>
     <!-- 엽서 꾸밈 글자 (EF 제주돌담) -->
-    <string name="postcard_price" translatable="false">25c</string>
-    <string name="postcard_place" translatable="false">North Pole</string>
+    <!-- [A] 엽서 앞면 위 꾸밈 글: 왼쪽 크리스마스 날짜, 오른쪽 인사 -->
+    <string name="postcard_price" translatable="false">Dec. 25</string>
+    <string name="postcard_place" translatable="false">Merry Christmas</string>
     <string name="postcard_from" translatable="false">from</string>
     <string name="postcard_dear" translatable="false">Dear.</string>
     <string name="postcard_from_back" translatable="false">From.</string>
