@@ -182,7 +182,10 @@ class WriteFragment : Fragment() {
             val me = runCatching { app.settings.nickname.first() }.getOrNull().orEmpty()
             _binding?.postcard?.let {
                 it.textSender.text = me
-                it.textFrom.text = me
+                // [C] 손글씨 폰트(두준두준체/영롱체)는 XML의 maxWidth+ellipsize로는
+                // "..."이 안 붙고 그냥 잘려버리는 경우가 있어서, 폰트/레이아웃에 기대지
+                // 않고 글자 수 기준으로 직접 "..." 처리한다.
+                it.textFrom.text = ellipsizeNickname(me)
             }
         }
         refreshFront()
@@ -430,6 +433,10 @@ class WriteFragment : Fragment() {
         requireContext().getSystemService<InputMethodManager>()?.hideSoftInputFromWindow(view.windowToken, 0)
         view.clearFocus()
     }
+
+    /** [C] 엽서 뒷면 From. 닉네임: 손글씨 폰트에서 ellipsize가 믿을 수 없어서 글자 수로 직접 자른다 */
+    private fun ellipsizeNickname(name: String, maxChars: Int = 6): String =
+        if (name.length > maxChars) name.take(maxChars) + "..." else name
 
     // ---------------------------------------------------------------- [A] 글씨체 · 엽서
 
