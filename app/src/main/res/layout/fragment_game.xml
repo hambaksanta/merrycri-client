@@ -215,6 +215,18 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/rank_board_label" />
 
+        <!-- 순위를 아직 못 받아왔을 때(친구 탭 로딩과 같은 느낌) 잠깐 보여주는 로딩 스피너.
+             Firebase에서 순위가 한 번 오면 코드에서 숨기고 다시는 안 보여준다. 담당: C -->
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/rank_board_loading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            app:layout_constraintBottom_toTopOf="@id/rank_play_button"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/rank_board_subtitle" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rank_score_recycler"
             android:layout_width="match_parent"
