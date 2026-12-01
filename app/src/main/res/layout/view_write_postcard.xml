@@ -182,6 +182,9 @@
             </FrameLayout>
         </FrameLayout>
 
+        <!-- [C] 두준두준체(손글씨 폰트)는 ttf 자체 세로 여백(ascent/descent)이 과하게 커서
+             includeFontPadding 기본값(true)대로 두면 빈 줄 하나에도 커서가 두 줄 높이만큼
+             차지해 보였다. false로 꺼서 영롱체처럼 커서가 한 줄만 차지하게 했다. -->
         <com.hambaksanta.merrycri.ui.tree.LinedEditText
             android:id="@+id/letter_input"
             android:layout_width="match_parent"
@@ -192,6 +195,7 @@
             android:gravity="top|start"
             android:hint="@string/letter_write_content_hint"
             android:importantForAutofill="no"
+            android:includeFontPadding="false"
             android:inputType="textMultiLine|textCapSentences"
             android:lineSpacingExtra="10dp"
             android:maxLength="300"
