@@ -246,22 +246,36 @@ class WriteFragment : Fragment() {
     /**
      * 키보드가 올라오면 그만큼 아래를 비워, 가운데 엽서가 줄어들며 쓰는 칸이 키보드 위에 보이게 한다
      * (안드로이드 15부터는 화면이 저절로 줄어들지 않으므로 직접)
+     * [A] 하단 탭이 없는 화면이라 키보드가 없을 때도 아래 내비게이션 바(제스처 줄·버튼 줄)만큼 비운다.
+     *     화면이 처음 뜰 때는 아직 자리를 잡기 전이거나 하단 탭이 숨겨지기 전이라 계산이 틀어져
+     *     [다음]·[이전]이 내비게이션 바 밑에 깔렸다 → 자리를 잡은 뒤, 그리고 화면 아래 끝이 바뀔 때마다 다시 계산한다
      */
     private fun applyImeInsets() {
         val root = binding.rootWrite
         val basePadding = root.paddingBottom
         val baseTop = root.paddingTop
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            // [A] 위: 상태 표시줄 아래에서 시작 (안드로이드 15부터는 화면이 상태 표시줄 뒤까지 그려짐)
-            view.updatePadding(top = baseTop + TabTop.statusBar(insets))
+        var lastInsets: androidx.core.view.WindowInsetsCompat? = null
+        fun fitBottom(view: View) {
+            val insets = lastInsets ?: return
+            if (!view.isLaidOut) return
             val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
-            // [A] 하단 탭이 없는 화면이라 아래 내비게이션 바(제스처 줄) 만큼도 비운다. 키보드가 올라오면 키보드만큼
             val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
-            // 이 화면 아래쪽부터 창 아래까지 이미 비어 있는 만큼은 빼고
+            // 이 화면 아래쪽부터 창 아래까지 이미 비어 있는 만큼은 빼고 (하단 탭이 보이는 동안 등)
             val location = IntArray(2).also { view.getLocationInWindow(it) }
             val below = (view.rootView.height - (location[1] + view.height)).coerceAtLeast(0)
-            view.updatePadding(bottom = basePadding + (maxOf(ime, nav) - below).coerceAtLeast(0))
+            val bottom = basePadding + (maxOf(ime, nav) - below).coerceAtLeast(0)
+            if (view.paddingBottom != bottom) view.updatePadding(bottom = bottom)
+        }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            lastInsets = insets
+            // [A] 위: 상태 표시줄 아래에서 시작 (안드로이드 15부터는 화면이 상태 표시줄 뒤까지 그려짐)
+            view.updatePadding(top = baseTop + TabTop.statusBar(insets))
+            fitBottom(view)
             insets
+        }
+        // 자리를 처음 잡았을 때, 하단 탭이 사라져 화면이 아래로 늘어났을 때 다시 맞춘다 (배치 중에는 바꾸지 않게 다음 차례에)
+        root.addOnLayoutChangeListener { v, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (top != oldTop || bottom != oldBottom) v.post { if (_binding != null) fitBottom(v) }
         }
     }
 
