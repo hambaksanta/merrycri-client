@@ -1,69 +1,319 @@
 <resources>
     <string name="app_name">메리크리</string>
 
-    <!-- 공간 이름 (SceneId) -->
-    <string name="space_wardrobe">옷장</string>
-    <string name="space_plaza">마을 광장</string>
-    <string name="space_tree">트리 광장</string>
-    <string name="space_post">선물 우체국</string>
-    <string name="space_lounge">불멍 라운지</string>
-    <string name="space_snowman">눈사람 언덕</string>
-    <string name="space_snowball">눈싸움 마당</string>
-    <string name="space_sled">썰매 언덕</string>
+    <string name="tab_tree">트리</string>
+    <string name="tab_friends">친구</string>
+    <string name="tab_game">게임</string>
+    <string name="tab_settings">설정</string>
+    <string name="settings_nickname_title">닉네임 변경</string>
+    <string name="settings_nickname_save">저장</string>
+    <string name="settings_nickname_saved">닉네임을 변경했어요.</string>
+    <string name="settings_nickname_load_failed">현재 닉네임을 불러오지 못했어요.</string>
+    <string name="settings_nickname_save_failed">닉네임을 저장하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="settings_bgm_label">배경음악</string>
+    <string name="settings_bgm_on_label">배경음악 켜기</string>
+    <string name="settings_bgm_volume_label">배경음악 크기</string>
+    <!-- [A] 설정 화면 정리 · 효과음 · 트리 삭제 -->
+    <string name="settings_title">설정</string>
+    <string name="settings_sound_title">음악</string>
+    <string name="settings_sfx_on_label">효과음 켜기</string>
+    <string name="settings_sfx_volume_label">효과음 크기</string>
+    <string name="settings_delete_tree">트리 삭제하기</string>
+    <string name="settings_delete_tree_sub">내 트리와 받은 편지, 친구 목록이 모두 사라져요</string>
+    <string name="settings_delete_confirm_title">트리를 삭제할까요?</string>
+    <string name="settings_delete_confirm_message">삭제한 트리는 되돌릴 수 없어요. 친구 코드도 사라지고, 처음부터 새 트리를 만들게 돼요.</string>
+    <string name="settings_delete_letters_message">트리에 편지가 남아있어요... 정말 삭제하시겠습니까?</string>
+    <string name="settings_delete_letters_count">받은 편지 %1$d통도 함께 사라져요.</string>
+    <string name="settings_delete_action">삭제하기</string>
+    <string name="settings_delete_cancel">취소</string>
+    <string name="settings_deleting">트리를 지우는 중이에요…</string>
+    <string name="settings_delete_failed">트리를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.</string>
 
-    <!-- SceneScaffold 공통 UI -->
-    <string name="scene_people_count">%1$d명</string>
-    <string name="scene_offline">오프라인</string>
-    <string name="scene_back_to_plaza">광장으로</string>
-    <string name="scene_preparing">%1$s (준비 중)</string>
-    <string name="me_default">나</string>
-    <string name="nick_default">눈송이</string>
-    <string name="debug_shake">흔들기 (디버그)</string>
+    <string name="placeholder_tree">내 트리 화면</string>
+    <string name="placeholder_friends">친구 목록 화면</string>
+    <string name="placeholder_onboarding">온보딩 화면</string>
+    <string name="placeholder_letter_write">편지 쓰기 화면</string>
+    <string name="placeholder_friend_tree">친구 트리 화면</string>
 
-    <!-- 옷장 -->
-    <string name="wardrobe_hat">모자: %1$s</string>
-    <string name="wardrobe_top">상의: %1$s</string>
-    <string name="wardrobe_nick_label">닉네임 (10자)</string>
-    <string name="wardrobe_go">마을로 가기</string>
+    <!-- 친구 트리 구경 화면(친구 목록에서 카드를 탭하면 들어옴). 담당: C -->
+    <string name="friend_tree_title_format">%1$s의 트리</string>
 
-    <string name="hat_none">없음</string>
-    <string name="hat_beanie">비니</string>
-    <string name="hat_santa">산타 모자</string>
-    <string name="hat_earmuff">귀마개</string>
-    <string name="hat_antler">순록 머리띠</string>
-    <string name="scarf_none">없음</string>
-    <string name="scarf_stripe">줄무늬</string>
-    <string name="scarf_knit">니트</string>
-    <string name="scarf_solid">단색</string>
-    <string name="gloves_none">없음</string>
-    <string name="gloves_mitten">벙어리 장갑</string>
-    <string name="gloves_knit">니트 장갑</string>
-    <string name="top_padding">패딩</string>
-    <string name="top_sweater">스웨터</string>
-    <string name="top_coat">코트</string>
-    <string name="top_santa">산타옷</string>
-    <string name="boots_shoes">단화</string>
-    <string name="boots_fur">털부츠</string>
-    <string name="boots_rain">레인부츠</string>
+    <!-- 친구 트리에서 '내가 쓴 장식'(불빛)을 누르면 뜨는 다시읽기 시트. 담당: C -->
+    <string name="sent_letter_sheet_title">내가 보낸 편지</string>
+    <string name="sent_letter_to_format">%1$s에게</string>
+    <string name="sent_letter_not_found">이 편지는 이 기기에 저장된 사본이 없어서 다시 볼 수 없어요</string>
+    <string name="placeholder_leaderboard">리더보드 화면</string>
 
-    <!-- 간식 (holding) -->
-    <string name="snack_cocoa">코코아</string>
-    <string name="snack_latte">카페라떼</string>
-    <string name="snack_americano">뜨거운 아메리카노</string>
-    <string name="snack_gingerbread">진저브레드 쿠키</string>
-    <string name="snack_chocolate">초콜릿</string>
-    <string name="snack_marshmallow">마시멜로 꼬치</string>
+    <!-- 친구 목록 줄에 같이 보여주는 그 친구 트리의 미니게임 1등 점수. 담당: C (리더보드 연동) -->
+    <string name="friends_top_score_format">🏆 %1$s님 %2$d점</string>
+    <string name="friends_no_score_yet">🏆 첫 1등에 도전!</string> <!-- [A] 친구 카드 말풍선에 들어가게 짧게 -->
+    <string name="friends_loading_score">점수 불러오는 중…</string>
+    <string name="friends_tree_level_format">Lv%1$d</string> <!-- 친구 카드 닉네임 옆 단계 (이름 없이 숫자만) -->
 
-    <!-- 공통 컴포넌트 -->
-    <string name="close">닫기</string>
+    <!-- 리더보드(친구 트리) 화면. 담당: C -->
+    <string name="leaderboard_title_format">%1$s의 트리 리더보드</string>
+    <string name="leaderboard_subtitle_format">편지를 남긴 %1$d명의 최고 점수 기준으로 순위를 매겨요</string>
+    <string name="leaderboard_empty">아직 아무도 플레이하지 않았어요! \n첫 번째로 도전해보세요! \n(편지쓰기를 완료해야 순위에 등록됩니다)</string>
+    <string name="leaderboard_me_suffix"> (나)</string>
+    <string name="leaderboard_play_button">벽돌게임으로 도전하기</string>
+    <string name="leaderboard_rank_format">%1$d위</string>
+    <string name="leaderboard_score_format">%1$d점</string>
+    <string name="leaderboard_list_label">🏆 전체 순위</string>
+    <string name="placeholder_game">선물 벽돌깨기 화면</string>
 
-    <!-- 임시 안내 (공간을 만들기 시작하면 지운다) -->
-    <string name="placeholder_wardrobe">옷장 · 담당 A\n모자·목도리·장갑·상의·부츠 + 부위별 색</string>
-    <string name="placeholder_plaza">마을 광장 · 담당 A\n빈 곳을 탭하면 걸어가요\n아래 이정표로 공간 이동</string>
-    <string name="placeholder_tree">트리 광장 · 담당 C\n공동 트리 꾸미기 · 트리 아래 선물 더미</string>
-    <string name="placeholder_post">선물 우체국 · 담당 C\n편지 쓰기 → 포장 → 트리 아래\n12/25~12/31 열람 (데모 모드는 바로)</string>
-    <string name="placeholder_lounge">불멍 라운지 · 담당 C\n벽난로 · 장작 넣기 · 소파\n코코아·라떼·뜨아·쿠키·초콜릿·마시멜로</string>
-    <string name="placeholder_snowman">눈사람 언덕 · 담당 A\n굴리기 → 쌓기 → 꾸미기 → 세우기 (1인 3개)</string>
-    <string name="placeholder_snowball">눈싸움 마당 · 담당 B\n상대 캐릭터 탭 → 눈덩이 던지기</string>
-    <string name="placeholder_sled">썰매 언덕 · 담당 A\n3순위 · 11/24에 시작 여부 판단</string>
+    <string name="game_title">선물 벽돌깨기</string>
+    <!-- [A] 게임 탭 시작 화면 제목 -->
+    <string name="game_title_my_tree">내 트리에서 벽돌깨기</string>
+    <string name="game_title_friend_tree">%1$s님의 트리에서 게임하기</string>
+    <string name="game_title_friend_tree_unknown">친구 트리에서 게임하기</string>
+    <string name="game_rules">60초 동안 선물 상자를 깨요!\n일반 상자 10점 · 황금 상자 30점\n화면을 밀어서 지팡이사탕을 움직여요</string>
+    <string name="game_tap_to_start">탭해서 시작</string>
+    <string name="game_start_button">🎮 게임 시작하기</string>
+    <string name="game_time_format">%1$d초</string>
+    <string name="game_time_icon">⏳</string>
+    <string name="game_score_format">%1$d점</string>
+    <string name="game_level_up_format">🎄 레벨 %1$d!</string>
+    <string name="game_time_boost_banner">✨ 보너스 타임~! 점수 2배! ✨</string>
+    <string name="game_score_popup_format">+%1$d</string>
+    <string name="game_over_title">게임 종료!</string>
+    <string name="game_new_best">새 최고기록이에요!</string>
+    <string name="game_play_again">다시하기</string>
+    <string name="game_close">내 순위 보러가기</string>
+    <string name="game_back_button">← 뒤로가기</string>
+    <string name="game_exit_symbol">✕</string>
+    <string name="game_exit">나가기</string>
+    <string name="game_exit_confirm_title">게임을 나가시겠어요?</string>
+    <string name="game_exit_confirm_message">지금 나가면 이번 게임 점수는 사라져요.</string>
+    <string name="game_exit_confirm_positive">나가기</string>
+    <string name="game_exit_confirm_negative">계속하기</string>
+
+    <string name="friends_title">친구 트리</string>
+    <string name="friends_description">친구 코드를 입력해 서로의 트리를 확인해 보세요.</string>
+    <string name="friends_code_hint">6자리 친구 코드</string>
+    <string name="friends_add">추가</string>
+    <string name="friends_empty">아직 친구가 없어요.\n친구 코드를 입력해 추가해 보세요.</string>
+    <string name="friends_code_value">코드 %1$s</string>
+    <string name="friends_letter_count">편지 %1$d통</string>
+    <string name="friends_letter_done">오늘 편지 보냄 🎄</string>
+    <string name="friends_letter_todo">편지 쓰기</string>
+    <string name="friends_play_game">🎮 게임하러 가기</string>
+    <string name="friends_game_locked_hint">편지를 먼저 보내야 플레이할 수 있어요 ✉️</string>
+    <string name="friends_tree_image_description">친구 트리</string>
+    <string name="friends_add_success">%1$s님을 친구로 추가했어요.</string>
+    <string name="friends_error_invalid_code">6자리 친구 코드를 입력해 주세요.</string>
+    <string name="friends_error_not_found">해당 친구 코드를 찾을 수 없습니다.</string>
+    <string name="friends_error_self">내 코드는 친구로 추가할 수 없습니다.</string>
+    <string name="friends_error_already_added">이미 추가한 친구입니다.</string>
+    <string name="friends_error_connection">친구 목록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</string>
+
+    <!-- 내 친구 코드 보여주기·복사·공유 (친구 화면 위쪽 카드, 담당: A) -->
+    <string name="my_code_label">내 친구 코드</string>
+    <string name="my_code_copy">복사</string>
+    <string name="my_code_share">공유</string>
+    <string name="my_code_copied">친구 코드를 복사했어요</string>
+    <string name="my_code_clip_label">메리크리 친구 코드</string>
+    <string name="my_code_share_title">친구 코드 공유</string>
+    <string name="my_code_share_text">메리크리에서 내 트리에 편지를 남겨 줘 🎄\n내 친구 코드: %1$s\n앱 → 친구 탭에서 이 코드를 입력하면 돼!</string>
+
+    <string name="onboarding_title">내 트리를 만들어요</string>
+    <string name="onboarding_body">친구들이 알아볼 닉네임을 입력해 주세요.</string>
+    <string name="onboarding_nickname_hint">닉네임</string>
+    <string name="onboarding_create">트리 만들기</string>
+    <string name="onboarding_checking">사용자 정보를 확인하고 있어요</string>
+    <string name="onboarding_creating">트리와 친구 코드를 만들고 있어요</string>
+    <string name="onboarding_error_offline">Firebase 설정을 확인해 주세요.</string>
+    <string name="onboarding_error_connection">연결에 실패했습니다. 다시 시도해 주세요.</string>
+    <string name="onboarding_error_invalid_nickname">닉네임을 입력해 주세요.</string>
+    <string name="onboarding_retry">다시 시도</string>
+    <string name="onboarding_success_title">트리가 만들어졌어요!</string>
+    <string name="onboarding_success_body">친구에게 아래 코드를 알려주세요.</string>
+    <string name="onboarding_friend_code_label">내 친구 코드</string>
+    <string name="onboarding_continue">내 트리 보기</string>
+
+    <string name="letter_write_back_button">← 뒤로가기</string>
+    <string name="letter_write_title">편지 쓰기</string>
+    <string name="letter_write_hint">마음을 담아 편지를 써보세요</string>
+    <!-- 편지는 친구 한 명당 하루 한 통. 크리스마스까지 매일 쓰자는 문구. 담당: C -->
+    <string name="letter_write_daily_hint_format">하루에 한 통만 보낼 수 있어요 · 크리스마스까지 %1$d일</string> <!-- [A] [다음] 바로 위 회색 작은 글씨 한 줄 -->
+    <string name="letter_write_daily_hint_today">메리 크리스마스! 오늘도 한 통 남겨 보세요</string>
+    <string name="letter_write_error_already_sent_today">오늘은 이 친구에게 이미 편지를 보냈어요. 내일 다시 써주세요! 🎄</string>
+    <string name="letter_write_recipient_label">받을 친구 코드</string>
+    <string name="letter_write_ornament_label">이 편지엔 어떤 장식을 달까요?</string>
+    <string name="letter_write_font_label">어떤 글씨체로 쓸까요?</string>
+    <string name="letter_write_postcard_label">어떤 엽서에 담을까요?</string>
+    <string name="postcard_style_mint">세이지 엽서</string>
+    <string name="postcard_style_sky">하늘색 엽서</string>
+    <string name="postcard_style_butter">노란 엽서</string>
+    <string name="postcard_style_coral">테라코타 엽서</string>
+    <string name="postcard_style_pink">로즈 엽서</string>
+    <string name="letter_write_save">편지 남기기</string>
+    <string name="letter_write_error_blank">편지 내용을 입력해 주세요.</string>
+    <string name="letter_write_error_recipient_blank">친구 코드를 입력해 주세요.</string>
+    <string name="letter_write_error_recipient_invalid">6자리 친구 코드를 입력해 주세요.</string>
+    <string name="letter_write_error_recipient_not_found">존재하지 않는 친구 코드예요.</string>
+    <string name="letter_write_error_self">자기 자신에게는 보낼 수 없어요.</string>
+    <string name="letter_write_error_ornament">장식을 선택해 주세요.</string>
+    <string name="letter_write_error_generic">편지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="letter_write_success">편지를 보냈어요!</string>
+    <!-- [A] 두 단계 엽서 쓰기 -->
+    <string name="letter_write_step">%1$d / %2$d</string>
+    <string name="letter_write_step_caption">편지 쓰기 · %1$d/%2$d</string> <!-- [A] 큰 제목 위 작은 회색 글씨 -->
+    <string name="letter_write_step_progress">%2$d단계 중 %1$d단계</string>
+    <string name="letter_write_back_cd">뒤로가기</string>
+    <string name="letter_write_step1_title">어떤 장식을 달까요?</string> <!-- [A] 시안: 단계마다 제목 하나만 크게 -->
+    <string name="letter_write_step1_hint">이 편지엔 어떤 장식을 달까요? 친구 트리에 이 장식이 달려요</string>
+    <string name="letter_write_step2_title">엽서 색을 골라요</string>
+    <string name="letter_write_step2_hint">받는 친구에게 보일 앞면 색이에요</string>
+    <string name="letter_write_next">다음</string>
+    <string name="letter_write_prev">이전</string>
+    <string name="letter_write_pick_hint">장식을 골라 주세요</string>
+    <string name="letter_write_content_hint">여기에 마음을 담아 써 주세요</string>
+    <string name="letter_write_counter">%1$d / %2$d</string>
+    <string name="letter_write_step3_title">마음을 담아 써요</string>
+    <string name="letter_write_step3_hint">글씨체를 고르고, 엽서 뒷면에 마음을 담아 써요</string>
+    <string name="letter_write_step1_hint_to">To. %1$s · 친구 트리에 달릴 장식을 골라요</string>
+    <string name="letter_write_dear_default">친구</string>
+
+    <!-- 트리 단계 이름 · 문구 (ui/tree, TreeArt) -->
+    <string name="tree_stage_1">Lv1 앙상한 나무</string>
+    <string name="tree_stage_2">Lv2 새싹 트리</string>
+    <string name="tree_stage_3">Lv3 겨울 트리</string>
+    <string name="tree_stage_4">Lv4 빛나는 트리</string>
+    <string name="tree_stage_5">Lv5 세계수</string>
+    <string name="tree_stage_message_1">너무 추워요… 친구를 불러주세요</string>
+    <string name="tree_stage_message_2">조금 따뜻해졌어요</string>
+    <string name="tree_stage_message_3">트리가 자라고 있어요</string>
+    <string name="tree_stage_message_4">반짝반짝 빛나요</string>
+    <string name="tree_stage_message_5">풍요로운 크리스마스!</string>
+    <string name="tree_letters_to_next">%1$d통 더 받으면 다음 단계</string>
+
+    <!-- 편지 장식 이름 -->
+    <string name="ornament_bauble">방울</string>
+    <string name="ornament_star">별</string>
+    <string name="ornament_cane">사탕</string>
+    <string name="ornament_snow">눈송이</string>
+    <string name="ornament_gift">선물</string>
+    <string name="ornament_bell">종</string>
+
+    <string name="notification_channel_gifts">편지 알림</string>
+    <string name="notification_gift_title">편지를 열 수 있어요</string>
+    <string name="notification_gift_body">내 트리에 도착한 편지를 확인해 보세요.</string>
+    <string name="notification_new_letter_title">누군가 편지를 남겼어요</string>
+    <string name="notification_new_letter_body">내 트리에 달린 새 장식을 확인해 보세요.</string>
+    <string name="notification_tree_grow_title">트리에 뭔가 변화가 생긴 것 같아요...!</string>
+    <string name="notification_tree_grow_body">눌러서 내 트리가 어떻게 달라졌는지 확인해 보세요.</string>
+    <string name="notification_new_friend_title">%1$s님과 친구가 됐어요 🤝</string>
+    <string name="notification_new_friend_title_many">%1$s님 외 %2$d명과 친구가 됐어요 🤝</string>
+    <string name="notification_new_friend_body">친구의 트리에 첫 편지를 남겨 보세요.</string>
+    <string name="notification_new_score_title">%1$s님이 내 트리에서 %2$d점을 냈어요 🏆</string>
+    <string name="notification_new_score_body">내 트리 순위를 확인해 보세요.</string>
+    <string name="notification_dday7_title">크리스마스까지 일주일! 🎄</string>
+    <string name="notification_dday7_body">아직 편지를 못 쓴 친구가 있나요? 오늘의 편지를 남겨 보세요.</string>
+    <string name="notification_dday1_title">오늘 밤 12시에 편지가 열려요 🎁</string>
+    <string name="notification_dday1_body">마지막 편지를 남길 수 있는 날이에요.</string>
+    <string name="open_debug_title">편지 열람 시연</string>
+    <string name="open_debug_instructions">콘솔을 열면 현재 시각(ms)이 복사됩니다. 테스트 DB의 config/openAt에 숫자로 붙여넣은 뒤 편지함을 다시 열어 주세요. 시연 후에는 기존 값으로 되돌려 주세요.</string>
+    <string name="open_debug_console">시각 복사 및 콘솔 열기</string>
+    <string name="open_debug_test_notification">1분 뒤 테스트 알림</string>
+    <string name="open_debug_notification_scheduled">테스트 알림을 예약했어요. 기기의 알림 권한을 확인해 주세요.</string>
+    <string name="open_debug_console_unavailable">Firebase 콘솔을 열 수 없어요. 프로젝트 설정과 브라우저를 확인해 주세요.</string>
+
+    <!-- 트리 장면 (담당: A) -->
+    <string name="tree_cd_ornament">%1$d번째 편지 장식</string>
+    <string name="tree_max_stage">가장 큰 트리까지 자랐어요!</string>
+    <string name="tree_cd_mailbox">우체통 — 받은 편지 보기</string>
+    <string name="tree_letters_button">📬 받은 편지 %1$d통</string>
+    <string name="tree_letters_button_empty">📭 아직 받은 편지가 없어요</string>
+    <string name="tree_letters_title">받은 편지 %1$d통</string>
+    <!-- [A] 트리의 장식을 눌렀을 때 팝업 제목: 그 장식을 단 친구 -->
+    <string name="tree_letters_from_title">%1$s님에게서 온 편지</string>
+    <string name="tree_letters_from_title_unknown">친구에게서 온 편지</string>
+    <string name="tree_letters_sub_open">엽서를 누르면 크게 펼쳐서 뒤집어 읽을 수 있어요</string>
+    <string name="postcard_flip_hint">엽서를 누르면 빙글 뒤집혀요</string>
+    <string name="tree_countdown_cd">크리스마스까지 남은 시간</string>
+    <string name="tree_countdown_title">크리스마스까지</string>
+    <!-- [A] 첫 시작 튜토리얼 (트리 탭) -->
+    <string name="tutorial_skip">건너뛰기</string>
+    <string name="tutorial_next">다음</string>
+    <string name="tutorial_done">시작하기</string>
+    <string name="tutorial_counter">%1$d / %2$d</string>
+    <string name="tutorial_countdown_title">크리스마스까지 남은 시간</string>
+    <string name="tutorial_countdown_body">12월 25일 0시가 되면 친구들이 보낸 편지가 한꺼번에 열려요.</string>
+    <string name="tutorial_tree_title">내 트리</string>
+    <string name="tutorial_tree_body">친구가 편지를 보내면 한 통마다 장식이 하나씩 달려요. 트리가 장식으로 가득 차면 다음 단계로 자라요.</string>
+    <string name="tutorial_album_title">지난 트리 · 다음 트리</string>
+    <string name="tutorial_album_body">화살표로 넘겨 보세요. 지난 단계 트리에는 그때 받은 편지가 그대로 남아 있고, 다음 트리는 잠겨 있어요.</string>
+    <string name="tutorial_mailbox_title">우체통</string>
+    <string name="tutorial_mailbox_body">받은 엽서를 한곳에 모아 볼 수 있어요. 트리의 장식을 누르면 그 편지만 크게 볼 수 있어요.</string>
+    <string name="tutorial_inbox_title">알림</string>
+    <string name="tutorial_inbox_body">새 편지, 트리 성장, 새 친구 소식이 여기에 모여요.</string>
+    <string name="tutorial_ranking_title">내 트리 순위</string>
+    <string name="tutorial_ranking_body">친구들이 내 트리에서 벽돌깨기로 낸 최고 점수를 볼 수 있어요.</string>
+    <string name="tutorial_friends_title">친구</string>
+    <string name="tutorial_friends_body">친구 코드를 나눠 친구를 추가하고, 친구 트리에 하루 한 통 편지를 남겨 보세요.</string>
+    <string name="settings_tutorial">튜토리얼 다시 보기</string>
+    <string name="settings_tutorial_sub">트리 탭에서 처음 안내를 다시 보여줘요</string>
+
+    <!-- [A] 트리 단계 앨범 (← 지난 트리 / → 잠긴 다음 트리) -->
+    <string name="tree_stage_prev_cd">지난 단계 트리 보기</string>
+    <string name="tree_stage_next_cd">다음 단계 트리 보기</string>
+    <string name="tree_stage_next_locked_cd">잠긴 다음 단계 트리 미리 보기</string>
+    <string name="tree_album_past_progress">지난 트리 · 편지 %1$d통</string>
+    <string name="tree_album_past_bubble">편지 %1$d통이 달린 트리예요</string>
+    <string name="tree_album_locked_progress">🔒 편지 %1$d통 더 받으면 열려요</string>
+    <string name="tree_album_locked_bubble">아직 잠겨 있어요 🔒</string>
+    <!-- [A] 트리 탭 왼쪽 위 알림함 -->
+    <string name="inbox_cd">알림함</string>
+    <string name="inbox_cd_unread">알림함, 새 알림 %1$d개</string>
+    <string name="inbox_title">알림</string>
+    <string name="inbox_new">NEW</string>
+    <string name="inbox_sub_new">새 알림 %1$d개</string>
+    <string name="inbox_sub_none">모두 확인했어요</string>
+    <string name="inbox_empty">아직 받은 알림이 없어요.\n친구가 편지를 남기거나 트리가 자라면 여기에 모여요.</string>
+    <string name="tree_letters_sub_locked">편지는 크리스마스에 열려요</string>
+    <string name="tree_letters_locked_title">크리스마스에 열려요</string>
+    <string name="tree_letters_locked_dday">D-%1$d</string>
+    <string name="tree_letters_locked_title_soon">곧 열려요!</string>
+    <string name="tree_letters_locked_body">친구들이 남긴 편지 %1$d통이 트리에 장식으로 걸려 있어요.\n12월 25일 0시에 한꺼번에 열려요.</string>
+    <string name="tree_letters_locked_ornament">이 장식에도 친구의 편지가 들어 있어요.\n12월 25일 0시에 열려요.</string>
+    <string name="tree_letters_empty_title">받은 편지</string>
+    <string name="tree_letters_empty_title_card">아직 받은 편지가 없어요</string>
+    <string name="tree_letters_empty_body">친구 탭에서 내 친구 코드를 공유하면\n친구가 이 트리에 편지를 남길 수 있어요.</string>
+    <string name="tree_letters_error">편지를 불러오지 못했어요.\n인터넷 연결을 확인해 주세요.</string>
+    <string name="tree_letter_new">새 편지</string>
+    <!-- 엽서 꾸밈 글자 (EF 제주돌담) -->
+    <!-- [A] 엽서 앞면 위 꾸밈 글: 왼쪽 크리스마스 날짜, 오른쪽 인사 -->
+    <string name="postcard_price" translatable="false">Dec. 25</string>
+    <string name="postcard_place" translatable="false">Merry Christmas</string>
+    <string name="postcard_from" translatable="false">from</string>
+    <string name="postcard_dear" translatable="false">Dear.</string>
+    <string name="postcard_from_back" translatable="false">From.</string>
+    <string name="postcard_postmark" translatable="false">MERRY\nXMAS\n2026</string>
+    <string name="letter_font_younglong">영롱체</string>
+    <string name="letter_font_dujun">두준두준체</string>
+    <string name="tree_owner">%1$s님의 트리</string>
+    <string name="tree_ranking_button">🏆 순위</string>
+    <string name="tree_ranking_title">내 트리 순위</string>
+    <string name="tree_ranking_sub">친구들이 내 트리에서 낸 미니게임 최고점이에요</string>
+    <string name="tree_ranking_empty">아직 아무도 내 트리에서 플레이하지 않았어요.\n편지를 남긴 친구만 순위에 오를 수 있어요.</string>
+    <string name="tree_ranking_close">닫기</string>
+
+    <!-- 첫 화면 (담당: A) -->
+    <string name="intro_dday">크리스마스까지 D-%1$d</string>
+    <string name="intro_christmas">메리 크리스마스!</string>
+    <string name="intro_existing_user">%1$s님의 트리 · %2$s\n받은 편지 %3$d통</string>
+    <string name="intro_grown">트리가 자랐어요! 🎄\n%1$s님의 트리 · %2$s</string>
+    <string name="intro_start">내 트리 만들기</string>
+    <string name="intro_loading_tree">트리를 불러오고 있어요…</string>
+    <string name="intro_tap_to_my_tree">화면을 눌러 내 트리 보기</string>
+    <string name="intro_tagline">편지로 자라는 내 트리</string>
+    <!-- [A] 서버 연결이 끊겼을 때 -->
+    <string name="connection_lost_title">인터넷 연결이 불안정해요</string>
+    <string name="connection_lost_message">서버와 연결이 끊겼어요. 와이파이나 데이터를 확인해 주세요.\n연결되면 트리와 편지를 자동으로 다시 불러와요.</string>
+    <string name="connection_lost_retry">다시 시도</string>
+    <string name="connection_lost_ok">확인</string>
+    <string name="connection_back">다시 연결됐어요</string>
+    <!-- [A] 친구 추가 후 목록 새로 불러오기 -->
+    <string name="friends_refreshing">친구 목록을 새로 불러오는 중…</string>
+    <string name="intro_cd_my_tree">내 트리</string>
 </resources>

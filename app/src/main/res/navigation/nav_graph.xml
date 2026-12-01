@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/navigation/nav_graph.xml -->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/onboardingFragment">
+
+    <!-- 앱 첫 화면 (담당: A). MainActivity가 앱을 처음 켤 때 시작 화면(온보딩) 위에 한 번 띄우고,
+         끝나면 popBackStack()으로 닫는다. 그 다음 길(홈/닉네임 입력)은 온보딩이 정한다. -->
+    <fragment
+        android:id="@+id/introFragment"
+        android:name="com.hambaksanta.merrycri.ui.intro.IntroFragment"
+        android:label="@string/app_name">
+        <action
+            android:id="@+id/action_intro_to_onboarding"
+            app:destination="@id/onboardingFragment"
+            app:enterAnim="@android:anim/fade_in"
+            app:exitAnim="@android:anim/fade_out"
+            app:popUpTo="@id/introFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/navigation_tree"
+        android:name="com.hambaksanta.merrycri.ui.tree.TreeFragment"
+        android:label="@string/tab_tree" />
+
+    <fragment
+        android:id="@+id/navigation_friends"
+        android:name="com.hambaksanta.merrycri.ui.friends.FriendsFragment"
+        android:label="@string/tab_friends">
+        <action
+            android:id="@+id/action_friends_to_write"
+            app:destination="@id/writeFragment" />
+        <action
+            android:id="@+id/action_friends_to_friend_tree"
+            app:destination="@id/friendTreeFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/navigation_settings"
+        android:name="com.hambaksanta.merrycri.ui.settings.SettingsFragment"
+        android:label="@string/tab_settings" />
+
+    <fragment
+        android:id="@+id/onboardingFragment"
+        android:name="com.hambaksanta.merrycri.ui.onboarding.OnboardingFragment"
+        android:label="@string/placeholder_onboarding" />
+
+    <fragment
+        android:id="@+id/friendTreeFragment"
+        android:name="com.hambaksanta.merrycri.ui.letter.FriendTreeFragment"
+        android:label="@string/placeholder_friend_tree">
+        <argument
+            android:name="owner_uid"
+            app:argType="string" />
+        <argument
+            android:name="owner_nickname"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/writeFragment"
+        android:name="com.hambaksanta.merrycri.ui.letter.WriteFragment"
+        android:label="@string/placeholder_letter_write">
+        <argument
+            android:name="recipient_code"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
+
+
+    <fragment
+        android:id="@+id/leaderboardFragment"
+        android:name="com.hambaksanta.merrycri.ui.leaderboard.LeaderboardFragment"
+        android:label="@string/placeholder_leaderboard">
+        <argument
+            android:name="owner_uid"
+            app:argType="string" />
+        <argument
+            android:name="owner_nickname"
+            app:argType="string" />
+    </fragment>
+
+    <!-- 하단 '미니게임' 탭. 연습 모드로 들어오면 owner_uid가 없다(여분 데이터 없음 = 리더보드 미저장).
+         친구 트리에서 경쟁 모드로 들어갈 때는 owner_uid를 같이 넘겨서 navigate(R.id.navigation_game, ...)로 간다.
+         전에는 별도 Activity였는데, 하단바를 유지하려고 다른 탭처럼 Fragment로 바꿨다. -->
+    <fragment
+        android:id="@+id/navigation_game"
+        android:name="com.hambaksanta.merrycri.ui.game.GameFragment"
+        android:label="@string/tab_game">
+        <argument
+            android:name="owner_uid"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <!-- [A] 경쟁 모드 제목 '○○님의 트리에서 게임하기'에 쓸 트리 주인 닉네임 -->
+        <argument
+            android:name="owner_nickname"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
+
+</navigation>

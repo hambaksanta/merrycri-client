@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/fragment_intro.xml · 앱 첫 화면 · 담당: A
+     봉투 속 트리가 점프해서 땅에 뿌리내리고(Lv1), 우체통에서 편지가 한 통씩 날아와 맞을 때마다 한 단계씩 자란다.
+     모두 Lv5까지 시연을 본 뒤, 기존 사용자는 눈보라(view_whiteout + weather_storm)가 덮었다 걷히며 내 트리로 바뀐다.
+     단계가 올랐으면 그 자리에서 편지를 맞고 자란다. 움직임은 IntroFragment.render() 한 곳에서 시간표대로 그린다.
+     봉투 3장(안쪽·트리·앞면)은 시스템 스플래시 아이콘과 같은 288dp·화면 가운데에 겹쳐 둔다. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layout_intro"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- 하늘 2장: 단계가 바뀔 때 번갈아 덮는다 -->
+    <FrameLayout
+        android:id="@+id/layout_skies"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/image_sky_a"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="invisible" />
+
+        <ImageView
+            android:id="@+id/image_sky_b"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="invisible"
+            tools:src="@drawable/bg_sky_lv5"
+            tools:visibility="visible" />
+    </FrameLayout>
+
+    <!-- 오로라 (Lv5만, 물결치며 움직임) -->
+    <com.hambaksanta.merrycri.ui.tree.AuroraView
+        android:id="@+id/aurora"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:visibility="gone" />
+
+    <com.hambaksanta.merrycri.ui.tree.WeatherView
+        android:id="@+id/weather"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0" />
+
+    <!-- 트리 장면 2개: 단계가 오를 때 번갈아 쓴다 (트리·전구·별·장식·소품·우체통만, 하늘은 위에서 깔았음) -->
+    <com.hambaksanta.merrycri.ui.tree.TreeSceneView
+        android:id="@+id/scene_a"
+        android:layout_width="340dp"
+        android:layout_height="404dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:importantForAccessibility="no" />
+
+    <com.hambaksanta.merrycri.ui.tree.TreeSceneView
+        android:id="@+id/scene_b"
+        android:layout_width="340dp"
+        android:layout_height="404dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:contentDescription="@string/intro_cd_my_tree" />
+
+    <ImageView
+        android:id="@+id/image_letter"
+        android:layout_width="22dp"
+        android:layout_height="15dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/intro_letter"
+        android:visibility="invisible" />
+
+    <ImageView
+        android:id="@+id/image_envelope_back"
+        android:layout_width="@dimen/intro_icon_size"
+        android:layout_height="@dimen/intro_icon_size"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:src="@drawable/intro_envelope_back" />
+
+    <ImageView
+        android:id="@+id/image_intro_tree"
+        android:layout_width="@dimen/intro_icon_size"
+        android:layout_height="@dimen/intro_icon_size"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:src="@drawable/intro_tree" />
+
+    <ImageView
+        android:id="@+id/image_envelope_front"
+        android:layout_width="@dimen/intro_icon_size"
+        android:layout_height="@dimen/intro_icon_size"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:src="@drawable/intro_envelope_front" />
+
+    <!-- 눈보라: 하얗게 덮는 막 + 비스듬히 휘몰아치는 눈송이 (장면을 바꾸는 동안 가림) -->
+    <View
+        android:id="@+id/view_whiteout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="@drawable/bg_intro_whiteout"
+        android:importantForAccessibility="no" />
+
+    <com.hambaksanta.merrycri.ui.tree.WeatherView
+        android:id="@+id/weather_storm"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <!-- 눈보라가 다 덮었는데 내 트리를 아직 못 불러왔을 때만 -->
+    <TextView
+        android:id="@+id/text_loading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:text="@string/intro_loading_tree"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        android:textColor="@color/ink_muted"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/layout_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginTop="140dp"
+        android:alpha="0"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        tools:alpha="1">
+
+        <!-- 타이틀: 116앵무부리 글꼴로 쓴 '메리크리'를 그림(vector)으로 옮긴 것 (폰트 파일은 넣지 않음) -->
+        <ImageView
+            android:id="@+id/image_title"
+            android:layout_width="236dp"
+            android:layout_height="68.1dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/title_merrycri"
+            app:tint="@color/white" />
+
+        <!-- [A] 타이틀 아래 한 줄 소개 (예전 D-day 자리) -->
+        <TextView
+            android:id="@+id/text_tagline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:shadowColor="#66000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="@string/intro_tagline"
+            android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
+            android:textColor="@color/white"
+            android:textSize="19sp" />
+
+        <!-- 성장 연출에서만: '트리가 자랐어요! …' / 기존 사용자 트리 정보. 시연 끝 장면에서는 숨김 (IntroFragment.applyHeader) -->
+        <TextView
+            android:id="@+id/text_stage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+            android:textStyle="bold"
+            tools:text="트리가 자랐어요! 🎄\nsumini님의 트리 · Lv3 겨울 트리" />
+    </LinearLayout>
+
+    <!-- 기존 사용자만: 시연이 끝나면 깜빡이며 누르기를 기다린다 (눌러야 눈보라 시작) -->
+    <TextView
+        android:id="@+id/text_tap_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="56dp"
+        android:shadowColor="#66000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:text="@string/intro_tap_to_my_tree"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        android:textColor="@color/white"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- 신규 사용자만: 누르면 인트로가 닫히고 온보딩(닉네임 입력)으로 -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/button_start"
+        style="@style/Widget.MerryCri.Button.Accent"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/button_height"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginBottom="34dp"
+        android:alpha="0"
+        android:text="@string/intro_start"
+        android:visibility="gone" />
+
+</FrameLayout>

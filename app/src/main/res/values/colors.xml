@@ -1,3 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/values/colors.xml · 메리크리 색 · 담당: A
+     UI 색은 손으로 그린 크리스마스 우표 엽서 톤(벽돌빨강·종이 크림·세이지·짙은 갈색)에 맞췄다.
+     트리·하늘 그림(sky_*, aurora_*)과 미니게임 밤하늘(night_*)은 그림 색이라 그대로 둔다.
+     화면 코드에서는 가능하면 테마 속성(?attr/colorPrimary 등)을 쓰고, 여기 이름은 테마·스타일·그림에서 쓴다. -->
 <resources>
+    <!-- 브랜드 -->
+    <color name="pine">#FF4F6340</color> <!-- 주 버튼, 강조 (엽서의 차분한 솔잎색) -->
+    <color name="pine_dark">#FF3A4A2F</color>
+    <color name="pine_light">#FFE7E6D6</color> <!-- 선택됨, '편지 씀' 칩 (연한 세이지) -->
+    <color name="berry">#FFA33B1D</color> <!-- 편지 남기기, 경고 (우표 벽돌빨강) -->
+    <color name="berry_light">#FFF5E1D6</color> <!-- '편지 쓰기' 칩 -->
+    <color name="gold">#FFD59A3A</color> <!-- 진행바, 1등, 별 (머스터드) -->
+    <color name="gold_light">#FFF8EBD2</color> <!-- 내 순위 강조 -->
+    <color name="silver">#FFB8B3AE</color>
+    <color name="bronze">#FFC08156</color>
+
+    <!-- 바탕·글자 -->
+    <color name="cream">#FFF4EEE3</color> <!-- 화면 바탕 (엽서 종이) -->
+    <color name="card">#FFFBF8F2</color>
+    <color name="line">#FFE3D7C3</color> <!-- 카드·입력칸 테두리 -->
+    <color name="locked">#FFEAE2D3</color> <!-- 잠긴 버튼 -->
+    <color name="ink">#FF4A3322</color> <!-- 본문 글자 (짙은 갈색) -->
+    <color name="ink_muted">#FF7D6650</color> <!-- 보조 글자 -->
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- 엽서(받은 편지): 또렷하고 따뜻한 색 (형광색은 피함). 앞면 바탕은 보낸 친구가 고른 장식과 잘 보이는 색으로 -->
+    <color name="postcard_sheet">#FFB0281C</color>  <!-- 엽서를 늘어놓는 바탕 (크리스마스 빨강) -->
+    <color name="postcard_paper">#FFFBF8F2</color>  <!-- 우표 테두리 종이 -->
+    <!-- [A] 엽서 앞면 5색: 채도를 낮춘 파스텔 (세이지·흐린 하늘·버터·테라코타·로즈). 원색이면 장난감처럼 보여서 -->
+    <color name="postcard_mint">#FFAFC6A3</color>   <!-- 빨간 방울·종 -->
+    <color name="postcard_sky">#FFA9C4DC</color>    <!-- 금빛 별 -->
+    <color name="postcard_butter">#FFEBD58F</color> <!-- 지팡이 사탕, 뒷면 작은 우표 -->
+    <color name="postcard_coral">#FFE0A98F</color>  <!-- 파란 눈송이 -->
+    <color name="postcard_pink">#FFE6B7C1</color>   <!-- 초록 선물 -->
+    <color name="postcard_peach">#FFFFE3CF</color>  <!-- 빨강 바탕 위 보조 글자 -->
+    <color name="postcard_line">#33594324</color>   <!-- 엽서 뒷면 줄 -->
+    <color name="postcard_navy">#FF2563B5</color>   <!-- 소인(도장) -->
+
+    <!-- 미니게임 (밤하늘) -->
     <color name="night">#FF14213D</color>
+    <color name="night_board">#FF1C2C52</color>
+    <color name="night_text_muted">#FFC5CCE0</color>
+
+    <!-- 트리 단계별 하늘 (WeatherView · bg_sky_lv1~5) -->
+    <color name="sky_lv1">#FF7C8898</color>       <!-- 눈보라 -->
+    <color name="sky_lv2">#FFA9B8C8</color>       <!-- 흐림, 잔눈 -->
+    <color name="sky_lv3">#FFCFE5F2</color>       <!-- 맑은 겨울 낮 -->
+    <color name="sky_lv4">#FF1D2B4C</color>       <!-- 별빛 밤 -->
+    <color name="sky_lv5">#FF16204A</color>       <!-- 오로라 -->
+    <color name="aurora_green">#FF5BE3B0</color>
+    <color name="aurora_purple">#FFA58BFF</color>
+    <color name="snow">#FFFFFFFF</color>
+    <color name="star_light">#FFFFF6D8</color>
+
+    <!-- 카카오 공유 버튼 (카카오 가이드 색) -->
+    <color name="kakao_yellow">#FFFEE500</color>
+    <color name="kakao_text">#FF191919</color>
+    <color name="segment_track">#FFEAE2D4</color> <!-- [A] 글씨체 고르기 두 칸 바탕 -->
+    <color name="postcard_deco_text">#BF4A3322</color> <!-- [A] 엽서 앞면 DEC. 25 · MERRY CHRISTMAS (진한 갈색 75%) -->
 </resources>

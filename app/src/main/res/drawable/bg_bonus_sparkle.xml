@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 보너스 타임(마지막 10초) 동안 화면 전체를 덮는 노란색 오버레이. 전에 썼던 중앙이
+     하얗게 뜨는 방사형 그라데이션(흰색→노랑→투명) 대신, 색 하나로만 된 단색 사각형을
+     써서 하얗게 "뿌옇게" 흐려 보이는 느낌 없이 또렷한 노란 빛으로 깜빡이게 했다.
+     알파값을 애니메이션으로 올렸다 내렸다 해서 화면이 밝아졌다 줄어드는 효과를 낸다. 담당: C -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFFFB300" />
+</shape>

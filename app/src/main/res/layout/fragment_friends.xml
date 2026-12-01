@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/fragment_friends.xml · 친구 목록(친구 코드로 추가) + 각 친구 트리의 1등 점수. 담당: B(목록) · C(점수 연동) -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream"
+    android:paddingStart="@dimen/screen_padding"
+    android:paddingEnd="@dimen/screen_padding">
+
+    <!-- [A] 제목 옆에 설명을 붙인다 (글자 아래선을 맞춤). 위 여백은 모든 탭 공통 tab_top_space -->
+    <TextView
+        android:id="@+id/friends_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/tab_top_space"
+        android:text="@string/friends_title"
+        android:textAppearance="@style/TextAppearance.MerryCri.Title"
+        android:textSize="26sp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/friends_description"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_12"
+        android:text="@string/friends_description"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        app:layout_constraintBaseline_toBaselineOf="@id/friends_title"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/friends_title" />
+
+    <!-- 내 친구 코드 (담당: A, #45): 한 줄짜리 작은 카드. 코드를 누르거나 [복사]로 복사, [공유]로 메신저에 보내기.
+         코드가 없으면(가입 전) 숨김 → 아래 입력칸은 goneMarginTop으로 설명 바로 밑에 붙는다 -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_my_code"
+        style="@style/Widget.MerryCri.Card.Highlight"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_20"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/friends_title">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/space_16"
+            android:paddingTop="@dimen/space_8"
+            android:paddingEnd="@dimen/space_8"
+            android:paddingBottom="@dimen/space_8">
+
+            <LinearLayout
+                android:id="@+id/my_code_area"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/my_code_label"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Label"
+                    android:textColor="@color/pine_light" />
+
+                <TextView
+                    android:id="@+id/text_my_code"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.15"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
+                    android:textColor="@color/white"
+                    android:textSize="20sp" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_copy_code"
+                style="@style/Widget.MerryCri.Button.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingStart="@dimen/space_12"
+                android:paddingEnd="@dimen/space_12"
+                android:text="@string/my_code_copy"
+                android:textSize="14sp"
+                app:icon="@drawable/ic_copy"
+                app:iconPadding="@dimen/space_4"
+                app:iconSize="16dp"
+                app:strokeWidth="0dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_share_code"
+                style="@style/Widget.MerryCri.Button.Accent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingStart="@dimen/space_12"
+                android:paddingEnd="@dimen/space_12"
+                android:text="@string/my_code_share"
+                android:textSize="14sp"
+                app:icon="@drawable/ic_share"
+                app:iconPadding="@dimen/space_4"
+                app:iconSize="16dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/friend_code_input_layout"
+        style="@style/Widget.MerryCri.TextInput"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_24"
+        android:layout_marginEnd="@dimen/space_12"
+        android:hint="@string/friends_code_hint"
+        app:layout_constraintEnd_toStartOf="@id/add_friend_button"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/card_my_code"
+        app:layout_goneMarginTop="@dimen/space_20">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/friend_code_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+            android:imeOptions="actionDone"
+            android:inputType="textCapCharacters"
+            android:maxLength="6"
+            android:singleLine="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- [A] 높이·위치는 FriendsFragment에서 입력 상자 테두리에 딱 맞춘다 (InputBoxAlign) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/add_friend_button"
+        style="@style/Widget.MerryCri.Button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="88dp"
+        android:minHeight="0dp"
+        android:text="@string/friends_add"
+        app:layout_constraintBottom_toBottomOf="@id/friend_code_input_layout"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/friend_code_input_layout" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/friend_list"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/space_20"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/space_24"
+        android:visibility="gone"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/friend_code_input_layout" />
+
+    <TextView
+        android:id="@+id/empty_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/friends_empty"
+        android:textAppearance="@style/TextAppearance.MerryCri.Body"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/friend_code_input_layout" />
+
+    <TextView
+        android:id="@+id/connection_error_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/friends_error_connection"
+        android:textAppearance="@style/TextAppearance.MerryCri.Body"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/friend_code_input_layout" />
+
+    <!-- [A] 친구를 추가하고 목록을 새로 불러오는 동안 로딩 아래에 -->
+    <TextView
+        android:id="@+id/text_refreshing"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:background="@drawable/bg_chip_done"
+        android:elevation="2dp"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="6dp"
+        android:text="@string/friends_refreshing"
+        android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+        android:textColor="@color/pine"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/loading_indicator" />
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/loading_indicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:elevation="2dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/friend_code_input_layout" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

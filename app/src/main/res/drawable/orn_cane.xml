@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/orn_cane.xml · 편지 장식: 사탕 지팡이 · 담당: A
+     하얀 지팡이에 빨간 사선 줄무늬 (줄무늬는 지팡이 모양 안에서만 보이게 clip-path로 자름).
+     크게 보여도(엽서 앞면) 줄무늬가 뭉치지 않고, 아래 끝이 잘리지 않게 그림 칸 안에 다 들어간다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <group android:translateX="2">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M27.5,34V14A9.5,9.5 0,0 0,8.5,14V16A3.5,3.5 0,0 0,15.5,16V14A2.5,2.5 0,0 1,20.5,14V34A3.5,3.5 0,0 0,27.5,34Z"
+            android:strokeColor="#FFE6DDCB"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.4" />
+        <group>
+            <clip-path android:pathData="M27.5,34V14A9.5,9.5 0,0 0,8.5,14V16A3.5,3.5 0,0 0,15.5,16V14A2.5,2.5 0,0 1,20.5,14V34A3.5,3.5 0,0 0,27.5,34Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M6,0L9.2,0L-30.8,40L-34,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M14,0L17.2,0L-22.8,40L-26,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M22,0L25.2,0L-14.8,40L-18,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M30,0L33.2,0L-6.8,40L-10,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M38,0L41.2,0L1.2,40L-2,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M46,0L49.2,0L9.2,40L6,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M54,0L57.2,0L17.2,40L14,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M62,0L65.2,0L25.2,40L22,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M70,0L73.2,0L33.2,40L30,40Z" />
+            <path
+                android:fillColor="#FFC8432F"
+                android:pathData="M78,0L81.2,0L41.2,40L38,40Z" />
+        </group>
+        <path
+            android:pathData="M25.6,17V32"
+            android:strokeAlpha="0.45"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.1" />
+    </group>
+</vector>

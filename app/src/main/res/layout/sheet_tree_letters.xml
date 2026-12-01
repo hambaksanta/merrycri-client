@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/sheet_tree_letters.xml · 트리 탭 '받은 편지' 팝업 · 담당: A
+     화면 가운데에 뜨는 둥근 카드(panel_letters). 바깥(어두운 곳)을 누르면 닫힌다.
+     잠금(12/25 전) / 불러오는 중 / 오류 / 편지 목록 중 하나만 보인다 (TreeLettersSheet)
+     편지 목록일 때는 카드 바탕이 빨강이 되고, 편지가 우표 모양 엽서로 두 줄씩 늘어선다. 엽서가 많으면 카드 안에서 스크롤 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root_letters"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingHorizontal="@dimen/space_24"
+    android:paddingVertical="48dp">
+
+    <LinearLayout
+        android:id="@+id/panel_letters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_24"
+        android:paddingTop="@dimen/space_24"
+        android:paddingBottom="@dimen/space_24">
+
+        <TextView
+            android:id="@+id/text_sheet_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.MerryCri.Title"
+            tools:text="받은 편지 4통" />
+
+        <TextView
+            android:id="@+id/text_sheet_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/space_4"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+            android:visibility="gone"
+            tools:text="엽서를 누르면 크게 펼쳐서 뒤집어 읽을 수 있어요" />
+
+        <!-- 12/25 전: 잠금 안내. D-day를 크게, 그 아래 '크리스마스에 열려요' -->
+        <LinearLayout
+            android:id="@+id/layout_locked"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_20"
+            android:background="@drawable/bg_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_20"
+            android:paddingVertical="@dimen/space_24"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ImageView
+                android:id="@+id/image_locked"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/orn_gift" />
+
+            <TextView
+                android:id="@+id/text_locked_dday"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.MerryCri.Title"
+                android:textColor="@color/berry"
+                android:textSize="36sp"
+                android:visibility="gone"
+                tools:text="D-25"
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/text_locked_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.MerryCri.Subtitle"
+                tools:text="크리스마스에 열려요" />
+
+            <TextView
+                android:id="@+id/text_locked_body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp"
+                android:textAppearance="@style/TextAppearance.MerryCri.Caption"
+                tools:text="친구들이 남긴 편지 4통이 트리에 장식으로 걸려 있어요.\n12월 25일 0시에 한꺼번에 열려요." />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/progress_letters"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginVertical="@dimen/space_24"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/text_letters_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_20"
+            android:gravity="center"
+            android:text="@string/tree_letters_error"
+            android:textAppearance="@style/TextAppearance.MerryCri.Body"
+            android:visibility="gone" />
+
+        <!-- 높이 0 + weight: 엽서가 적으면 딱 맞게, 많으면 화면 안에서 줄어들어 스크롤된다 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/list_letters"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/space_16"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:visibility="gone"
+            tools:itemCount="3"
+            tools:listitem="@layout/item_postcard_grid" />
+    </LinearLayout>
+</FrameLayout>

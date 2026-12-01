@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/item_tree_letter.xml · 받은 편지 한 통 = 우표 모양 엽서 (PostcardDialog 팝업 안) · 담당: A
+     card_letter 바탕은 코드에서 StampDrawable(가장자리가 뚫린 우표 종이)로 입힌다.
+     누르면 엽서가 빙글 돌며 앞면 ↔ 뒷면. 처음 뒷면을 볼 때 읽음으로 저장된다 (TreeLettersSheet)
+     - 앞면: Dec. 25 · Merry Christmas, 보낸 친구가 고른 장식, from 닉네임
+     - 뒷면: Dear. 내 이름 · 작은 우표 · 소인, 줄 그은 편지 내용(영롱체/두준두준체), 날짜 · From. 닉네임 -->
+<com.hambaksanta.merrycri.ui.tree.PostcardLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card_letter"
+    android:layout_width="300dp"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="14dp">
+
+    <!-- ===== 앞면 ===== -->
+    <FrameLayout
+        android:id="@+id/face_front"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="@dimen/space_16">
+
+        <TextView
+            android:id="@+id/text_price"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:text="@string/postcard_price"
+            android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/text_place"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:text="@string/postcard_place"
+            android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+            android:textSize="16sp" />
+
+        <!-- 아직 안 읽은 편지 -->
+        <TextView
+            android:id="@+id/text_new"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="34dp"
+            android:background="@drawable/bg_postcard_new"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="2dp"
+            android:text="@string/tree_letter_new"
+            android:textAppearance="@style/TextAppearance.MerryCri.Label"
+            android:textColor="@color/white" />
+
+        <!-- 가운데: 보낸 친구가 고른 장식 -->
+        <FrameLayout
+            android:layout_width="160dp"
+            android:layout_height="160dp"
+            android:layout_gravity="center"
+            android:layout_marginBottom="18dp">
+
+            <ImageView
+                android:id="@+id/image_ornament"
+                android:layout_width="118dp"
+                android:layout_height="118dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                tools:src="@drawable/orn_bauble" />
+        </FrameLayout>
+
+        <!-- 아래: from 닉네임 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="@string/postcard_from"
+                android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/text_sender"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.MerryCri.Title"
+                tools:text="눈송이" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ===== 뒷면 ===== -->
+    <LinearLayout
+        android:id="@+id/face_back"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_16"
+        android:paddingTop="@dimen/space_12"
+        android:paddingBottom="@dimen/space_16"
+        android:visibility="invisible"
+        tools:visibility="visible">
+
+        <!-- Dear. 내 이름  ·  소인 + 작은 우표 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_marginBottom="4dp"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/postcard_dear"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/text_to"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                    android:textSize="22sp"
+                    tools:text="지우" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:layout_gravity="top|end"
+                android:layout_marginEnd="38dp"
+                android:background="@drawable/bg_postmark"
+                android:gravity="center"
+                android:lineSpacingMultiplier="0.9"
+                android:rotation="-14"
+                android:text="@string/postcard_postmark"
+                android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+                android:textColor="@color/postcard_navy"
+                android:textSize="10sp" />
+
+            <FrameLayout
+                android:id="@+id/layout_mini_stamp"
+                android:layout_width="48dp"
+                android:layout_height="58dp"
+                android:layout_gravity="top|end"
+                android:padding="7dp">
+
+                <ImageView
+                    android:id="@+id/image_mini_ornament"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    tools:src="@drawable/orn_bauble" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <com.hambaksanta.merrycri.ui.tree.LinedTextView
+            android:id="@+id/text_content"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/space_8"
+            android:layout_weight="1"
+            android:lineSpacingExtra="10dp"
+            android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+            tools:text="메리 크리스마스! 올해도 정말 고마웠어. 내년에도 같이 맛있는 거 많이 먹으러 다니자 🎄" />
+
+        <!-- 날짜  ·  From. 닉네임 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <!-- [C] 날짜는 고정 폭·고정 크기(weight 없음): 닉네임이 길어도 절대 두 줄로 안 밀리게 -->
+            <TextView
+                android:id="@+id/text_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="14dp"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+                android:textColor="@color/ink_muted"
+                android:textSize="16sp"
+                tools:text="2026.12.03" />
+
+            <!-- [C] 날짜 뒤 남는 공간을 이 Space가 전부 흡수해서, "From. 닉네임"이 통째로
+                 오른쪽 끝에 붙어 보이도록 한다 (라벨과 닉네임 사이가 떨어져 보이지 않게). -->
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="@string/postcard_from_back"
+                android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+                android:textSize="20sp" />
+
+            <!-- [C] 닉네임이 정해진 폭(120dp)을 넘으면 "..."으로 잘라서 보여준다
+                 (앞면의 From. 표기 방식과 동일하게 "..." 처리로 통일) -->
+            <TextView
+                android:id="@+id/text_from"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="120dp"
+                android:ellipsize="end"
+                android:gravity="start|center_vertical"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                tools:text="눈송이" />
+        </LinearLayout>
+    </LinearLayout>
+</com.hambaksanta.merrycri.ui.tree.PostcardLayout>

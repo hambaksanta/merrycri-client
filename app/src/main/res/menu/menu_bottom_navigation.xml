@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/menu/menu_bottom_navigation.xml -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/navigation_tree"
+        android:icon="@drawable/ic_nav_tree"
+        android:title="@string/tab_tree" />
+    <item
+        android:id="@+id/navigation_friends"
+        android:icon="@drawable/ic_nav_friends"
+        android:title="@string/tab_friends" />
+    <item
+        android:id="@+id/navigation_game"
+        android:icon="@drawable/ic_nav_game"
+        android:title="@string/tab_game" />
+    <item
+        android:id="@+id/navigation_settings"
+        android:icon="@drawable/ic_nav_settings"
+        android:title="@string/tab_settings" />
+</menu>

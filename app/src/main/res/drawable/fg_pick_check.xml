@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/fg_pick_check.xml · [A] 고른 칸 오른쪽 위 작은 초록 체크 (장식 칸·엽서 색 칸의 foreground) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <layer-list>
+            <item
+                android:width="18dp"
+                android:height="18dp"
+                android:gravity="top|end">
+                <shape android:shape="oval">
+                    <solid android:color="@color/pine" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/cream" />
+                </shape>
+            </item>
+            <item
+                android:width="10dp"
+                android:height="10dp"
+                android:drawable="@drawable/ic_check_small"
+                android:end="4dp"
+                android:gravity="top|end"
+                android:top="4dp" />
+        </layer-list>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

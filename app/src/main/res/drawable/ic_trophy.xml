@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/ic_trophy.xml · 트리 탭 오른쪽 위 [순위] 아이콘 (금빛 트로피 + 흰 테두리) · 담당: A -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="34dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 손잡이: 흰 테두리를 먼저 굵게, 그 위에 금색을 얇게 -->
+    <path
+        android:pathData="M7.2,5.2 L4.3,5.2 C4.3,8.6 5.6,10.4 7.7,10.9 M16.8,5.2 L19.7,5.2 C19.7,8.6 18.4,10.4 16.3,10.9"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.4" />
+    <path
+        android:pathData="M7.2,5.2 L4.3,5.2 C4.3,8.6 5.6,10.4 7.7,10.9 M16.8,5.2 L19.7,5.2 C19.7,8.6 18.4,10.4 16.3,10.9"
+        android:strokeColor="#FFD59A3A"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
+    <!-- 받침 · 기둥 · 컵 -->
+    <path
+        android:fillColor="#FFB9862C"
+        android:pathData="M7.6,18.2 L16.4,18.2 Q17,18.2 17,18.8 L17,20.9 Q17,21.5 16.4,21.5 L7.6,21.5 Q7,21.5 7,20.9 L7,18.8 Q7,18.2 7.6,18.2 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.4" />
+    <path
+        android:fillColor="#FFD59A3A"
+        android:pathData="M10.7,14.2 L13.3,14.2 L13.8,18.2 L10.2,18.2 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.4" />
+    <path
+        android:fillColor="#FFE8B54A"
+        android:pathData="M6.9,2.6 L17.1,2.6 L17.1,8.4 C17.1,11.8 14.9,14.4 12,14.4 C9.1,14.4 6.9,11.8 6.9,8.4 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.4" />
+    <!-- 반짝 -->
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M9.2,4.4 L10.4,4.4 L10.4,9.6 Q10.4,10.6 9.8,10.6 Q9.2,10.6 9.2,9.6 Z" />
+</vector>

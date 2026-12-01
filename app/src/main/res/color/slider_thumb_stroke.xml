@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/color/slider_thumb_stroke.xml · 소리 크기 손잡이 테두리 · 담당: A -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#FFD9D2C8" android:state_enabled="false" />
+    <item android:color="@color/pine" />
+</selector>

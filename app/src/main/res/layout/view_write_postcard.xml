@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/layout/view_write_postcard.xml · 편지 쓰기 화면 가운데 엽서 한 장 · 담당: A
+     받는 친구에게 보일 엽서와 같은 모양(item_tree_letter). 1단계에서는 앞면(엽서 색 + 고른 장식),
+     [다음]을 누르면 빙글 돌아 뒷면이 되고 줄 그은 칸에 직접 편지를 쓴다 (WriteFragment)
+     장식만 가운데에 크게 (편지 봉투 그림은 뺌). card_write 바탕은 코드에서 StampDrawable(가장자리가 뚫린 우표 종이)로 입힌다 -->
+<com.hambaksanta.merrycri.ui.tree.PostcardLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card_write"
+    android:layout_width="320dp"
+    android:layout_height="wrap_content"
+    android:padding="14dp">
+
+    <!-- ===== 앞면 ===== -->
+    <FrameLayout
+        android:id="@+id/face_front"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="@dimen/space_16">
+
+        <!-- [A] 위 꾸밈 글: 깔끔한 기본 글씨, 대문자·넓은 자간, 진한 갈색 75% (크기는 엽서 폭에 맞춰 코드에서) -->
+        <TextView
+            android:id="@+id/text_price"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.08"
+            android:text="@string/postcard_price"
+            android:textAllCaps="true"
+            android:textColor="@color/postcard_deco_text"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/text_place"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.08"
+            android:text="@string/postcard_place"
+            android:textAllCaps="true"
+            android:textColor="@color/postcard_deco_text"
+            android:textSize="12sp" />
+
+        <!-- 가운데: 고른 장식 (크기는 엽서 크기에 맞춰 코드에서) + 아래로 은은한 그림자(같은 그림을 흐리게).
+             아직 안 골랐으면 안내 글만 -->
+        <FrameLayout
+            android:id="@+id/layout_ornament"
+            android:layout_width="170dp"
+            android:layout_height="170dp"
+            android:layout_gravity="center">
+
+            <ImageView
+                android:id="@+id/image_ornament_shadow"
+                android:layout_width="124dp"
+                android:layout_height="124dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/image_ornament"
+                android:layout_width="124dp"
+                android:layout_height="124dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                tools:src="@drawable/orn_bauble" />
+
+            <TextView
+                android:id="@+id/text_pick_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_postcard_new"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
+                android:text="@string/letter_write_pick_hint"
+                android:textAppearance="@style/TextAppearance.MerryCri.Label"
+                android:textColor="@color/white" />
+        </FrameLayout>
+
+        <!-- 아래: from 내 닉네임 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_marginBottom="3dp"
+                android:fontFamily="sans-serif"
+                android:text="@string/postcard_from"
+                android:textColor="@color/postcard_deco_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/text_sender"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.MerryCri.Title"
+                tools:text="지우" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ===== 뒷면: 여기에 직접 쓴다 ===== -->
+    <LinearLayout
+        android:id="@+id/face_back"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_16"
+        android:paddingTop="@dimen/space_12"
+        android:paddingBottom="@dimen/space_16"
+        android:visibility="invisible"
+        tools:visibility="visible">
+
+        <!-- Dear. 받는 친구  ·  소인 + 작은 우표 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_marginBottom="4dp"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <!-- [A] 'Dear.'도 받는 이름·편지와 같은 글씨체 (WriteFragment.setupFontPicker) -->
+                <TextView
+                    android:id="@+id/text_dear_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/postcard_dear"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/text_to"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                    android:textSize="22sp"
+                    tools:text="수민" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:layout_gravity="top|end"
+                android:layout_marginEnd="38dp"
+                android:background="@drawable/bg_postmark"
+                android:gravity="center"
+                android:lineSpacingMultiplier="0.9"
+                android:rotation="-14"
+                android:text="@string/postcard_postmark"
+                android:textAppearance="@style/TextAppearance.MerryCri.Deco"
+                android:textColor="@color/postcard_navy"
+                android:textSize="10sp" />
+
+            <FrameLayout
+                android:id="@+id/layout_mini_stamp"
+                android:layout_width="48dp"
+                android:layout_height="58dp"
+                android:layout_gravity="top|end"
+                android:padding="7dp">
+
+                <ImageView
+                    android:id="@+id/image_mini_ornament"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    tools:src="@drawable/orn_bauble" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- [C] 두준두준체(손글씨 폰트)는 ttf 자체 세로 여백(ascent/descent)이 과하게 커서
+             includeFontPadding 기본값(true)대로 두면 빈 줄 하나에도 커서가 두 줄 높이만큼
+             차지해 보였다. false로 꺼서 영롱체처럼 커서가 한 줄만 차지하게 했다. -->
+        <com.hambaksanta.merrycri.ui.tree.LinedEditText
+            android:id="@+id/letter_input"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/space_8"
+            android:layout_weight="1"
+            android:background="@null"
+            android:gravity="top|start"
+            android:hint="@string/letter_write_content_hint"
+            android:importantForAutofill="no"
+            android:includeFontPadding="false"
+            android:inputType="textMultiLine|textCapSentences"
+            android:lineSpacingExtra="10dp"
+            android:maxLength="300"
+            android:minHeight="60dp"
+            android:padding="0dp"
+            android:scrollbars="vertical"
+            android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+            android:textColorHint="#8C7D6650" />
+
+        <!-- [A] 글자 수: 줄 그은 칸 오른쪽 끝에 작게 -->
+        <TextView
+            android:id="@+id/text_counter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="4dp"
+            android:fontFamily="sans-serif"
+            android:textColor="@color/ink_muted"
+            android:textSize="11sp"
+            tools:text="0 / 300" />
+
+        <!-- [A] 날짜 · From. 내 닉네임: 한 줄 높이(글자 아래선)를 맞춘다 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:baselineAligned="true"
+            android:orientation="horizontal">
+
+            <!-- [C] 날짜는 항상 한 줄로 고정 폭·고정 글씨 크기로 둔다(weight 없음 = 절대 안 찌그러짐).
+                 닉네임이 길 때 줄어드는 건 text_from 쪽이어야지, 날짜가 두 줄로 밀려 쪼개지면 안 된다. -->
+            <TextView
+                android:id="@+id/text_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="14dp"
+                android:fontFamily="sans-serif"
+                android:letterSpacing="0.04"
+                android:maxLines="1"
+                android:textColor="@color/ink_muted"
+                android:textSize="12sp"
+                tools:text="2026.12.01" />
+
+            <!-- [C] "From."+닉네임을 한 그룹으로 묶고, 그 그룹 자체에 0dp+weight를 줘서
+                 폭을 확정 값으로 고정한다(바로 옆에 weight 있는 Space를 두면 측정이 꼬여서
+                 잘못된 결과가 나오는 문제가 있었음).
+                 autosize는 실기기에서 ellipsize와 같이 쓰면 "..." 없이 그냥 잘려버리는
+                 사례가 있었어서(안드로이드 쪽 알려진 문제) 포기하고, 받은 편지함과 동일하게
+                 고정 크기 + maxWidth + ellipsize 조합으로 통일한다.
+                 짧으면 라벨 바로 뒤 원래 크기로 오른쪽에 붙고, 길면 "..."으로 잘려 보인다. -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/text_from_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/postcard_from_back"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/text_from"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxWidth="120dp"
+                    android:ellipsize="end"
+                    android:gravity="start|center_vertical"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                    tools:text="지우" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</com.hambaksanta.merrycri.ui.tree.PostcardLayout>
