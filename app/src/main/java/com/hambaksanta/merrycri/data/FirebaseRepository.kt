@@ -26,6 +26,7 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -329,7 +330,11 @@ class FirebaseRepository(context: Context) {
                             )
                         }.sortedByDescending { it.friendedAt }
                     }.onSuccess { trySend(it) }
-                        .onFailure { close(it) }
+                        .onFailure { error ->
+                            // [A] 새 값이 와서 이전 처리를 취소한 것은 실패가 아니다. 친구를 추가하면 서버 시각(TIMESTAMP) 때문에
+                            // 값이 짧은 사이 두 번 바뀌는데, 이걸 오류로 닫으면 '불러오지 못했습니다'가 뜨고 목록이 멈춘다
+                            if (error !is CancellationException) close(error)
+                        }
                 }
             }
 
