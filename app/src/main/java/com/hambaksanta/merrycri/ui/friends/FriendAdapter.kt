@@ -59,15 +59,10 @@ class FriendAdapter(
 
         fun bind(item: FriendListItem) = with(binding) {
             val context = root.context
-            val stage = context.getString(
-                when (item.treeStage) {
-                    1 -> R.string.tree_stage_1
-                    2 -> R.string.tree_stage_2
-                    3 -> R.string.tree_stage_3
-                    4 -> R.string.tree_stage_4
-                    else -> R.string.tree_stage_5
-                },
-            )
+            // 그림과 글자가 같은 단계를 쓰도록 한 번만 정한다 (1~4 밖의 값은 5단계).
+            val level = if (item.treeStage in 1..4) item.treeStage else 5
+            // 단계는 'Lv1'처럼 숫자만 (트리 이름은 빼면 한 줄에 들어간다).
+            val stage = context.getString(R.string.friends_tree_level_format, level)
             friendNickname.text = nameWithStage(context, item.nickname, stage)
             // 말풍선 안에서 줄이 바뀌어도 낱말(닉네임·점수)은 쪼개지 않는다
             topScoreText.text = WordWrap.words(
@@ -76,7 +71,7 @@ class FriendAdapter(
                 } ?: context.getString(R.string.friends_no_score_yet),
             )
             friendTreeImage.setImageResource(
-                when (item.treeStage) {
+                when (level) {
                     1 -> R.drawable.tree_lv1
                     2 -> R.drawable.tree_lv2
                     3 -> R.drawable.tree_lv3
@@ -104,7 +99,7 @@ class FriendAdapter(
 
     private companion object {
         /**
-         * [A] '닉네임 Lv1 앙상한 나무' 한 줄 글자: 닉네임은 굵게·크게(19sp, 진한 색), 단계는 작게·흐리게.
+         * [A] '닉네임 Lv1' 한 줄 글자: 닉네임은 굵게·크게(19sp, 진한 색), 단계는 작게·흐리게.
          * 닉네임과 단계는 각각 한 덩어리로 붙여서(글자 사이 줄바꿈 금지) 좁으면 단계 전체가 다음 줄로 내려간다.
          * 글자는 줄이 바뀔 뿐 잘리지 않는다.
          */
