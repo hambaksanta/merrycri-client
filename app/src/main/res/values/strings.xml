@@ -48,6 +48,7 @@
     <string name="friends_top_score_format">🏆 %1$s님 %2$d점</string>
     <string name="friends_no_score_yet">🏆 첫 1등에 도전!</string> <!-- [A] 친구 카드 말풍선에 들어가게 짧게 -->
     <string name="friends_loading_score">점수 불러오는 중…</string>
+    <string name="friends_tree_level_format">Lv%1$d</string> <!-- 친구 카드 닉네임 옆 단계 (이름 없이 숫자만) -->
 
     <!-- 리더보드(친구 트리) 화면. 담당: C -->
     <string name="leaderboard_title_format">%1$s의 트리 리더보드</string>
