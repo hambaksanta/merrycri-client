@@ -255,16 +255,19 @@
                 android:textAppearance="@style/TextAppearance.MerryCri.Letter"
                 android:textSize="22sp" />
 
-            <!-- [C] 닉네임이 짧을 땐 From. 바로 뒤에 붙어 보이고, 닉네임이 길어서
-                 정해진 폭(120dp)을 넘으면 "..."으로 잘라서 보여준다(자동 축소 대신
-                 앞면의 From. 표기 방식과 동일하게 "..." 처리로 통일).
-                 날짜 쪽은 위에서 이미 고정 폭이라 절대 안 밀린다. -->
+            <!-- [C] 이 화면(편지 쓰는 중 내 닉네임 미리보기)은 닉네임이 잘리지 않고
+                 항상 전체가 다 보여야 한다. 그래서 여기만 ellipsize 없이
+                 자동 축소(autosize)만 써서, 길면 글씨가 작아지더라도 끝까지 다 보이게 한다.
+                 (받은 편지함 쪽은 "..." 요약 표기를 유지) -->
             <TextView
                 android:id="@+id/text_from"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxWidth="120dp"
-                android:ellipsize="end"
+                android:autoSizeMaxTextSize="22sp"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
                 android:gravity="start|center_vertical"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.MerryCri.Letter"
