@@ -213,7 +213,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val NOTIFICATION_PERMISSION_REQUESTED = "letter_notification_permission_requested"
-        private val FULL_SCREEN_DESTINATIONS = setOf(R.id.introFragment, R.id.onboardingFragment)
+        // [A] 편지 쓰기도 하단 탭 없이 (한 가지에만 집중하는 화면. 뒤로가기는 화면 왼쪽 위)
+        private val FULL_SCREEN_DESTINATIONS = setOf(R.id.introFragment, R.id.onboardingFragment, R.id.writeFragment)
         /** 하늘이 화면을 꽉 채우는 화면: 하단 탭 둘레를 눈밭 색으로 (내 트리 탭, 친구 트리) */
         private val TREE_BACKDROP_DESTINATIONS = setOf(R.id.navigation_tree, R.id.friendTreeFragment)
     }

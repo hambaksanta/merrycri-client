@@ -72,7 +72,7 @@ class PostcardPanelDrawable(
     private val density: Float,
 ) : Drawable() {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0x66FFFFFF }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0x80FFFFFF.toInt() } // [A] 반투명 흰 눈
     private val rect = RectF()
 
     override fun draw(canvas: Canvas) {
@@ -82,7 +82,7 @@ class PostcardPanelDrawable(
         repeat(DOTS) {
             val x = rect.left + rnd.nextFloat() * rect.width()
             val y = rect.top + rnd.nextFloat() * rect.height()
-            canvas.drawCircle(x, y, (1.2f + rnd.nextFloat() * 1.6f) * density, dot)
+            canvas.drawCircle(x, y, (1f + rnd.nextFloat() * 1.2f) * density, dot)
         }
     }
 
@@ -92,7 +92,7 @@ class PostcardPanelDrawable(
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
     private companion object {
-        const val DOTS = 46
+        const val DOTS = 18 // [A] 눈 점은 작게·적게 (많으면 먼지처럼 보여서)
     }
 }
 

@@ -1,6 +1,16 @@
 // ui/letter/WriteFragment.kt
 package com.hambaksanta.merrycri.ui.letter
 
+import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.view.animation.AccelerateInterpolator
@@ -11,7 +21,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -31,7 +40,7 @@ import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.data.AlreadySentTodayException
 import com.hambaksanta.merrycri.data.room.SentLetterStore
 import com.hambaksanta.merrycri.databinding.FragmentLetterWriteBinding
-import com.hambaksanta.merrycri.ui.tree.MiniPostcardView
+import com.hambaksanta.merrycri.ui.common.TabTop
 import com.hambaksanta.merrycri.ui.tree.Postcard
 import com.hambaksanta.merrycri.ui.tree.PostcardPanelDrawable
 import com.hambaksanta.merrycri.ui.tree.StampDrawable
@@ -70,7 +79,7 @@ class WriteFragment : Fragment() {
     // [A] 엽서 꾸미기: 글씨체, 엽서(null이면 고른 장식에 어울리는 엽서)
     private var selectedFont = Postcard.FONT_YOUNGLONG
     private var selectedPostcard: String? = null
-    private val postcardItems = mutableListOf<Triple<String, FrameLayout, MiniPostcardView>>()
+    private val postcardItems = mutableListOf<Pair<String, View>>()
 
     // [A] 두 단계 엽서 쓰기
     private var step = 1
@@ -196,17 +205,20 @@ class WriteFragment : Fragment() {
             card.updateLayoutParams<ViewGroup.LayoutParams> { this.width = width }
         }
         val inner = width - border
-        val ornament = (inner * 0.46f).toInt()
+        // [A] 장식은 엽서 폭의 55% (그림자 자리까지 칸은 72%)
+        val ornament = (inner * 0.55f).toInt()
         b.postcard.layoutOrnament.updateLayoutParams<ViewGroup.LayoutParams> {
-            this.width = (inner * 0.62f).toInt()
-            height = (inner * 0.62f).toInt()
+            this.width = (inner * 0.72f).toInt()
+            height = (inner * 0.72f).toInt()
         }
-        b.postcard.imageOrnament.updateLayoutParams<ViewGroup.LayoutParams> {
-            this.width = ornament
-            height = ornament
+        listOf(b.postcard.imageOrnament, b.postcard.imageOrnamentShadow).forEach {
+            it.updateLayoutParams<ViewGroup.LayoutParams> {
+                this.width = ornament
+                height = ornament
+            }
         }
-        // 위 꾸밈 글(Dec. 25 · Merry Christmas)은 엽서 폭의 약 5.5%
-        val deco = inner * 0.055f / resources.displayMetrics.scaledDensityCompat()
+        // 위 꾸밈 글(DEC. 25 · MERRY CHRISTMAS)은 엽서 폭의 약 4% (자간이 넓어서 작게)
+        val deco = inner * 0.04f / resources.displayMetrics.scaledDensityCompat()
         b.postcard.textPrice.textSize = deco
         b.postcard.textPlace.textSize = deco
     }
@@ -214,14 +226,14 @@ class WriteFragment : Fragment() {
     private fun android.util.DisplayMetrics.scaledDensityCompat(): Float =
         android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 1f, this)
 
-    /** 장식 6종을 한 줄에: 칸 크기 = (줄 폭 - 사이 간격) / 6, 최대 64dp */
+    /** [A] 동그란 장식 칸 6개를 한 줄에: 칸은 최대 48dp, 남는 폭은 칸 사이에 고르게 */
     private fun fitOrnamentPicker() {
         val b = _binding ?: return
         val row = b.ornamentPicker
         if (row.width == 0) return
         val density = resources.displayMetrics.density
-        val gap = (8 * density).toInt()
-        val size = minOf((row.width - gap * 5) / 6, (64 * density).toInt())
+        val size = minOf((row.width - 5 * (4 * density).toInt()) / 6, (48 * density).toInt())
+        val gap = (row.width - size * 6) / 5
         for (i in 0 until row.childCount) {
             row.getChildAt(i).updateLayoutParams<LinearLayout.LayoutParams> {
                 width = size
@@ -241,29 +253,43 @@ class WriteFragment : Fragment() {
         val baseTop = root.paddingTop
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             // [A] 위: 상태 표시줄 아래에서 시작 (안드로이드 15부터는 화면이 상태 표시줄 뒤까지 그려짐)
-            view.updatePadding(top = baseTop + com.hambaksanta.merrycri.ui.common.TabTop.statusBar(insets))
+            view.updatePadding(top = baseTop + TabTop.statusBar(insets))
             val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
-            // 이 화면 아래쪽부터 창 아래까지(하단 탭·시스템 바)는 이미 비어 있으므로 그만큼은 빼고
+            // [A] 하단 탭이 없는 화면이라 아래 내비게이션 바(제스처 줄) 만큼도 비운다. 키보드가 올라오면 키보드만큼
+            val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+            // 이 화면 아래쪽부터 창 아래까지 이미 비어 있는 만큼은 빼고
             val location = IntArray(2).also { view.getLocationInWindow(it) }
             val below = (view.rootView.height - (location[1] + view.height)).coerceAtLeast(0)
-            view.updatePadding(bottom = basePadding + (ime - below).coerceAtLeast(0))
+            view.updatePadding(bottom = basePadding + (maxOf(ime, nav) - below).coerceAtLeast(0))
             insets
         }
     }
 
-    /** 엽서 앞면: 고른 엽서 색 + 고른 장식 (안 골랐으면 흐린 장식과 '장식을 골라 주세요') */
+    /** 엽서 앞면: 고른 엽서 색 + 고른 장식(아래로 은은한 그림자) · 안 골랐으면 '장식을 골라 주세요'만. 뒷면 작은 우표도 같은 색 */
     private fun refreshFront() {
         val b = _binding ?: return
         val style = selectedPostcard ?: Postcard.defaultStyleFor(selectedOrnamentType)
         val density = resources.displayMetrics.density
-        b.postcard.faceFront.background =
-            PostcardPanelDrawable(ContextCompat.getColor(requireContext(), Postcard.colorRes(style)), style.hashCode(), density)
+        val color = ContextCompat.getColor(requireContext(), Postcard.colorRes(style))
+        b.postcard.faceFront.background = PostcardPanelDrawable(color, style.hashCode(), density)
+        b.postcard.layoutMiniStamp.background = StampDrawable(color, 3f * density, 8f * density)
         val type = selectedOrnamentType
-        // [A] 안 골랐을 때 뒤에 흐린 방울을 깔던 것을 없앴다 (그림자처럼 보여서). 안내 글만
-        b.postcard.imageOrnament.setImageResource(TreeArt.ornamentRes(type ?: "bauble"))
+        val res = TreeArt.ornamentRes(type ?: "bauble")
+        b.postcard.imageOrnament.setImageResource(res)
         b.postcard.imageOrnament.visibility = if (type == null) View.INVISIBLE else View.VISIBLE
         b.postcard.textPickHint.isVisible = type == null
-        b.postcard.imageMiniOrnament.setImageResource(TreeArt.ornamentRes(type ?: "bauble"))
+        b.postcard.imageMiniOrnament.setImageResource(res)
+        // [A] 그림자: 같은 그림을 진한 갈색으로 칠해 아래로 살짝 내리고 흐리게 (흐림은 안드로이드 12부터. 그 전에는 그림자 없음)
+        val shadow = b.postcard.imageOrnamentShadow
+        if (type != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            shadow.setImageResource(res)
+            shadow.colorFilter = PorterDuffColorFilter(SHADOW_COLOR, PorterDuff.Mode.SRC_IN)
+            shadow.translationY = 6f * density
+            shadow.setRenderEffect(RenderEffect.createBlurEffect(7f * density, 7f * density, Shader.TileMode.DECAL))
+            shadow.isVisible = true
+        } else {
+            shadow.isVisible = false
+        }
     }
 
     /** [다음]: 1단계(받을 친구·장식 확인) → 2단계(엽서 색) → 3단계(엽서가 빙글 돌아 편지 쓰기) */
@@ -320,7 +346,8 @@ class WriteFragment : Fragment() {
         if (flipping || target !in 1..STEPS) return
         val from = step
         step = target
-        b.textStep.text = getString(R.string.letter_write_step, target, STEPS)
+        b.textStep.text = getString(R.string.letter_write_step_caption, target, STEPS)
+        showProgress(target)
         b.textStepTitle.setText(STEP_TITLES[target - 1])
         b.textStepHint.text = when {
             target == 1 && prefilled && recipientNickname != null ->
@@ -335,7 +362,7 @@ class WriteFragment : Fragment() {
             b.postcard.faceFront.visibility = if (back) View.INVISIBLE else View.VISIBLE
             b.postcard.faceBack.visibility = if (back) View.VISIBLE else View.INVISIBLE
             b.dailyHintText.isVisible = step == 1
-            b.textStepHint.isVisible = step != 1 // [A] 1단계는 '하루 한 통' 안내만 (시안대로)
+            b.textStepHint.isVisible = step == 2 // [A] [다음] 위 회색 안내: 1단계 '하루 한 통', 2단계 앞면 색 안내, 3단계 없음
             b.recipientInputLayout.isVisible = step == 1 && !prefilled
             b.layoutStep1.isVisible = step == 1
             b.postcardPicker.isVisible = step == 2
@@ -367,6 +394,23 @@ class WriteFragment : Fragment() {
             .start()
     }
 
+    /** [A] 오른쪽 위 점 3개: 지금 단계는 길쭉한 초록, 지난 단계는 초록 점, 남은 단계는 옅은 점 */
+    private fun showProgress(current: Int) {
+        val b = _binding ?: return
+        val density = resources.displayMetrics.density
+        val pine = ContextCompat.getColor(requireContext(), R.color.pine)
+        val line = ContextCompat.getColor(requireContext(), R.color.line)
+        listOf(b.progressDot1, b.progressDot2, b.progressDot3).forEachIndexed { index, dot ->
+            val n = index + 1
+            dot.background = GradientDrawable().apply {
+                cornerRadius = 4f * density
+                setColor(if (n <= current) pine else line)
+            }
+            dot.updateLayoutParams<ViewGroup.LayoutParams> { width = ((if (n == current) 22 else 8) * density).toInt() }
+        }
+        b.layoutProgress.contentDescription = getString(R.string.letter_write_step_progress, current, STEPS)
+    }
+
     private fun hideKeyboard() {
         val view = activity?.currentFocus ?: return
         requireContext().getSystemService<InputMethodManager>()?.hideSoftInputFromWindow(view.windowToken, 0)
@@ -383,26 +427,32 @@ class WriteFragment : Fragment() {
             choices.forEach { (view, value) -> view.isSelected = value == font }
             val face = ResourcesCompat.getFont(requireContext(), Postcard.fontRes(font))
             // 엽서 뒷면 글씨(편지·Dear·From)가 바로 그 글씨체로
-            listOf(binding.postcard.letterInput, binding.postcard.textTo, binding.postcard.textFrom).forEach { it.typeface = face }
+            listOf(
+                binding.postcard.letterInput,
+                binding.postcard.textDearLabel,
+                binding.postcard.textTo,
+                binding.postcard.textFromLabel,
+                binding.postcard.textFrom,
+            ).forEach { it.typeface = face }
         }
         choices.forEach { (view, value) -> view.setOnClickListener { select(value) } }
         select(selectedFont)
     }
 
-    /** 엽서 5가지: 작은 엽서 앞면(엽서 색 + 고른 장식)을 한 줄로. 고른 엽서는 장식 칸처럼 테두리로 표시 */
+    /**
+     * [A] 엽서 색 5가지: 그림 없는 동그란 색 점을 한 줄로. 고른 색은 초록 고리(사이에 바탕색 틈) + 오른쪽 위 체크
+     */
     private fun setupPostcardPicker() {
         val density = resources.displayMetrics.density
-        val gap = (8 * density).toInt()
+        val cellSize = (50 * density).toInt()
+        val gap = (14 * density).toInt()
         Postcard.STYLES.forEachIndexed { index, style ->
-            val mini = MiniPostcardView(requireContext())
-            val cell = FrameLayout(requireContext()).apply {
-                setBackgroundResource(R.drawable.bg_ornament_picker)
-                val p = (6 * density).toInt()
-                setPadding(p, p, p, p)
+            val cell = View(requireContext()).apply {
+                background = swatchDrawable(ContextCompat.getColor(requireContext(), Postcard.colorRes(style)), density)
+                foreground = ContextCompat.getDrawable(requireContext(), R.drawable.fg_pick_check)
                 isClickable = true
                 isFocusable = true
                 contentDescription = getString(postcardNameRes(style))
-                addView(mini, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
                 setOnClickListener {
                     selectedPostcard = style
                     refreshPostcards()
@@ -411,20 +461,45 @@ class WriteFragment : Fragment() {
             }
             binding.postcardPicker.addView(
                 cell,
-                LinearLayout.LayoutParams(0, (78 * density).toInt(), 1f).apply { if (index > 0) marginStart = gap },
+                LinearLayout.LayoutParams(cellSize, cellSize).apply { if (index > 0) marginStart = gap },
             )
-            postcardItems += Triple(style, cell, mini)
+            postcardItems += style to cell
         }
         refreshPostcards()
     }
 
-    /** 고른 장식을 엽서에 그리고, 고른 엽서(안 골랐으면 장식에 어울리는 엽서)를 표시한다 */
+    /** 색 점 하나: 고르면 [초록 원 · 바탕색 틈 · 색 원], 아니면 [아주 옅은 테두리의 색 원] */
+    private fun swatchDrawable(color: Int, density: Float): StateListDrawable {
+        fun oval(fill: Int, strokeColor: Int = Color.TRANSPARENT) = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(fill)
+            if (strokeColor != Color.TRANSPARENT) setStroke(density.toInt().coerceAtLeast(1), strokeColor)
+        }
+        val ring = (2 * density).toInt()
+        val inset = (5 * density).toInt()
+        val selected = LayerDrawable(
+            arrayOf<Drawable>(
+                oval(ContextCompat.getColor(requireContext(), R.color.pine)),
+                oval(ContextCompat.getColor(requireContext(), R.color.cream)),
+                oval(color),
+            ),
+        ).apply {
+            setLayerInset(1, ring, ring, ring, ring)
+            setLayerInset(2, inset, inset, inset, inset)
+        }
+        val normal = LayerDrawable(arrayOf<Drawable>(oval(color, SWATCH_EDGE))).apply {
+            setLayerInset(0, inset, inset, inset, inset)
+        }
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_selected), selected)
+            addState(intArrayOf(), normal)
+        }
+    }
+
+    /** 고른 엽서(안 골랐으면 장식에 어울리는 엽서)를 표시한다 */
     private fun refreshPostcards() {
         val current = selectedPostcard ?: Postcard.defaultStyleFor(selectedOrnamentType)
-        postcardItems.forEach { (style, cell, mini) ->
-            mini.bind(style, selectedOrnamentType)
-            cell.isSelected = style == current
-        }
+        postcardItems.forEach { (style, cell) -> cell.isSelected = style == current }
     }
 
     private fun postcardNameRes(style: String): Int = when (style) {
@@ -574,6 +649,8 @@ class WriteFragment : Fragment() {
         private const val MAX_LETTER_LENGTH = 300
         private const val FLIP_HALF_MS = 190L
         private const val STEPS = 3
+        private const val SHADOW_COLOR = 0x384A3322 // 장식 그림자: 진한 갈색 22%
+        private const val SWATCH_EDGE = 0x144A3322 // 색 점 테두리: 진한 갈색 8%
         private val STEP_TITLES = intArrayOf(
             R.string.letter_write_step1_title,
             R.string.letter_write_step2_title,

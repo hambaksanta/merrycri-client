@@ -17,30 +17,46 @@
         android:layout_height="match_parent"
         android:padding="@dimen/space_16">
 
+        <!-- [A] 위 꾸밈 글: 깔끔한 기본 글씨, 대문자·넓은 자간, 진한 갈색 75% (크기는 엽서 폭에 맞춰 코드에서) -->
         <TextView
             android:id="@+id/text_price"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.08"
             android:text="@string/postcard_price"
-            android:textAppearance="@style/TextAppearance.MerryCri.Deco"
-            android:textSize="18sp" />
+            android:textAllCaps="true"
+            android:textColor="@color/postcard_deco_text"
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/text_place"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.08"
             android:text="@string/postcard_place"
-            android:textAppearance="@style/TextAppearance.MerryCri.Deco"
-            android:textSize="16sp" />
+            android:textAllCaps="true"
+            android:textColor="@color/postcard_deco_text"
+            android:textSize="12sp" />
 
-        <!-- 가운데: 고른 장식 (크기는 엽서 크기에 맞춰 코드에서). 아직 안 골랐으면 흐린 장식과 안내 -->
+        <!-- 가운데: 고른 장식 (크기는 엽서 크기에 맞춰 코드에서) + 아래로 은은한 그림자(같은 그림을 흐리게).
+             아직 안 골랐으면 안내 글만 -->
         <FrameLayout
             android:id="@+id/layout_ornament"
             android:layout_width="170dp"
             android:layout_height="170dp"
             android:layout_gravity="center">
+
+            <ImageView
+                android:id="@+id/image_ornament_shadow"
+                android:layout_width="124dp"
+                android:layout_height="124dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/image_ornament"
@@ -75,9 +91,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
+                android:layout_marginBottom="3dp"
+                android:fontFamily="sans-serif"
                 android:text="@string/postcard_from"
-                android:textAppearance="@style/TextAppearance.MerryCri.Deco"
-                android:textSize="18sp" />
+                android:textColor="@color/postcard_deco_text"
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/text_sender"
@@ -114,13 +132,15 @@
                 android:gravity="bottom"
                 android:orientation="horizontal">
 
+                <!-- [A] 'Dear.'도 받는 이름·편지와 같은 글씨체 (WriteFragment.setupFontPicker) -->
                 <TextView
+                    android:id="@+id/text_dear_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
                     android:text="@string/postcard_dear"
-                    android:textAppearance="@style/TextAppearance.MerryCri.Deco"
-                    android:textSize="20sp" />
+                    android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                    android:textSize="22sp" />
 
                 <TextView
                     android:id="@+id/text_to"
@@ -181,45 +201,45 @@
             android:textAppearance="@style/TextAppearance.MerryCri.Letter"
             android:textColorHint="#8C7D6650" />
 
-        <!-- 날짜 · 글자 수 ·  From. 내 닉네임 -->
+        <!-- [A] 글자 수: 줄 그은 칸 오른쪽 끝에 작게 -->
+        <TextView
+            android:id="@+id/text_counter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="4dp"
+            android:fontFamily="sans-serif"
+            android:textColor="@color/ink_muted"
+            android:textSize="11sp"
+            tools:text="0 / 300" />
+
+        <!-- [A] 날짜 · From. 내 닉네임: 한 줄 높이(글자 아래선)를 맞춘다 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:gravity="bottom"
+            android:baselineAligned="true"
             android:orientation="horizontal">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/text_date"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/text_counter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.MerryCri.Caption"
-                    android:textSize="12sp"
-                    tools:text="0 / 300" />
-
-                <TextView
-                    android:id="@+id/text_date"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.MerryCri.Deco"
-                    android:textColor="@color/ink_muted"
-                    android:textSize="16sp"
-                    tools:text="2026.12.03" />
-            </LinearLayout>
+                android:fontFamily="sans-serif"
+                android:letterSpacing="0.04"
+                android:textColor="@color/ink_muted"
+                android:textSize="12sp"
+                tools:text="2026.12.01" />
 
             <TextView
+                android:id="@+id/text_from_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:text="@string/postcard_from_back"
-                android:textAppearance="@style/TextAppearance.MerryCri.Deco"
-                android:textSize="20sp" />
+                android:textAppearance="@style/TextAppearance.MerryCri.Letter"
+                android:textSize="22sp" />
 
             <TextView
                 android:id="@+id/text_from"
