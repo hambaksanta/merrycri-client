@@ -182,10 +182,7 @@ class WriteFragment : Fragment() {
             val me = runCatching { app.settings.nickname.first() }.getOrNull().orEmpty()
             _binding?.postcard?.let {
                 it.textSender.text = me
-                // [C] 손글씨 폰트(두준두준체/영롱체)는 XML의 maxWidth+ellipsize로는
-                // "..."이 안 붙고 그냥 잘려버리는 경우가 있어서, 폰트/레이아웃에 기대지
-                // 않고 글자 수 기준으로 직접 "..." 처리한다.
-                it.textFrom.text = ellipsizeNickname(me)
+                it.textFrom.text = me
             }
         }
         refreshFront()
