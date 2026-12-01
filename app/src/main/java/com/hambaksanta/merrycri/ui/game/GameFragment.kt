@@ -421,7 +421,7 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.rankBoardEmptyText.isVisible = false
         binding.rankBoardSubtitle.isVisible = false
         rankBoardLoadingJob = viewLifecycleOwner.lifecycleScope.launch {
-            delay(500L)
+            delay(1500L)
             val b = _binding ?: return@launch
             b.rankBoardLoading.isVisible = false
             renderScores(latestScores)
