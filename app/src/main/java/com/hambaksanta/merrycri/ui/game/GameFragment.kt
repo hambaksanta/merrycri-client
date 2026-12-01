@@ -365,7 +365,12 @@ class GameFragment : Fragment(), BreakoutListener {
         }
     }
 
-    /** [rank_overlay]의 순위 목록을 실시간으로 채운다(연습 모드면 내 트리, 경쟁 모드면 그 친구 트리). */
+    /**
+     * [rank_overlay]의 순위 목록을 실시간으로 채운다(연습 모드면 내 트리, 경쟁 모드면 그 친구 트리).
+     * Firebase에서 순위가 오기 전까지는 목록·빈 문구 대신 친구 탭과 같은 로딩 스피너를 보여주고,
+     * 한 번이라도 받아온 뒤로는 다시 안 보여준다(게임 끝나고 순위 화면으로 돌아올 때 내용 없이
+     * 잠깐 비어 보이던 걸 스피너로 자연스럽게 가린다).
+     */
     private fun setUpLeaderboardPreview() {
         val owner = rankOwnerUid ?: return
         binding.rankScoreRecycler.layoutManager = LinearLayoutManager(requireContext())
@@ -374,6 +379,7 @@ class GameFragment : Fragment(), BreakoutListener {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.repository.observeScores(owner).collect { scores ->
+                    binding.rankBoardLoading.isVisible = false
                     scoreAdapter.submitList(scores)
                     binding.rankBoardEmptyText.isVisible = scores.isEmpty()
                     binding.rankScoreRecycler.isVisible = scores.isNotEmpty()
