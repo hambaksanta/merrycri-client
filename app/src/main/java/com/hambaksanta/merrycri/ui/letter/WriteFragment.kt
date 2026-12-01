@@ -435,7 +435,7 @@ class WriteFragment : Fragment() {
     }
 
     /** [C] 엽서 뒷면 From. 닉네임: 손글씨 폰트에서 ellipsize가 믿을 수 없어서 글자 수로 직접 자른다 */
-    private fun ellipsizeNickname(name: String, maxChars: Int = 6): String =
+    private fun ellipsizeNickname(name: String, maxChars: Int = 5): String =
         if (name.length > maxChars) name.take(maxChars) + "..." else name
 
     // ---------------------------------------------------------------- [A] 글씨체 · 엽서
