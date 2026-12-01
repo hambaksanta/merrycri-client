@@ -26,7 +26,10 @@ import com.hambaksanta.merrycri.MerryCriApp
 import com.hambaksanta.merrycri.R
 import com.hambaksanta.merrycri.core.audio.Sfx
 import com.hambaksanta.merrycri.databinding.FragmentGameBinding
+import com.hambaksanta.merrycri.data.model.Score
 import com.hambaksanta.merrycri.ui.leaderboard.ScoreAdapter
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -47,6 +50,10 @@ class GameFragment : Fragment(), BreakoutListener {
     /** 순위 화면에 보여줄 트리 주인. 경쟁 모드면 그 친구, 연습 모드(하단 탭)면 내 트리. */
     private val rankOwnerUid get() = ownerUid ?: FirebaseAuth.getInstance().currentUser?.uid
     private val scoreAdapter by lazy { ScoreAdapter(FirebaseAuth.getInstance().currentUser?.uid) }
+    /** Firebase에서 마지막으로 받아온 순위 목록. 로딩 스피너를 보여주는 동안에도 값은 계속 갱신해 둔다. 담당: C */
+    private var latestScores: List<Score> = emptyList()
+    /** 순위 화면에 들어갈 때마다 잠깐 로딩 스피너를 보여주는 타이머. 담당: C */
+    private var rankBoardLoadingJob: Job? = null
 
     /** 하단 탭 바. 실제로 공이 움직이는 동안(플레이 중)에는 숨긴다. 담당: C */
     private fun bottomNav(): BottomNavigationView? = activity?.findViewById(R.id.bottom_navigation)
@@ -124,6 +131,7 @@ class GameFragment : Fragment(), BreakoutListener {
         binding.timeProgress.isVisible = false
         binding.rankOverlay.isVisible = true
         bottomNav()?.isVisible = true
+        showRankBoardWithLoading()
     }
 
     /** 실제 플레이 시작. 이때만 상단 바(타이머·하트·점수·나가기)가 보이고, 하단 탭은 숨긴다. */
@@ -367,9 +375,9 @@ class GameFragment : Fragment(), BreakoutListener {
 
     /**
      * [rank_overlay]의 순위 목록을 실시간으로 채운다(연습 모드면 내 트리, 경쟁 모드면 그 친구 트리).
-     * Firebase에서 순위가 오기 전까지는 목록·빈 문구 대신 친구 탭과 같은 로딩 스피너를 보여주고,
-     * 한 번이라도 받아온 뒤로는 다시 안 보여준다(게임 끝나고 순위 화면으로 돌아올 때 내용 없이
-     * 잠깐 비어 보이던 걸 스피너로 자연스럽게 가린다).
+     * Firebase 실시간 리스너라 같은 목록이 계속 유지되는 경우가 많아서, 화면에 들어갈 때마다
+     * 새로 안 올 수도 있다. 그래서 받아온 목록은 [latestScores]에 저장만 해 두고, 실제 로딩
+     * 스피너를 보여줬다 순위를 그리는 타이밍은 [showRankBoardWithLoading]이 따로 맡는다.
      */
     private fun setUpLeaderboardPreview() {
         val owner = rankOwnerUid ?: return
@@ -379,15 +387,44 @@ class GameFragment : Fragment(), BreakoutListener {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.repository.observeScores(owner).collect { scores ->
-                    binding.rankBoardLoading.isVisible = false
-                    scoreAdapter.submitList(scores)
-                    binding.rankBoardEmptyText.isVisible = scores.isEmpty()
-                    binding.rankScoreRecycler.isVisible = scores.isNotEmpty()
-                    binding.rankBoardSubtitle.isVisible = scores.isNotEmpty()
-                    binding.rankBoardSubtitle.text =
-                        getString(R.string.leaderboard_subtitle_format, scores.size)
+                    latestScores = scores
+                    // 로딩 스피너가 떠 있지 않을 때(=이미 순위 화면을 보고 있을 때)는 실시간으로 바로 갱신한다.
+                    if (!binding.rankBoardLoading.isVisible) {
+                        renderScores(scores)
+                    }
                 }
             }
+        }
+    }
+
+    /** 순위 목록 RecyclerView·빈 문구·부제목을 실제로 채운다. */
+    private fun renderScores(scores: List<Score>) {
+        val binding = _binding ?: return
+        scoreAdapter.submitList(scores)
+        binding.rankBoardEmptyText.isVisible = scores.isEmpty()
+        binding.rankScoreRecycler.isVisible = scores.isNotEmpty()
+        binding.rankBoardSubtitle.isVisible = scores.isNotEmpty()
+        binding.rankBoardSubtitle.text = getString(R.string.leaderboard_subtitle_format, scores.size)
+    }
+
+    /**
+     * 순위 화면(rank_overlay)에 들어갈 때마다 친구 탭 로딩처럼 잠깐 스피너를 보여준 뒤,
+     * 그동안 들고 있던 최신 순위([latestScores])를 그린다. 매번 새로 안 불러와도 되는
+     * 실시간 리스너라 '진짜 로딩'은 아니지만, 화면이 뚫려 보이던 느낌 대신 자연스러운
+     * 전환처럼 보이게 하기 위한 연출이다.
+     */
+    private fun showRankBoardWithLoading() {
+        val binding = _binding ?: return
+        rankBoardLoadingJob?.cancel()
+        binding.rankBoardLoading.isVisible = true
+        binding.rankScoreRecycler.isVisible = false
+        binding.rankBoardEmptyText.isVisible = false
+        binding.rankBoardSubtitle.isVisible = false
+        rankBoardLoadingJob = viewLifecycleOwner.lifecycleScope.launch {
+            delay(500L)
+            val b = _binding ?: return@launch
+            b.rankBoardLoading.isVisible = false
+            renderScores(latestScores)
         }
     }
 
