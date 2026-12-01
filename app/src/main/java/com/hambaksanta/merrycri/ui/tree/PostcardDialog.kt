@@ -85,13 +85,19 @@ class PostcardDialog(
         // 뒷면: 쓴 친구가 고른 글씨체
         imageMiniOrnament.setImageResource(TreeArt.ornamentRes(letter.ornamentType))
         textTo.text = ownerName
-        textFrom.text = letter.senderNickname
+        // [C] 손글씨 폰트가 입혀진 textFrom은 XML ellipsize가 실기기에서 안 먹혀서
+        // (WriteFragment.kt와 동일한 문제) 글자 수 기준으로 직접 "..." 처리한다.
+        textFrom.text = ellipsizeNickname(letter.senderNickname)
         textDate.text = DATE.format(Date(letter.createdAt))
         textContent.text = letter.content
         val face = ResourcesCompat.getFont(context, Postcard.fontRes(letter.font))
         listOf(textContent, textTo, textFrom).forEach { it.typeface = face }
         showFace()
     }
+
+    /** [C] From. 닉네임: 손글씨 폰트에서 ellipsize가 믿을 수 없어서 글자 수로 직접 자른다 */
+    private fun ellipsizeNickname(name: String, maxChars: Int = 5): String =
+        if (name.length > maxChars) name.take(maxChars) + "..." else name
 
     private fun showFace() = with(binding.postcard) {
         faceFront.visibility = if (back) View.INVISIBLE else View.VISIBLE
