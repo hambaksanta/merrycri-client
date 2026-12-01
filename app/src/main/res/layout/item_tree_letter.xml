@@ -186,11 +186,13 @@
             android:gravity="bottom"
             android:orientation="horizontal">
 
+            <!-- [C] 날짜는 고정 폭·고정 크기(weight 없음): 닉네임이 길어도 절대 두 줄로 안 밀리게 -->
             <TextView
                 android:id="@+id/text_date"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginEnd="14dp"
+                android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.MerryCri.Deco"
                 android:textColor="@color/ink_muted"
                 android:textSize="16sp"
@@ -204,13 +206,20 @@
                 android:textAppearance="@style/TextAppearance.MerryCri.Deco"
                 android:textSize="20sp" />
 
+            <!-- [C] 닉네임이 길어서 남은 자리에 다 안 들어갈 때만 글씨를 자동으로 줄인다(22sp~12sp) -->
             <TextView
                 android:id="@+id/text_from"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="22sp"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:ellipsize="end"
+                android:gravity="start|center_vertical"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.MerryCri.Letter"
-                android:textSize="22sp"
                 tools:text="눈송이" />
         </LinearLayout>
     </LinearLayout>
